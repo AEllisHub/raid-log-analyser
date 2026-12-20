@@ -11,6 +11,7 @@ import { RosterPage } from './pages/Roster';
 import { SettingsPage } from './pages/Settings';
 import { useApp } from './state';
 import { OFFICER_TABS } from './officer';
+import { useNewVersion } from './update';
 
 type Page = 'home' | 'report' | 'history' | 'roster' | 'settings' | 'help';
 interface Route { page: Page; nav: Nav }
@@ -39,6 +40,7 @@ function toHash(r: Route) {
 
 export function App() {
   const app = useApp();
+  const update = useNewVersion();
   // A shared night opens straight on its report.
   const [route, setRoute] = useState<Route>(() => (SHARED && !window.location.hash ? { page: 'report', nav: { tab: 'overview' } } : parseHash()));
   useEffect(() => {
@@ -69,6 +71,7 @@ export function App() {
         </div>
       </header>
       <main id="main">
+        {update.stale && <p className="notice no-print" role="status" style={{ marginTop: 0 }}><b>A newer version of the analyser is out.</b> <button className="btn small primary" onClick={update.reload}>Load it</button></p>}
         {SHARED && page === 'report' && <p className="notice small no-print" style={{ marginTop: 0 }}>A shared copy of this night, saved {new Date(SHARED.createdAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })}. Everything is built into this file, so it works offline.</p>}
         {!app.ready ? <p className="muted">Loading…</p> : (
           <>
