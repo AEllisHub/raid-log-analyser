@@ -6,6 +6,7 @@ import { Bars } from '../../components/charts';
 import { BossIcon, Card, DataTable, Icon, PctText, Stat, TeamTag, Tone, Who, fmtK, fmtNum, fmtPct, fmtTime, teamColourOf } from '../../components/ui';
 import { teamIndex } from '../../derive';
 import { useApp } from '../../state';
+import { MechanicsCard } from './Mechanics';
 
 export function BossesTab({ a, boss, openBoss, openPlayer }: { a: Analysis; boss?: string; openBoss: (b: string) => void; openPlayer: (k: string) => void }) {
   const b = a.bosses.find(x => x.boss === boss);
@@ -62,6 +63,8 @@ function BossPage({ a, b, back, openPlayer }: { a: Analysis; b: BossKnowledge; b
         </div>
         {b.wipes.length > 0 && <p className="muted small" style={{ marginBottom: 0 }}>Wipes: {b.wipes.map(w => `${w.team} ${fmtTime(w.dur)}${w.hpLeft !== null ? ` at ${fmtPct(w.hpLeft)}` : ''}${w.phase ? ` (${w.phase})` : ''}`).join(' · ')}</p>}
       </Card>
+
+      <MechanicsCard a={a} b={b} avoid={avoidSet} openPlayer={openPlayer} />
 
       <div className="grid two">
         <Card title="Every attempt" sub="How far each pull got, in order. Taller is closer to a kill.">
