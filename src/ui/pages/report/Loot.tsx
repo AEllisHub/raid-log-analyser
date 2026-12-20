@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { Analysis, PlayerSummary } from '../../../analysis/types';
-import { BIS, RAIDS, TIER_LABEL, bossesOf, hasItemIds, lootBoss, lootRows, nightRaid, playerUpgrades, specKey, specList, wowheadItem, type LootCandidate, type LootItem, type LootRow, type LootSort } from '../../../analysis/loot';
+import { BIS, RAIDS, TIER_LABEL, bossesOf, hasItemIds, lootBoss, lootLedger, lootRows, nightRaid, playerUpgrades, specKey, specList, wowheadItem, type LedgerRow, type LootCandidate, type LootItem, type LootRow, type LootSort } from '../../../analysis/loot';
 import { CLASS_COLOUR } from '../../../config/game';
 import { LOOT_COMPILED } from '../../../config/lootData';
-import { Card, Who } from '../../components/ui';
+import { Card, DataTable, Who } from '../../components/ui';
+import { useApp } from '../../state';
 
 const SLOT_WORD: Record<string, string> = { MainHand: 'Main hand', OneHand: 'One-hand', OffHand: 'Off hand', TwoHand: 'Two-hand', HeldOffHand: 'Held in off hand', Finger: 'Ring' };
 const meta = (i: LootItem) => [i.token ? `${i.token} token (${SLOT_WORD[i.slot] || i.slot})` : SLOT_WORD[i.slot] || i.slot, i.token ? '' : i.type && i.type !== i.slot ? i.type : '', `ilvl ${i.est ? '~' : ''}${i.ilvl}`].filter(Boolean).join(' · ');
@@ -21,7 +22,8 @@ export function ItemLink({ item }: { item: LootItem }) {
   return item.id ? <a className="loot-link" href={wowheadItem(item.id)} target="_blank" rel="noreferrer" title="Open on Wowhead">{item.name}</a> : <span className="loot-link">{item.name}</span>;
 }
 
-function Line({ r, open, toggle, openPlayer }: { r: LootRow; open: boolean; toggle: () => void; openPlayer: (k: string) => void }) {
+type Ledger = Record<string, LedgerRow>;
+function Line({ r, open, toggle, openPlayer, ledger }: { r: LootRow; open: boolean; toggle: () => void; openPlayer: (k: string) => void; ledger: Ledger }) {
   const n = r.cands.length;
   return (
     <div className="loot-item">
@@ -40,7 +42,7 @@ function Line({ r, open, toggle, openPlayer }: { r: LootRow; open: boolean; togg
       {open && (
         <div className="table-wrap loot-table">
           <table className="data">
-            <thead><tr><th className="num">#</th><th>Player</th><th>Wowhead rank</th><th>Wearing now</th><th className="num">Gain</th><th className="num">Raid pieces</th></tr></thead>
+            <thead><tr><th className="num">#</th><th>Player</th><th>Wowhead rank</th><th>Wearing now</th><th className="num">Gain</th><th className="num">Raid pieces</th><th className="num" title="Saved raid nights attended">Nights</th><th title="The last night a new raid drop first showed on them">Last new piece</th></tr></thead>
             <tbody>
               {r.cands.map((c, i) => (
                 <tr key={c.key} className="clickable" onClick={() => openPlayer(c.key)}>
@@ -50,6 +52,8 @@ function Line({ r, open, toggle, openPlayer }: { r: LootRow; open: boolean; togg
                   <td>{c.replaces ? <>{c.replaces.name} <span className="muted small">ilvl {c.replaces.ilvl}{c.replaces.tier ? ` · Wowhead ${TIER_LABEL(c.replaces.tier)}` : ''}</span></> : <span className="muted">Nothing in that slot</span>}</td>
                   <td className="num">{gain(c)}</td>
                   <td className="num">{c.raidPieces}</td>
+                  <td className="num">{ledger[c.member] ? `${ledger[c.member].nights}/${ledger[c.member].ofNights}` : '–'}</td>
+                  <td className="small">{ledger[c.member]?.lastGain ? day(ledger[c.member].lastGain!) : <span className="faint">{(ledger[c.member]?.tracked || 0) < 2 ? 'not known yet' : 'none seen'}</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -72,6 +76,10 @@ export function LootTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string
   const [sort, setSort] = useState<LootSort>('rank');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const { history } = useApp();
+  const ledger = useMemo(() => lootLedger(history, { codes: a.reports.map(r => r.code), date: a.reports[0]?.date || '', start: Math.min(...a.reports.map(r => r.start)), players: a.players }), [history, a]);
+  const ledgerRows = useMemo(() => { const here = new Set(a.players.filter(p => team === 'All' || p.team === team).map(p => p.member)); return Object.values(ledger).filter(l => here.has(l.member)); }, [ledger, a, team]);
+  const nightsSaved = ledgerRows[0]?.ofNights || 1;
   const teams = ['All', ...new Set(a.players.filter(p => p.gear).map(p => p.team))];
   const players = useMemo(() => a.players.filter(p => team === 'All' || p.team === team), [a, team]);
   const rows = useMemo(() => lootRows(players, raid, sort), [players, raid, sort]);
@@ -102,12 +110,23 @@ export function LootTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string
           <li><b>Fewest raid pieces.</b> Ties go to whoever wears fewer raid drops.</li>
         </ol>
         <p className="small muted" style={{ marginBottom: 6 }}>
-          <TierBadgeText tier={0} /> means that spec's Wowhead guide lists no raid drops yet{unrated.length ? ` (${unrated.join(', ')})` : ''}, so the player is matched on armour, weapon type and role, and listed after the Wowhead-rated players. It doesn't know attendance, loot already handed out or officer judgement.
+          <TierBadgeText tier={0} /> means that spec's Wowhead guide lists no raid drops yet{unrated.length ? ` (${unrated.join(', ')})` : ''}, so the player is matched on armour, weapon type and role, and listed after the Wowhead-rated players. Attendance and drops already received are shown beside it (below, and in each item's details) for officers to weigh; they don't change the order.
         </p>
         <p className="small muted" style={{ margin: 0 }}>
           Wowhead lists used: {rated.map((s, i) => { const l = specList(s)!; return <span key={s}>{i > 0 && ' · '}<a href={l.url} target="_blank" rel="noreferrer">{s}</a> ({day(l.updated)}{l.partial ? ', part read' : ''})</span>; })}.
           {' '}Loot tables put together on {day(LOOT_COMPILED)} from public loot lists; item levels come from the logs where someone already wears the item, and ~ marks an estimate.
         </p>
+      </Card>
+
+      <Card className="flush" title="Attendance and drops received" sub={nightsSaved < 2 ? 'Only this night is saved in this browser so far. Analyse more nights (or import a backup in Settings) and this fills in.' : `From the ${nightsSaved} raid nights saved in this browser. A drop counts as received on the first night a character is seen wearing it, so a piece kept in bags doesn't show. Nights saved before 20 Dec need analysing once more to be counted.`}>
+        <DataTable rowKey={l => l.member} rows={ledgerRows} initialSort="g" maxHeight={420} columns={[
+          { key: 'm', label: 'Member', value: l => l.member, render: l => <span style={{ color: CLASS_COLOUR[l.cls] || 'inherit', fontWeight: 600 }}>{l.member}</span> },
+          { key: 'n', label: 'Nights', num: true, value: l => l.nights, render: l => `${l.nights}/${l.ofNights}` },
+          { key: 'w', label: 'Raid pieces worn', num: true, value: l => l.worn },
+          { key: 'g', label: 'New pieces', num: true, value: l => (l.tracked < 2 ? null : l.gained.length), render: l => (l.tracked < 2 ? <span className="faint">–</span> : l.gained.length) },
+          { key: 'l', label: 'Last new piece', value: l => l.lastGain || '', render: l => (l.lastGain ? day(l.lastGain) : <span className="faint">{l.tracked < 2 ? 'needs 2 nights with gear' : 'none seen'}</span>) },
+          { key: 'i', label: 'What', value: l => l.gained.length, render: l => <span className="small muted" style={{ display: 'inline-block', minWidth: l.gained.length ? 260 : 0 }}>{l.gained.slice(-4).reverse().map(g => `${g.name} (${day(g.date)})`).join(' · ')}{l.gained.length > 4 ? ` · +${l.gained.length - 4} more` : ''}</span> },
+        ]} />
       </Card>
 
       {bossesOf(raid).map(b => {
@@ -116,7 +135,7 @@ export function LootTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string
         const waiting = items.filter(r => r.cands.length).length;
         return (
           <Card key={b.boss} className="flush" title={<span className="row" style={{ gap: 8 }}>{b.boss}{killed.has(b.boss) && <span className="tag">Killed this night</span>}</span>} sub={`${items.length} drop${items.length === 1 ? '' : 's'} · ${waiting} with someone in line`}>
-            {items.map(r => { const k = r.item.boss + r.item.name; return <Line key={k} r={r} open={!!open[k] || (!!needle && r.cands.length <= 6)} toggle={() => setOpen({ ...open, [k]: !open[k] })} openPlayer={openPlayer} />; })}
+            {items.map(r => { const k = r.item.boss + r.item.name; return <Line key={k} r={r} open={!!open[k] || (!!needle && r.cands.length <= 6)} toggle={() => setOpen({ ...open, [k]: !open[k] })} openPlayer={openPlayer} ledger={ledger} />; })}
           </Card>
         );
       })}

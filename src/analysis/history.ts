@@ -4,6 +4,7 @@
  */
 import { avoidableByPlayer, avoidableSets, type AvoidOverrides } from './avoidable';
 import type { Role } from '../config/game';
+import { hasItemIds, raidItemsWorn } from './loot';
 import type { Analysis } from './types';
 
 export interface HistoryPlayer {
@@ -11,6 +12,8 @@ export interface HistoryPlayer {
   perf: number | null; pct: number | null; active: number | null; deaths: number; killDeaths: number;
   consScore: number; enchantPct: number | null; ilvl: number; overheal: number | null; hpm: number | null; oom20: number | null;
   avoidPerPull: number; flags: string[];
+  /** Ids of raid drops worn that night (absent on nights saved before loot tracking, or with no gear ids). */
+  raidItems?: number[];
 }
 export interface HistoryEntry {
   code: string; label: string; team: string; date: string; start: number; analysedAt: number;
@@ -33,6 +36,7 @@ export function toHistory(a: Analysis, ov: AvoidOverrides): HistoryEntry[] {
         member: p.member, player: p.player, cls: p.cls, spec: p.spec, role: p.role, pulls: p.pulls, kills: p.kills, perf: p.perf, pct: p.pct,
         active: p.active, deaths: p.deaths, killDeaths: p.killDeaths, consScore: p.consScore, enchantPct: p.enchantPct, ilvl: p.ilvl,
         overheal: p.overheal, hpm: p.healer ? p.healer.hpm : null, oom20: p.healer ? p.healer.oom20 : null, avoidPerPull: av.perPull[p.key] || 0, flags: p.flags,
+        ...(p.gear && hasItemIds([p]) ? { raidItems: raidItemsWorn(p) } : {}),
       })),
     };
   });

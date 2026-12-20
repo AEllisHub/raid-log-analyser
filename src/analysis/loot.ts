@@ -196,3 +196,56 @@ export function nightRaid(bossNames: string[]): string {
 }
 export const bossesOf = (raid: string) => LOOT_BOSSES.filter(b => b.raid === raid);
 export { BIS, LOOT_ITEMS };
+
+// ---------------------------------------------------------------- loot received and attendance (from saved nights)
+
+/** Ids of the raid drops (and tier pieces) a character wore in the logs. */
+export function raidItemsWorn(p: PlayerSummary): number[] {
+  return [...new Set(gearOf(p).map(idOf).filter((id): id is number => !!id && (!!ITEM_BY_ID[id] || SET_IDS.has(id))))];
+}
+
+interface NightLike { code: string; date: string; start: number; players: { member: string; player: string; cls: string; raidItems?: number[] }[] }
+export interface LedgerRow {
+  member: string; cls: string;
+  /** Saved raid nights this member appears in, out of all saved nights (this one included). */
+  nights: number; ofNights: number;
+  /** Raid drops first seen on them after their first tracked night. */
+  gained: { id: number; name: string; date: string; player: string }[];
+  lastGain: string | null; worn: number;
+  /** Nights with gear on record; under 2 means nothing can be said about new pieces yet. */
+  tracked: number;
+}
+
+/**
+ * Who has been turning up and who has picked up raid drops, worked out only from gear worn in saved nights:
+ * a raid drop counts as received on the first night a character is seen wearing it, after their first night on record.
+ */
+export function lootLedger(saved: NightLike[], current: { codes: string[]; date: string; start: number; players: PlayerSummary[] }): Record<string, LedgerRow> {
+  const now: NightLike = {
+    code: current.codes.join('+'), date: current.date, start: current.start,
+    players: current.players.map(p => ({ member: p.member, player: p.player, cls: p.cls, raidItems: p.gear && hasItemIds([p]) ? raidItemsWorn(p) : undefined })),
+  };
+  const names: Record<number, string> = {};
+  current.players.forEach(p => gearOf(p).forEach(g => { if (g.id) names[g.id] = g.name; }));
+  const nameOf = (id: number) => ITEM_BY_ID[id]?.name || names[id] || 'Tier set piece';
+  const all = [...saved.filter(h => !current.codes.includes(h.code)), now].sort((a, b) => a.start - b.start);
+  const dates = new Set(all.map(e => e.date));
+  const out: Record<string, LedgerRow> = {};
+  const attended: Record<string, Set<string>> = {}, trackedDates: Record<string, Set<string>> = {};
+  const seen: Record<string, Set<number>> = {};   // per character
+  all.forEach(e => e.players.forEach(p => {
+    const row = (out[p.member] = out[p.member] || { member: p.member, cls: p.cls, nights: 0, ofNights: dates.size, gained: [], lastGain: null, worn: 0, tracked: 0 });
+    (attended[p.member] = attended[p.member] || new Set()).add(e.date);
+    if (!p.raidItems) return;
+    (trackedDates[p.member] = trackedDates[p.member] || new Set()).add(e.date);
+    const first = !seen[p.player];
+    const s = (seen[p.player] = seen[p.player] || new Set());
+    p.raidItems.forEach(id => {
+      if (!s.has(id) && !first && !row.gained.some(g => g.id === id && g.player === p.player)) { row.gained.push({ id, name: nameOf(id), date: e.date, player: p.player }); row.lastGain = e.date; }
+      s.add(id);
+    });
+    if (e === now) row.worn = Math.max(row.worn, p.raidItems.length);
+  }));
+  Object.values(out).forEach(r => { r.nights = attended[r.member].size; r.tracked = trackedDates[r.member]?.size || 0; });
+  return out;
+}

@@ -53,7 +53,7 @@ export function Overview({ a, openPlayer, openBoss, go }: { a: Analysis; openPla
           </div>
         </Card>
         <div className="stack">
-          <Card title="Top DPS" sub="Against the median of the same role on each boss kill, both logs together.">
+          <Card title="Top DPS" sub="Against our median for the same class on each boss kill, both logs together. WCL is the Warcraft Logs percentile.">
             {dps.map(p => (
               <div key={p.key} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
                 <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={p.team} onClick={() => openPlayer(p.key)} />
