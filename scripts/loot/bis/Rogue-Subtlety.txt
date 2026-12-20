@@ -1,0 +1,17 @@
+# https://www.wowhead.com/forever/guide/classes/rogue/subtlety/bis-gear | 2026/11/29 | 1.60.1
+PRERAID: this guide lists no raid drops yet
+Head: BiS 226829 | Great 12587,13404 | Good 16707
+Shoulders: BiS 271955,272105 | Great 22008,12927 | Good 16708,15058
+Back: BiS 272414,13340 | Great 20073,20068 | Good 11626
+Chest: BiS 252483 | Great 252484,226825 | Good 16721
+Wrist: BiS 18375,226830 | Great 13120 | Good 16710
+Hands: BiS 15063,226828,21278 | Good 16712
+Waist: BiS 272395 | Great 20045,20190,19044 | Good 22002
+Legs: BiS 15062 | Great 226827 | Good 16709,15057
+Feet: BiS 226831 | Great 12553,16711 | Good 18506
+Neck: BiS 15411 | Great 22150,22340 | Good 11933
+Rings: BiS 19325,272408,17713 | Great 18500
+Trinkets: BiS 22321,260205,11815 | Great 13965,280065,270275,19120,272437
+Main Hand: BiS 12590 | Great 22384,1728,11684 | Good 6622,12783,19324,12940,2244 | Optional 14555,13368,12709
+Off Hand: BiS 18392,871 | Great 280012,15806 | Good 12939
+Ranged: BiS 2100,18323 | Great 280020,12651 | Good 19107

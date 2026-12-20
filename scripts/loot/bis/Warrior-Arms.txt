@@ -1,0 +1,16 @@
+# https://www.wowhead.com/forever/guide/classes/warrior/arms/bis-gear | 2026/12/18 | 1.60.1
+Head: BiS 278488 | Pre-BiS 12640 | Great 280904 | Good 278258 | Budget Pre-BiS 20521
+Shoulders: BiS (2-set) 280903 | BiS 278297 | Great 271956,272106 | Fine (Great Elementals) 278421 | Fine (Great Beasts) 278410 | Pre-BiS 22241
+Back: BIS 18204 | Amazing 278215 | Great 278412 | Good 278962 | Pre-BIS 272414
+Chest: BiS 278452 | Amazing 278509 | Amazing (Pre-BiS) 252484 | Good (Budget Pre-BiS) 11726 | Good 279486 | Good 278935 | Decent 280902
+Wrist: BiS 278977 | Amazing 278322 | Great 278549 | Pre-BiS 13400
+Hands: BiS 278537 | Great 278239 | Good 280209 | Good 280899 | Good 271940,272095 | Pre-BiS 15063
+Waist: BiS 278308 | Amazing 279517 | Great 16482 | Great 278303 | Great 278965 | Good 278616 | Pre-BiS 272403
+Legs: BiS 278486 | Amazing 22672,22651 | Good 278932 | Good 280901 | Pre-BiS 15062
+Feet: BiS 280900 | Amazing 278459 | Great (BiS Elemental) 278919 | Great (BiS Water) 278930 | Good 278961 | Fine (Great Elemental) 278214 | Pre-BiS 226857
+Neck: BiS 279498 | Great (BiS 2-set Humanoid) 18205 | Great 278933 | Great 278271 | Great 278475 | Good 18404 | Good (Great humanoid) 278980 | Good 278298 | Pre-BiS 15411
+Rings: BiS 280212 | BiS 278311 | Great 19325 | Great (Amazing Haunted) 278433 | Great 275981 | Good 278945 | Hit option 278426 | Pre-BiS 272408
+Trinkets: BiS 11815 | BiS 22321 | Amazing (BiS Aquatic) 19289 | Amazing (BiS Orcs & Ogres) 13965 | Situational (BiS Beast) 278487 | Situational (BiS Undead) 13209 | Situational AoE (Undead) 13382
+Two-Hand: BiS 272851,272604 | Amazing (BiS Humanoid) 278478 | Amazing (BiS Undead & Plant) 278217 | Amazing (Pre-BiS) 647 | Great (Amazing Demon) 278678 | Decent 278661 | Decent (Great Demon, Amazing Undead) 280206 | Fine 278669 | Fine 19323 | Budget Pre-BiS 18520
+Ranged: BiS 278666 | Amazing (BiS Undead) 278260 | Great (Amazing Dragonkin) 228165 | Pre-BiS 19107 | Pre-BiS (Hit Option) 18323
+TIER: Head 280904 | Shoulders 280903 | Chest 280902 | Hands 280899 | Legs 280901 | Feet 280900

@@ -58,7 +58,7 @@ export interface HealerKill {
 
 export interface GearAudit {
   spec: string; ilvl: number; done: number; expected: number; missing: string[]; upgrades: string[]; wrong: string[]; weak: string[];
-  optional: string[]; fix: string; items: { slot: number; slotName: string; name: string; icon?: string; itemLevel: number; quality: number; enchant?: string; temp?: string }[];
+  optional: string[]; fix: string; items: { id?: number; slot: number; slotName: string; name: string; icon?: string; itemLevel: number; quality: number; enchant?: string; temp?: string }[];
 }
 
 export interface Explain { peer: string; summary: string; reasons: string[]; strengths: string[] }

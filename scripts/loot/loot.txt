@@ -1,0 +1,397 @@
+# Loot tables for WoW Classic Forever phase 1 raids.
+# Compiled 2026-12-20 from method.gg, conquestcapped.com, pullplan.net, wowcalc.net and wowtbc.gg loot tables.
+# id|name|slot|type|ilvl|roles   (roles: T tank, H healer, P physical dps, C caster dps; ~ before ilvl = estimate)
+@Hyjal Summit|Bandalar, Summit Guardian|bandalar
+278206|Dreamcaller's Visage|Head|Mail|65|H
+278212|Mantle of the Greatstag|Shoulder|Leather|65|
+278215|Drape of the Black Thorn|Back||65|P
+278207|Ironoak Breastplate|Chest|Plate|65|T
+278509|Vest of the Lightless Sky|Chest|Leather|65|P
+278210|Moonwake Bands|Wrist|Cloth|65|C
+278213|Stormroot Bindings|Wrist|Mail|65|C
+278496|Starbreaker Gauntlets|Hands|Mail|75|P
+278205|Longwatch Handguards|Hands|Mail|65|P
+278513|Belt of Fallen Kingdoms|Waist|Plate|65|T
+278204|Wildkeeper's Cord|Waist|Leather|65|C
+278203|Moonwoven Leggings|Legs|Cloth|65|H
+278211|Grovewalker Treads|Feet|Leather|65|P
+278214|Rootbreaker Boots|Feet|Plate|65|P
+278519|Votive Ring|Finger||65|H
+278208|Seed of Eternity|Trinket||65|T
+278202|Dreampiercer|TwoHand|Polearm|70|P
+278209|Bandalar's Grasp|OneHand|Fist|70|CP
+18202|Eskhandar's Left Claw|OffHand|Fist|65|P
+@Hyjal Summit|Old Gloomlurker|gloomlurker
+278417|Helm of the Murkwatch|Head|Mail|65|CP
+278425|Patient Terror Pauldrons|Shoulder|Plate|65|H
+278421|Spaulders of Lost Paths|Shoulder|Leather|65|P
+278514|Shroud of Bygone Thrones|Back||65|P
+278422|Gloomhide Chestguard|Chest|Mail|65|H
+278420|Robe of Unseen Whispers|Chest|Cloth|65|H
+278508|Last Seer's Handwraps|Hands|Cloth|65|H
+278413|Mirewoven Mitts|Hands|Cloth|65|C
+278418|Suffocating Gauntlets|Hands|Plate|65|T
+278510|Thunderwake Handguards|Hands|Mail|65|CP
+278416|Belt of Faded Steps|Waist|Mail|65|P
+278424|Girdle of the Drowned|Waist|Plate|65|P
+278414|Miststalker Leggings|Legs|Leather|65|C
+278503|Boots of Hidden Tracks|Feet|Leather|75|P
+278426|Gloomrunner's Ring|Finger||65|P
+278419|Old Gloomlurker Eye|Trinket||65|C
+278227|Dreadmire Hatchet|OneHand|Axe|70|P
+278226|Wand of Forgotten Wails|Ranged|Wand|70|C
+@Hyjal Summit|Time-Lost Battalion|time-lost,vaelorian
+278258|Greathelm of the Colossus|Head|Plate|68|T
+278526|Pauldrons of Zin-Azshari|Shoulder|Plate|68|P
+278263|Spritewing Mantle|Shoulder|Cloth|68|H
+278539|Astral Veil|Back||68|C
+278259|Phantom Commander Cloak|Back||68|P
+278255|Echoesworn Brigandine|Chest|Leather|68|H
+278257|Spiritbound Wristguards|Wrist|Mail|68|H
+278264|Vaelorian's Clutches|Hands|Leather|68|P
+278256|Belt of Endless Marches|Waist|Mail|68|P
+278268|Girdle of Living Granite|Waist|Plate|68|H
+279489|Starcaller Cord|Waist|Mail|68|C
+278267|Legguards of the Last Stand|Legs|Plate|68|T
+278520|Moonscribe Trousers|Legs|Cloth|68|C
+278254|Footwraps of the Fallen Watch|Feet|Cloth|68|C
+278266|Legionstriders|Feet|Mail|68|P
+278498|Astraea's Promise|Finger||75|H
+278269|Basaltus' Seal|Finger||68|T
+278218|Rumination|OneHand|Sword|70|P
+278260|Wraithfang Knives|Ranged|Thrown|70|P
+@Hyjal Summit|Sylvestris and Stormwraith|sylvestris
+278273|Roostkeeper's Visage|Head|Leather|70|T
+278280|Tempestwing Circlet|Head|Cloth|70|C
+278546|Shockseed Amulet|Neck||70|C
+278298|Skywarden Pendant|Neck||70|P
+278297|Thundercrest Pauldrons|Shoulder|Plate|70|TP
+278296|Aerieguard Breastplate|Chest|Plate|70|H
+278275|Cuirass of the Broken Oath|Chest|Mail|70|P
+278537|Great-Horn Gauntlets|Hands|Plate|70|P
+278277|Huntmaster's Gauntlets|Hands|Plate|70|P
+278272|Belt of Restorative Gales|Waist|Cloth|70|H
+278295|Girdle of Soothing Winds|Waist|Mail|70|H
+278294|Dusksong Dungarees|Legs|Leather|70|P
+278274|Summitrider Footpads|Feet|Leather|70|C
+278547|Nighthunt Signet|Finger||70|P
+278220|Stormwraith's Talon|OneHand|Fist|70|P
+18203|Eskhandar's Right Claw|MainHand|Fist|65|P
+278219|Featherstorm Longbow|Ranged|Bow|70|P
+278278|Libram of the Wild Sky|Relic|Libram|70|
+278499|Kindred Bands|Wrist|Mail|75|P
+@Hyjal Summit|Priestess of the Eclipse|anara,eclipse
+278302|Crown of the Crescent Hunt|Head|Mail|65|P
+278524|Moon Guard Warhelm|Head|Mail|65|P
+278538|Oath of Elune|Neck||65|T
+279487|Shoulders of the First Priestess|Shoulder|Cloth|65|H
+278500|Convergence Plate|Chest|Plate|75|P
+278299|Robe of Veiled Stars|Chest|Cloth|65|H
+278307|Starshaper Vestments|Chest|Leather|65|C
+278300|Astral Bindings|Wrist|Leather|65|T
+278310|Gauntlets of Lunar Resolve|Hands|Plate|65|H
+278308|Moonsplitter Cord|Waist|Leather|65|P
+278303|Shattering Star Girdle|Waist|Plate|65|P
+278309|Starfall Leggings|Legs|Mail|65|H
+278306|Moonstep Slippers|Feet|Cloth|65|H
+278301|Phasewalkers|Feet|Mail|65|C
+278311|Ring of Last Light|Finger||65|P
+278304|Prism of Duality|Trinket||65|PC
+278221|Eventide Blade|MainHand|Sword|70|C
+278305|Wand of Pale Light|Ranged|Wand|70|H
+278540|Starlight Throwing Knives|Ranged|Thrown|70|P
+@Hyjal Summit|The Restoration of Ala'ro|minderel,ala'ro
+278313|Cowl of Winter's Grace|Head|Leather|68|H
+278318|Headdress of Enduring Faith|Head|Cloth|68|H
+278315|Helm of the Unbreakable|Head|Plate|68|TP
+278323|Great Bear's Mark|Neck||68|T
+278312|Frozen Shoulderpads|Shoulder|Cloth|68|C
+278317|Shroud of Vitality|Back||68|H
+278314|Chain of the Dark Elder|Chest|Mail|68|P
+278541|Vest of Unshackled Beasts|Chest|Cloth|68|C
+278544|Wildfang Chainmail|Chest|Mail|68|
+278542|Dreamsap Wristguards|Wrist|Leather|68|C
+278321|Snowdrift Bindings|Wrist|Mail|68|H
+278322|Bearclaw Bracers|Wrist|Plate|68|P
+278320|Waistband of Ala'ro|Waist|Mail|68|CP
+278319|Leggings of the White Summit|Legs|Leather|68|P
+278501|Blackthorne Boots|Feet|Cloth|75|H
+278480|Foreststalker Treads|Feet|Leather|68|P
+278316|Froststride Sabatons|Feet|Plate|68|H
+278222|Beastbreaker|OneHand|Mace|70|P
+278223|Fang of the Forlorn|MainHand|Dagger|70|H
+@Hyjal Summit|Tracker Stillwind|tracker
+279042|Corrupted Boots of the Harbinger|Token:Feet|Harbinger|70|
+279041|Corrupted Boots of the Sentinel|Token:Feet|Sentinel|70|
+279040|Corrupted Boots of the Warden|Token:Feet|Warden|70|
+278451|Crown of Vigilance|Head|Plate|70|H
+278410|Spaulders of the King's Hunt|Shoulder|Mail|70|P
+278412|Cloak of the Unerring|Back||70|P
+278502|Stillwind's Bindings|Wrist|Leather|75|P
+278390|Godhunter Grips|Hands|Leather|70|P
+278393|Primeval Beast Girdle|Waist|Plate|70|T
+278389|Wildweave Pants|Legs|Cloth|70|C
+278411|Legplates of Predatory Instinct|Legs|Plate|70|P
+278224|Yjn'raathma, Sword of the Still Wind|OneHand|Sword|70|P
+@Hyjal Summit|Ancient of Decay|ancient of decay
+278247|Hood of Twisted Renewal|Head|Cloth|65|C
+278237|Mask of Festering Madness|Head|Leather|65|P
+279484|Shawl of the Seventh Vision|Head|Cloth|65|C
+278271|Seed of Unreason|Neck||65|P
+278270|Decayer's Drape|Back||65|C
+278251|Blightbark Hauberk|Chest|Mail|65|C
+279486|Dynastic Breastplate|Chest|Plate|65|P
+278236|Robe of Withered Boughs|Chest|Cloth|65|C
+278250|Sporebloom Bracers|Wrist|Leather|65|H
+279485|Gloves of Unbound Thought|Hands|Leather|65|C
+278239|Grips of Fading Life|Hands|Plate|65|P
+278497|Cord of Ancient Burden|Waist|Leather|75|T
+278240|Rootbound Girdle|Waist|Plate|65|TP
+278511|Kaldorei Resistance Leggings|Legs|Mail|65|P
+278248|Leggings of Forgotten Duty|Legs|Leather|65|T
+278253|Fallen Grove Sabatons|Feet|Plate|65|H
+278238|Thornrot Treads|Feet|Mail|65|
+278217|Wyr'raendor, the Rotcleaver|TwoHand|Axe|70|P
+278216|Bulwark of Lost Seasons|Shield|Shield|70|T
+@Hyjal Summit|Gharalis the Abyssal|gharalis
+278432|Helm of the Empty Vessel|Head|Plate|68|P
+278504|Gharalis' Nightmare|Neck||75|
+278441|Dreamless Sky Epaulets|Shoulder|Cloth|72|C
+278431|Pauldrons of the Hollow God|Shoulder|Mail|68|CP
+278442|Sunken Spaulders|Shoulder|Leather|68|H
+278435|Bands of the Abyss|Wrist|Leather|68|P
+278545|Dawnbloom Bracers|Wrist|Plate|68|H
+278434|Specterskin Bracers|Wrist|Cloth|68|H
+278430|Rothide Handguards|Hands|Leather|68|H
+278438|Soulwake Gauntlets|Hands|Mail|68|H
+278428|Cincture of Possession|Waist|Cloth|68|C
+279491|Stagspeaker Sash|Waist|Cloth|68|H
+278436|Leggings of Borrowed Flesh|Legs|Mail|68|P
+279492|Boots of Gentle Rain|Feet|Mail|68|H
+278439|Monolith Sabatons|Feet|Plate|68|T
+278433|Loop of Lingering Echoes|Finger||68|P
+280206|Abysswalker Greathammer|TwoHand|Mace|70|P
+278228|Halberd of Regret|TwoHand|Polearm|70|PT
+278440|Totem of The Undergrove|Relic|Totem|68|
+@Hyjal Summit|Kathris the Haunted|kathris
+279030|Corrupted Pauldrons of the Harbinger|Token:Shoulder|Harbinger|70|
+279029|Corrupted Pauldrons of the Sentinel|Token:Shoulder|Sentinel|70|
+279028|Corrupted Pauldrons of the Warden|Token:Shoulder|Warden|70|
+278450|Phantomspeaker Mask|Head|Mail|70|H
+278453|Whisperchain Amulet|Neck||70|H
+278449|Tunic of the Restless|Chest|Leather|70|P
+278505|Shackles of Lost Sisters|Wrist|Cloth|75|H
+278445|Vambraces of Bound Spirit|Wrist|Plate|70|T
+278474|Legplates of Mourning|Legs|Plate|70|H
+278463|Shriekstep Slippers|Feet|Cloth|70|C
+278229|Soulrip Staff|TwoHand|Staff|70|C
+@Hyjal Summit|Council of Thorns|council,thorns
+278457|Starsong Circlet|Head|Leather|70|
+279490|Vanguard Greathelm|Head|Plate|70|T
+278446|Cloak of the Verdant Conclave|Back||70|T
+278458|Bracers of Natural Order|Wrist|Mail|70|
+278407|Gloves of Flourishing Grace|Hands|Cloth|70|H
+278392|Grovemender's Cinch|Waist|Mail|70|
+278408|Chaps of Faded Reverie|Legs|Leather|70|H
+279488|Nightsaber Leggings|Legs|Leather|70|P
+278443|Leggings of Ancient Council|Legs|Mail|70|CP
+278455|Footwraps of Serenity|Feet|Cloth|70|H
+278409|Ashleaf Treads|Feet|Leather|70|
+278522|Footpads of the Sisterhood|Feet|Leather|70|H
+278456|Rootbinder's Boots|Feet|Leather|70|
+278459|Direclaw Greaves|Feet|Plate|70|P
+278506|Ring of Root and Star|Finger||75|TP
+278454|Astralthorn Dagger|MainHand|Dagger|70|C
+278447|Sacred Glade Talwar|OneHand|Sword|70|P
+278460|Idol of the Wild Court|Relic|Idol|70|
+@Hyjal Summit|Nythus the Dreambound|nythus
+278475|Gorget of Remorse|Neck||72|P
+278394|Drake Root Pauldrons|Shoulder|Plate|72|T
+278429|Dreambound Husk|Chest|Leather|72|T
+278473|Sky-Shorn Bracers|Wrist|Mail|72|P
+278507|Dream Prison Shackles|Wrist|Plate|75|T
+278464|Gloves of Bitter Service|Hands|Leather|72|T
+278448|Lucid Slumber Leggings|Legs|Cloth|72|H
+278444|Boots of Emerald Lightning|Feet|Mail|72|
+278395|Band of the Bound Wyrm|Finger||72|C
+278476|Bark of the Scale|Trinket||72|
+266152|Bough of the World Tree|TwoHand|Staff|70|H
+266151|Twisted Bough of the World Tree|TwoHand|Staff|70|H
+278461|Secare'alas, Edge of Shattering Skies|OneHand|Dagger|70|P
+278405|Despair's End|HeldOffHand||70|H
+@Hyjal Summit|The Wild King|wild king,valdrus
+279026|Corrupted Chestguard of the Harbinger|Token:Chest|Harbinger|72|
+279025|Corrupted Chestguard of the Sentinel|Token:Chest|Sentinel|72|
+279024|Corrupted Chestguard of the Warden|Token:Chest|Warden|72|
+278488|Thaloruun, Crown of the Wild King|Head|Leather|75|P
+278495|King's Covenant|Neck||72|C
+279482|Mantle of Malignant Ascension|Shoulder|Leather|72|
+278481|Final Bloom Spaulders|Shoulder|Mail|72|
+280205|Cloak of Wild Majesty|Back||72|H
+280210|Ritualforged Breastplate|Chest|Mail|72|
+280208|Bracers of the Unmade King|Wrist|Cloth|72|C
+280211|Bracers of Borrowed Power|Wrist|Plate|72|T
+280209|Gloves of Stolen Divinity|Hands|Leather|72|P
+278486|Mortal King Legguards|Legs|Plate|72|PT
+280212|Band of Fallen Ambition|Finger||72|P
+280213|Darkened Apotheosis Signet|Finger||72|H
+291869|Wild God's Blessing|Trinket||65|C
+278487|Wild God's Favor|Trinket||65|P
+280207|Amalgamation Splitter|OneHand|Axe|70|P
+278477|Sorlandris, Branch of a Thousand Shapes|TwoHand|Staff|70|P
+278478|Temerabor, Greatsword of Reckoning|TwoHand|Sword|70|P
+278427|Worldspine Maul|TwoHand|Mace|70|P
+@Hyjal Summit|Trash|
+279517|Frost Giant Belt|Waist|Plate|65|TP
+279515|Howling Peak Helm|Head||65|
+279516|Overgrowth Leggings|Legs||65|P
+@Hyjal Summit|Boss not confirmed|
+278452|Warplate of Burden|Chest|Plate|~70|P
+@Barrow Deeps|Chillhowl|chillhowl
+278555|Deepscar Knucklebreaker|OneHand|Mace|70|P
+278666|Crystalstring Hornbow|Ranged|Bow|70|P
+18204|Eskhandar's Pelt|Back||65|P
+278615|Crown of the Hollow Queen|Head|Cloth|65|C
+278607|Auroral Epaulets|Shoulder|Leather|65|
+278616|Winterhide Cinch|Waist|Leather|65|P
+278611|Legguards of Bitter Cold|Legs|Mail|65|
+278656|Snowrunners|Feet|Mail|65|
+278657|Deepwell Armguards|Wrist|Plate|65|H
+279493|Chillhowl's Dominion|Hands|Plate|75|T
+@Barrow Deeps|Khalith the Dreadspinner|khalith
+278664|Gallowsbough|TwoHand|Staff|70|H
+278939|The Hanging Thread|Trinket||68|P
+278659|Webwoven Sash|Waist|Cloth|68|C
+278934|Dreadspun Legwraps|Legs|Cloth|68|C
+278660|Twin Fang Mantle|Shoulder|Leather|68|P
+278935|Scarletfang Vest|Chest|Leather|68|P
+278942|Gravesilk Mantle|Shoulder|Mail|68|H
+278938|Venomclasp Gauntlets|Hands|Plate|68|H
+279496|Broodweaver's Sabatons|Feet|Plate|75|H
+0|Mask of the Dreadmother|Head|Leather|68|
+@Barrow Deeps|Amethrax|amethrax
+278614|Strataspike|TwoHand|Polearm|70|P
+278663|Cabochon-Stitched Leggings|Legs|Leather|65|
+278658|Crystalline Rampart|Shield|Shield|70|T
+278921|Ring of Violet Diamonds|Finger||65|P
+278662|Garb of Endless Gleam|Chest|Cloth|65|H
+278918|Gemcutter's Grips|Hands|Mail|65|
+278919|Pulsewalker Boots|Feet|Mail|65|P
+279494|Vambraces of Echoing Stone|Wrist|Mail|75|P
+278920|Talusguard Legplates|Legs|Plate|65|T
+0|Crystalheart Skullcap|Head|Mail|65|
+@Barrow Deeps|Elder Tangleclaw|tangleclaw
+278669|Blackmaw Chopper|TwoHand|Axe|70|P
+278668|The Tangleclaw|MainHand|Fist|70|P
+278963|Totem of Elders|Relic|Totem|65|
+278962|Omenfur Pelt|Back||65|P
+278947|Hands of the Ancestors|Hands|Leather|65|H
+278958|Greatbear Legguards|Legs|Leather|65|P
+279497|Warbelt of the Wildlord|Waist|Mail|75|P
+278960|Crown of the Blackmaw|Head|Plate|65|
+278961|Earthshaker Sabatons|Feet|Plate|65|T
+278959|Skyhowl Spaulder|Shoulder|Mail|65|
+@Barrow Deeps|Well of Sorrow|well of sorrow
+278661|Hexcalibur|TwoHand|Sword|70|P
+278667|Sorrow's Reflection|Ranged|Wand|70|H
+278933|Riptide Pendant|Neck||68|P
+278927|Purified Loop|Finger||68|
+279495|Leggings of Overwhelming Power|Legs|Cloth|75|C
+278931|Breastplate of the Drowned Moon|Chest|Mail|68|
+278932|Undertow Legplates|Legs|Plate|68|P
+278929|Moonmist Mask|Head|Leather|68|H
+278928|Manaflow Bracers|Wrist|Cloth|68|
+278930|Stillwater Striders|Feet|Leather|68|P
+@Barrow Deeps|Del'lynar Songwood|del'lynar,songwood
+278940|Circlet of Preserved Moments|Head|Cloth|~70|H
+278941|Songwood Grasps|Hands|Leather|~70|P
+278971|Gloves of Distant Self|Hands|Cloth|~70|C
+279499|Paradox Band|Finger||~70|C
+278945|The Uncertain Circle|Finger||~70|P
+278671|Parallax|TwoHand|Staff|~70|C
+278665|Riftbite|OneHand|Axe|~70|P
+278937|Flickerstep Treads|Feet|Mail|~70|
+278943|Bracers of Elsewhere|Wrist|Mail|~70|
+278975|Inverted Stopwatch|Trinket||~70|P
+@Barrow Deeps|Umbrinoth|umbrinoth
+278922|Legion Commander Mantle|Shoulder|Cloth|~72|
+278613|Pit Lord Pauldrons|Shoulder|Plate|~72|
+278925|Skullforged Pauldrons|Shoulder|Mail|~72|
+278946|Deepburn Mantle|Shoulder|Cloth|~72|C
+278917|Drape of the Black March|Back||~72|C
+278608|Demonhide Harness|Chest|Leather|~72|
+278956|Doomseer Breastplate|Chest|Plate|~72|
+0|Warhide Vest|Chest|Mail|72|
+278655|Felclaw Gauntlets|Hands|Mail|~72|
+278923|Grips of Tortured Worlds|Hands|Cloth|~72|
+278924|Mooncrusher Handguards|Hands|Leather|~72|
+278988|Legionmaster's Handgrips|Hands|Mail|72|
+278951|Darklash Girdle|Waist|Mail|72|
+278986|Defiance Waistcord|Waist|Cloth|72|
+278926|Fallen World Girdle|Waist|Plate|72|T
+278970|Legwraps of Gathering Flame|Legs|Cloth|72|H
+278913|Umbrinoth's Heart|Neck||~72|H
+278990|Left Tusk of Umbrinoth|Trinket||~72|
+280573|Right Tusk of Umbrinoth|Trinket||~72|T
+278678|Drazhuul, Harvester of Empires|TwoHand|Polearm|~72|P
+278985|Felbrand|MainHand|Sword|~72|
+@Barrow Deeps|Torment of the Sayaad|sayaad,ravus,darlissa
+279036|Corrupted Gloves of the Harbinger|Token:Hands|Harbinger|70|
+279035|Corrupted Gloves of the Sentinel|Token:Hands|Sentinel|70|
+279034|Corrupted Gloves of the Warden|Token:Hands|Warden|70|
+279498|Locket of Forbidden Love|Neck||75|P
+278968|Mantle of Desire|Shoulder|Plate|70|T
+278965|Lover's Guile|Waist|Leather|70|P
+278967|Kilt of Eternal Devotion|Legs|Mail|70|
+278966|Footpads of Secret Trysts|Feet|Leather|70|
+278556|Sayaadstep Sandals|Feet|Cloth|70|H
+278670|Edge of Obsession|OneHand|Dagger|70|P
+278964|Darlissa's Embrace|Chest|Cloth|70|
+278969|Idol of Primal Attraction|Relic|Idol|70|
+278916|Waistguard of Hidden Splendor|Waist|Plate|70|
+@Barrow Deeps|Sonya Darkhallow|sonya
+279039|Corrupted Leggings of the Harbinger|Token:Legs|Harbinger|~72|
+279038|Corrupted Leggings of the Sentinel|Token:Legs|Sentinel|~72|
+279037|Corrupted Leggings of the Warden|Token:Legs|Warden|~72|
+278980|Hunter's Trophy|Neck||~72|P
+278979|Warden's Resolve|Chest|Plate|~72|T
+278978|Bracers of Unending Watch|Wrist|Mail|~72|
+278977|Nightwarden Bindings|Wrist|Leather|~72|P
+279503|Talons of the Iron Raven|Hands|Leather|~72|P
+278944|Waistguard of the Inexorable|Waist|Plate|~72|
+278976|Footpads of Final Judgment|Feet|Cloth|~72|C
+278981|Signet of Darkhallow|Finger||~72|C
+276786|Quel'Shalla, the Perfect Darkness|OneHand|Sword|~72|P
+269027|Sonya's Darkened Glaive|OneHand|Sword|~72|P
+0|Buriza-Do Kyanon|Ranged|Crossbow|~72|P
+@Barrow Deeps|Trash|
+278992|Barrow Bastion|Shield|Shield|65|T
+279511|Rootsilk Cuffs|Wrist|Cloth|65|H
+279512|Ring of Feral Hunger|Finger||65|
+0|Ancient Verdict|TwoHand|Mace|62|P
+@Barrow Deeps|Boss not confirmed|
+278915|Pauldrons of Shattered Summits|Shoulder|Plate|~70|T
+0|Destructive Bindings|Wrist|Leather|~70|
+0|Hood of Fractured Halls|Head|Leather|~70|
+0|Dreadbound Sabatons|Feet|Plate|~70|
+@Onyxia's Lair|Onyxia|onyxia
+279033|Corrupted Helm of the Harbinger|Token:Head|Harbinger|~70|
+279032|Corrupted Helm of the Sentinel|Token:Head|Sentinel|~70|
+279031|Corrupted Helm of the Warden|Token:Head|Warden|~70|
+18205|Eskhandar's Collar|Neck||~70|P
+278550|Regent's Veil|Back||~70|T
+17078|Sapphiron Drape|Back||~70|C
+279047|Black Court Bindings|Wrist|Cloth|~70|C
+278549|Bracers of Royal Authority|Wrist|Plate|~70|PT
+278552|Grips of Influence|Hands|Leather|68|
+278548|Sash of the Broodmother|Waist|Cloth|~70|H
+278553|Prestor's Stride|Legs|Mail|~70|
+18813|Ring of Binding|Finger||~70|T
+17064|Shard of the Scale|Trinket||~70|H
+17068|Deathbringer|OneHand|Axe|~70|P
+228162|Deceit|MainHand|Dagger|~70|P
+228166|Key to the Kingdom|TwoHand|Staff|70|C
+278551|Matron's Call|MainHand|Mace|~70|H
+17075|Vis'kag the Bloodletter|OneHand|Sword|~70|P
+17067|Ancient Cornerstone Grimoire|HeldOffHand||~70|C
+228165|Dragonslayer's Javelin|Ranged|Thrown|~70|P

@@ -1,0 +1,18 @@
+# https://www.wowhead.com/forever/guide/classes/shaman/restoration/bis-gear | 2026/12/16 | 1.60.1
+PRERAID: this guide lists no raid drops yet
+Head: BiS 252561 | Great 227013,14140,260212
+Shoulders: BiS 274222 | Great 227011,15061,22405
+Back: BiS 18510 | Great 272413,18389,13386
+Chest: BiS 13346,15047 | Great 227016,12462
+Wrist: BiS 13969 | Great 227009,13208,18525
+Hands: BiS 12554 | Great 227014,252587,20133
+Waist: BiS 14553 | Great 19047,18391,227010
+Legs: BiS 18386 | Great 227012,18390,16694
+Feet: BiS 274217 | Great 227015,13282,18507
+Neck: BiS 18723 | Great 13960,13141,19426,10829
+Rings: BiS 16058 | Great 22334,272407,275740,18395,284079,13178
+Trinkets: BiS 272439 | Great 11819,11832,12930,249473
+One-Hand: BiS 13360 | Great 18491,276404,17710
+Two-Hand: BiS 812 | Great 18717,22394,22406
+Off Hand: BiS 19312 | Great 15805,11928
+Relic: BiS 249398 | Great 23200,272431

@@ -1,0 +1,16 @@
+# https://www.wowhead.com/forever/guide/classes/shaman/enhancement/bis-gear | 2026/12/16 | 1.60.1
+Head: BiS 278488 | Pre-BiS 252605 | Good 280957 | Option 227021
+Shoulders: BiS 280956 | Pre-BiS 227019 | Good 278431 | Option 278441
+Back: BiS 278539 | Pre-BiS 272411 | Good 278412 | Option 272414
+Chest: BiS 280955 | Pre-BiS 227024 | Good 278314 | Option 280210
+Wrist: BiS 279494,278499 | Pre-BiS 227017 | Good 278542 | Option 278458
+Hands: BiS 280952 | Pre-BiS 227006 | Good 278941 | Option 278496
+Waist: BiS 278308 | Pre-BiS 227018 | Good 279497 | Option 278616
+Legs: BiS 280954 | Pre-BiS 252486 | Good 278520 | Option 279516
+Feet: BiS 280953 | Pre-BiS 227023 | Good 278444 | Option 278274
+Neck: BiS 279498 | Pre-BiS 22403 | Good 278495 | Option 278475
+Rings: BiS 278921,280212 | Pre-BiS 19325 | Good 278981 | Option 278433
+Trinkets: BiS 22321,278304 | Pre-BiS 13965 | Good 19289 | Option 272437
+Two-Hand: BiS 278217 | Pre-BiS 19323 | Good 280206,278427,278669 | Option 279260
+Relic: BiS 272432 | Great 23199,22395 | Option 278440
+TIER: Head 280957 | Shoulders 280956 | Chest 280955 | Hands 280952 | Legs 280954 | Feet 280953

@@ -1,3 +1,4 @@
+import { LootWishlist } from './Loot';
 import { KillBars } from '../../components/fightCharts';
 import { useRef, useState } from 'react';
 import { avoidableOf } from '../../../analysis/avoidable';
@@ -125,6 +126,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               {(g.wrong.length > 0 || g.upgrades.length > 0) && <><hr className="sep" />{g.wrong.map(w => <div key={w}><span className="tone improve">!</span> {w}</div>)}{g.upgrades.map(u => <div key={u}><span className="tone watch">•</span> Upgrade {u}</div>)}</>}
             </Card>
           )}
+          <LootWishlist p={p} all={a.players} />
           {Object.keys(p.buffs).some(b => a.buffsSeen.includes(b)) && (
             <Card title="Buff uptime" sub="Class buffs Forever logs, on all pulls. Low uptime is usually about group placement.">
               <div className="grid three">

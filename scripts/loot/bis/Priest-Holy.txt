@@ -1,0 +1,18 @@
+# https://www.wowhead.com/forever/guide/classes/priest/holy/bis-gear | 2026/12/16 | 1.60.1
+Head: BiS 278318 | Alternative BiS 278940 | Great 280918 | Good 278247 | Pre-Raid BiS 226947 | Great 14140,260212 | Good 16693 | Option 13102
+Neck: BiS 1443 | Alternative BiS 278913 | Good 278453 | Great 18723 | Good 19426 | Option 13960
+Shoulders: BiS 280917 | Great 279487 | Good 278263 | Pre-Raid BiS 226951 | Great 22405 | Good 22234 | Option 272678
+Back: BiS 278317 | Pre-Raid BiS 18510 | Great 272413 | Good 276072 | Option 18389
+Chest: BiS 14154 | Great 278420,280912,13346 | Good 226945 | Option 12462
+Wrist: BiS 278505 | Great 278434 | Good 279511 | Pre-Raid BiS 226949 | Great 13958 | Good 254131 | Option 12626
+Hands: BiS 280913 | Great 278508,278407 | Pre-Raid BiS 226950 | Great 20717,12554 | Good 254095 | Option 18409
+Waist: BiS 278272 | Great 278548 | Good 279491 | Pre-Raid BiS 272394 | Great 226948 | Good 18327 | Option 254077
+Legs: BiS 278448 | Great 278970,280915 | Pre-Raid BiS 226946 | Great 11841,18386 | Option 14137
+Feet: BiS 278455 | Alternative BiS 278501 | Great 278556 | Good 278306 | Pre-Raid BiS 226952 | Great 13282 | Good 15802 | Option 18507
+Rings: BiS 278498,275983 | Great 280213,278519 | Pre-Raid BiS 272407,16058 | Good 13178 | Option 275740
+Trinkets: BiS 19288,11832 | Pre-Raid BiS 18469,272439 | Option 11819
+Main Hand: BiS 278223 | Great 278551 | Pre-Raid BiS 13360 | Great 18491 | Good 276404 | Option 22315
+Off Hand: BiS 15805 | Great 278405,19312 | Good 11928
+Two-Hand: BiS 278664 | Legendary 266153 | Pre-Raid BiS 812 | Good 22394,22406
+Ranged: BiS 279246 | Great 278305,278667 | Pre-Raid BiS 22254 | Great 18761 | Good 249385 | Option 15283
+TIER: Head 280918 | Shoulders 280917 | Chest 280912 | Hands 280913 | Legs 280915

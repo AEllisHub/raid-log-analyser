@@ -75,7 +75,7 @@ export function gearAudit(gearBest: Record<string, { entry: any; n: number }>, r
       optional: OPTIONAL.filter(s => gear[s] && gear[s].id && !gear[s].permanentEnchant).map(s => SLOT_NAME[s]),
       fix: pri.length ? 'Fix: ' + pri.join('; ') + '.' : 'Fully enchanted, nothing obvious to fix.',
       items: e.gear.filter((g: any) => g.id && g.slot !== 3 && g.slot !== 18).map((g: any) => ({
-        slot: g.slot, slotName: SLOT_NAME[g.slot], name: g.name || 'item ' + g.id, icon: g.icon, itemLevel: g.itemLevel, quality: g.quality ?? 3,
+        id: g.id, slot: g.slot, slotName: SLOT_NAME[g.slot], name: g.name || 'item ' + g.id, icon: g.icon, itemLevel: g.itemLevel, quality: g.quality ?? 3,
         enchant: g.permanentEnchantName || (g.permanentEnchant ? 'Enchant ' + g.permanentEnchant : undefined),
       })),
     };

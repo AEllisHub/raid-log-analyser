@@ -1,0 +1,10 @@
+# https://www.wowhead.com/forever/guide/classes/warlock/affliction/bis-gear | 2026/12/19 | 1.60.1
+Head: BiS 279484,278280,278615 | Great 280887,22267,10250 | Good 278247 | Optional 18727
+Neck: BiS 278495 | Great 278546 | Good 19426,18691,278453,22403 | Optional 12929,22149
+Shoulders: BiS 278946 | Great 280882,273942 | Good 278441 | Optional 19050,10253,14112
+Back: BiS 278539 | Great 278917,279269,17078,278270,272411 | Good 13386,10249
+Chest: BiS 14153 | Great 278236,280883 | Good 14136,10246 | Optional 278541,14106,280057
+Wrist: BiS 19595 | Great 278210,13409,280208,10136 | Good 254067,278505,18497,272555,272806
+Hands: BiS 278971 | Great 280888,278413,273941,18407,14146
+TIER: Head 280887 | Shoulders 280882 | Chest 280883 | Hands 280888
+PARTIAL: Waist, Legs, Feet, Rings, Trinkets and weapons could not be read from the page

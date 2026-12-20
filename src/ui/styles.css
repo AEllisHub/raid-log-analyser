@@ -182,3 +182,25 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
   .stat .value { font-size: 22px; }
   .insight { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Loot priority */
+.loot-item { border-top: 1px solid #26262b; }
+.loot-item:first-of-type { border-top: 0; }
+.loot-head { display: flex; align-items: center; gap: 12px; padding: 9px 18px; flex-wrap: wrap; }
+.loot-name { flex: 0 0 270px; min-width: 0; }
+.loot-link { color: #c79cf5; font-weight: 600; text-decoration: none; }
+a.loot-link:hover { text-decoration: underline; }
+.loot-next { flex: 1 1 300px; display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.loot-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px 3px 4px; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.loot-chip:hover { border-color: var(--muted); }
+.loot-chip .rank { width: 18px; height: 18px; border-radius: 50%; background: var(--panel3); display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.loot-table { background: #18181b; padding: 0 8px 4px; }
+.loot-rule { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 4px; }
+.tier { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .03em; padding: 1px 7px; border-radius: 4px; text-decoration: none; white-space: nowrap; border: 1px solid transparent; }
+.tier.t4 { background: var(--accent); color: var(--accent-ink); }
+.tier.t3 { background: #6b3fa0; color: #fff; }
+.tier.t2 { background: #2c5a9e; color: #fff; }
+.tier.t1 { background: var(--panel3); color: var(--text); }
+.tier.t0 { background: transparent; color: var(--muted); border: 1px dashed var(--muted); }
+a.tier:hover { filter: brightness(1.15); }
+@media (max-width: 640px) { .loot-head { padding: 9px 14px; gap: 8px; } .loot-name { flex-basis: 100%; } }

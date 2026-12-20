@@ -1,0 +1,17 @@
+# https://www.wowhead.com/forever/guide/classes/hunter/marksmanship/bis-gear | 2026/12/18 | 1.60.1
+PRERAID: this guide lists no raid drops yet
+Head: BiS 252605 | Good 18421,226887 | Option 280019,282049,15684
+Shoulders: BiS 271956,272106 | Good 18686,18742,13116,13358
+Back: BiS 13340 | Great 18496,13122,18511 | Good 22269,15437
+Chest: BiS 252483 | Good 226886 | Option 18530,16721,10784,11726
+Wrist: BiS 22011 | Great 270125 | Good 18375 | Option 16710,16681,15679
+Hands: BiS 15063 | Good 18349,13963,18368,271948,272099 | Option 13255,21278
+Waist: BiS 272397 | Great 18393 | Good 20043,20150 | Option 22232,22325
+Legs: BiS 15062 | Great 18736 | Good 17754 | Option 226882,18524,12903,16678
+Feet: BiS 13967 | Great 226881 | Good 14616,13402,16711 | Option 11627
+Neck: BiS 22340 | Great 22150,15411 | Good 12103,19491 | Option 12048
+Rings: BiS 19325,272408 | Great 18500,272406,17713,260217 | Good 13098 | Option 12017,11980
+Trinkets: BiS 13965,22321 | Great 260205 | Good 280065,18537,18473 | Option 280071
+One-Hand: Great 2163,280021,286613,12783 | Good 12527
+Two-Hand: BiS 250619 | Great 279910 | Good 274419 | Option 18725,22314
+Ranged: BiS 19107,13023 | Great 280020,15296 | Good 2099 | Option 18680
