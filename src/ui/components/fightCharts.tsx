@@ -189,7 +189,7 @@ export function ClassStrip({ rows, teamOf }: { rows: Row[]; teamOf?: (r: Row) =>
       <div className="legend">
         <span><i style={{ background: 'var(--text)', height: 2, width: 14 }} />Our median for that class</span>
         <span>Dots: each player on each kill, in class colour</span>
-        <span className="faint">M/R = melee or ranged where a class plays both. Number under = kills counted.</span>
+        <span className="faint">M/R = melee or ranged where a class plays both. The number with each class = kills counted.</span>
       </div>
       {tip.node}
     </div>
