@@ -78,7 +78,7 @@ export function App() {
           </>
         )}
       </main>
-      <footer className="foot muted small">All data from Warcraft Logs (forever.warcraftlogs.com). Saved only in this browser. Not affiliated with Warcraft Logs or Blizzard.</footer>
+      <footer className="foot muted small">All data from Warcraft Logs (forever.warcraftlogs.com). Saved only in this browser. Not affiliated with Warcraft Logs or Blizzard.{location.protocol === 'file:' && <> Latest version: <a href={GUILD.siteUrl} target="_blank" rel="noreferrer">{GUILD.siteUrl.replace(/^https:\/\//, '').replace(/\/$/, '')}</a></>}</footer>
     </>
   );
 }

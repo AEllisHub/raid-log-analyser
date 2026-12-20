@@ -20,6 +20,8 @@ export const GUILD = {
    */
   defaultApiKey: 'adf390a8649f7e2de7844a1c1c9e981a',
   timeZone: 'Europe/London',
+  /** Where the team opens the latest version (GitHub Pages). */
+  siteUrl: 'https://aellishub.github.io/raid-log-analyser/',
 };
 
 export const teamColour = (team: string) => GUILD.teamColour[team] || '#8A8A8A';

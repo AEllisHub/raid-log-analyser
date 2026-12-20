@@ -52,9 +52,15 @@ npm run dev          # live preview while editing
 
 Rename `dist/index.html` to `raid-analyser.html` to hand it out.
 
-## Hosting (optional)
+## Hosting (the team link)
 
-The file works on its own, but to give the team a link (handy on phones), host `dist/index.html` on any static host: GitHub Pages, Netlify or Cloudflare Pages. The page only talks to `forever.warcraftlogs.com`, `assets.rpglogs.com` (icons) and Discord when someone presses Post.
+The team opens the analyser at **https://aellishub.github.io/raid-log-analyser/**. Every push to `main` rebuilds it with `.github/workflows/pages.yml` and publishes it to GitHub Pages, so the link always has the latest version.
+
+One-off setup: in the repo go to Settings › Pages and set Source to **GitHub Actions**. Pages only hosts free sites from public repos, so the repo is public. The Warcraft Logs key built into `src/config/guild.ts` is a read-only public key, so this is fine; replace it on warcraftlogs.com if it is ever misused.
+
+The single file still works offline too: download `dist/index.html` (or the copy an officer shares), rename it `raid-analyser.html` and double-click it.
+
+The page only talks to `forever.warcraftlogs.com`, `assets.rpglogs.com` (icons) and Discord when someone presses Post. Saved nights, the roster and settings live in each person's own browser; move them with Settings › Export backup.
 
 ## Developer scripts
 
