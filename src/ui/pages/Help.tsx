@@ -20,10 +20,29 @@ export function HelpPage() {
         </ol>
       </Card>
 
+      <Card title="How players are compared" sub="Two scores for every DPS and healer. Use them together to decide what a talking point is really about.">
+        <Item t="1. WCL percentile (the main measure)">Straight from Warcraft Logs. Each kill is ranked against <b>every logged kill of that boss by the same class and spec on Forever</b>, from every guild. A percentile of 80 means that kill's DPS (or HPS for healers) beat 80% of them. 50 is the middle; 75+ is strong; under 25 is worth a conversation. The app shows the average over a player's kills and their best. Kill time isn't adjusted separately: DPS already includes it, so a slow, messy kill pulls everyone's percentile down.</Item>
+        <Item t="2. vs class average (our own raid)">A player's DPS on a kill against the middle (median) of <b>our</b> players of the same class on the same boss that night, across both teams. 100% is the middle of our rogues, our warlocks and so on. If fewer than 3 of that class killed the boss, they are compared with all our melee or all our ranged instead (hover the number to see which). Healers are compared with their own team's healers, because healing depends on the damage the team takes.</Item>
+        <Item t="Reading them together">
+          <div className="table-wrap" style={{ marginTop: 6 }}>
+            <table className="data">
+              <thead><tr><th>Percentile</th><th>vs class avg</th><th>What it usually means</th></tr></thead>
+              <tbody>
+                <tr><td>Low</td><td>Low</td><td>Personal: rotation, gear, enchants, consumables, uptime or deaths. Start with the player's report card.</td></tr>
+                <tr><td>Low</td><td>Fine or high</td><td>Raid-wide: slow kills, missing buffs or debuffs, group setup (Windfury, totems) or a long fight. Fix it as a team.</td></tr>
+                <tr><td>Fine or high</td><td>Low</td><td>Our others of that class are very strong, or the player had a job that costs DPS (curses, Sunder, interrupts).</td></tr>
+                <tr><td>High</td><td>High</td><td>Shout out.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Item>
+        <Item t="Good to know">Only kills that Warcraft Logs ranks have a percentile, and ranking can take a little while after upload. Tanks are left out of both scores. Warcraft Logs allows only a small number of percentile look-ups an hour, so on a busy night some fill in later with the "Fill in percentiles" button on the report.</Item>
+      </Card>
+
       <Card title="How the numbers work">
-        <Item t="vs class average">A player's DPS on a kill divided by the median DPS of the <b>same class</b> on that boss across both teams (a feral druid is compared with feral druids, a balance druid with balance druids), averaged over their kills. 100% is the middle of our players of that class. When fewer than 3 of the class killed that boss, they are compared with all melee or all ranged instead; hover a number to see which. This is our own raid only; the WCL percentile is the comparison with every guild. Healers are compared with the median healer in <b>their own team</b>, because healing depends on the team's damage taken. Tanks are left out.</Item>
-        <Item t="Percentile (the main measure)">The Warcraft Logs percentile for each kill (DPS, or HPS for healers) against every player of the same spec on Forever who killed that boss, straight from Warcraft Logs and averaged over kills. 50 is the middle of everyone; 75+ is strong; under 25 is worth a conversation. Only kills Warcraft Logs ranks have a percentile, and Warcraft Logs allows only a small number of these look-ups an hour, so on a busy night some fill in later with the "Fill in percentiles" button. Tanks are left out.</Item>
-        <Item t="Avg − pct">vs average as points above or below 100%, minus how far the percentile is from 50. Positive means stronger inside our raid than against other guilds, which usually points to raid-wide limits (kill speed, buffs, debuffs). Negative means the reverse.</Item>
+        <Item t="vs class average">See How players are compared above. The median DPS of the same class and role on that boss across both teams, averaged over a player's kills; fewer than 3 of the class falls back to melee or ranged. Healers: their own team's healers. Tanks are left out.</Item>
+        <Item t="WCL percentile">See How players are compared above. Warcraft Logs' own ranking of each kill against every player of the same spec on Forever, averaged over kills.</Item>
+        <Item t="Avg − pct">vs class average as points above or below 100%, minus how far the percentile is from 50. Positive means stronger inside our raid than against other guilds, which usually points to raid-wide limits (kill speed, buffs, debuffs). Negative means the reverse.</Item>
         <Item t="Active time">Time spent casting or attacking divided by time alive on kills. Under 88% is flagged.</Item>
         <Item t="Consumables">A flask, battle and guardian elixir (or a flask), food and a weapon oil or stone, checked at the first 20 seconds of every boss pull. Forever's own snapshot misses many buffs, so each one is rebuilt from the whole night's buff events: a buff that fades proves it was up before that, for up to its duration. Elixirs are optional for healers, hunters aren't expected to flask, and the weapon isn't counted for hunters or feral druids.</Item>
         <Item t="Enchants">Uses each player's most complete gear record. A slot is expected when at least half the raid enchants it (Forever has neck and off-hand enchants). Upgrades are a higher version of the same enchant that someone in the raid already has. Wrong-stat means caster stats on physical classes or the reverse (Retribution, Protection and Enhancement are not checked).</Item>
