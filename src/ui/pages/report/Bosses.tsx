@@ -124,7 +124,7 @@ function BossPage({ a, b, back, openPlayer }: { a: Analysis; b: BossKnowledge; b
           { key: 'w', label: 'Player', value: r => r.member, render: r => <Who member={r.member} player={r.player} cls={r.cls} spec={r.spec} sub={r.team} /> },
           { key: 'role', label: 'Role', value: r => r.role },
           { key: 'out', label: 'DPS / HPS', num: true, value: r => (r.role === 'Healer' ? r.hps : r.dps), render: r => fmtNum(r.role === 'Healer' ? r.hps : r.dps) },
-          { key: 'perf', label: 'vs avg', num: true, value: r => r.perf, render: r => fmtPct(r.perf) },
+          { key: 'perf', label: 'vs avg', num: true, value: r => r.perf, render: r => <span title={r.perfVs ? `Against the median of ${r.perfPeers} ${r.perfVs}${r.perfVs === 'DPS' ? '' : 's'} on this kill` : undefined}>{fmtPct(r.perf)}</span> },
           { key: 'pct', label: 'WCL', num: true, value: r => r.pct, render: r => <PctText p={r.pct} /> },
           { key: 'act', label: 'Active', num: true, value: r => r.active, render: r => fmtPct(r.active) },
           { key: 'died', label: 'Died', value: r => r.deathS, render: r => (r.died ? <span className="cell-no">{fmtTime(r.deathS)}</span> : '') },

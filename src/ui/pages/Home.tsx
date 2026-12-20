@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { reportCode } from '../../api/wcl';
-import { toHistory } from '../../analysis/history';
 import { GUILD } from '../../config/guild';
-import { runAnalysis, type RunProgress } from '../../pipeline';
-import { load, save } from '../../store/db';
+import type { RunProgress } from '../../pipeline';
+import { analyseAndStore } from '../run';
+import { load } from '../../store/db';
 import type { Analysis } from '../../analysis/types';
 import { useApp } from '../state';
 import { Card, TeamTag } from '../components/ui';
@@ -24,15 +24,7 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
     if (links.some((l, i) => l.trim() && !codes[i])) { setErr("One of the links doesn't look like a Warcraft Logs report link (…warcraftlogs.com/reports/XXXX)."); return; }
     setBusy(true);
     try {
-      const a = await runAnalysis(inputs, app.settings.apiKey, app.roster, setProg, app.settings.percentiles);
-      // Team names from Settings apply when both logs are from the same night.
-      if (a.mode === 'teams') a.reports.forEach((r, i) => { if (!labels[i] && app.settings.teams[i] && app.settings.teams[i] !== r.label) relabel(a, r.label, app.settings.teams[i]); });
-      const id = a.reports.map(r => r.code).join('+');
-      await save('analysis:' + id, a);
-      const rec = [{ id, codes: a.reports.map(r => r.code), labels: a.reports.map(r => r.label), title: a.reports.map(r => r.title).join(' / '), date: a.reports[0].date, createdAt: Date.now() }, ...app.recent.filter(r => r.id !== id)].slice(0, 20);
-      app.setRecent(rec);
-      const entries = toHistory(a, app.settings.avoid);
-      app.setHistory([...app.history.filter(h => !entries.some(e => e.code === h.code && e.team === h.team)), ...entries]);
+      const a = await analyseAndStore(app, inputs, setProg);
       open(a);
     } catch (e: any) {
       setErr(e?.message || String(e));
@@ -92,10 +84,3 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
 }
 
 /** Rename a team label everywhere in an analysis. */
-export function relabel(a: Analysis, from: string, to: string) {
-  const fix = (o: { team: string }) => { if (o.team === from) o.team = to; };
-  a.reports.forEach(r => { if (r.label === from) r.label = to; });
-  [a.sections, a.pulls, a.debuffs, a.rows, a.healers].forEach(list => (list as { team: string }[]).forEach(fix));
-  a.players.forEach(p => { if (p.team === from) { p.team = to; p.key = `${to}|${p.player}`; } });
-  a.bosses.forEach(b => { if (b.bestKill) fix(b.bestKill); b.wipes.forEach(fix); });
-}

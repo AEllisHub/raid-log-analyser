@@ -31,7 +31,7 @@ export interface DebuffKill { report: number; team: string; boss: string; pullKe
 export interface Row {
   report: number; team: string; boss: string; pull: number; pullKey: string; kill: boolean; size: number; fightId: number;
   player: string; member: string; cls: string; spec: string; role: Role; dur: number;
-  dps: number; hps: number; perf: number | null; pct: number | null; overheal: number; active: number; died: boolean; deathS: number | null;
+  dps: number; hps: number; perf: number | null; perfVs?: string; perfPeers?: number; pct: number | null; overheal: number; active: number; died: boolean; deathS: number | null;
   flask: string; battle: string; guardian: string; food: string; weapon: string; potions: number;
   /** Tracked buff label -> uptime 0..1 over the pull. */
   buffs: Record<string, number>;
@@ -61,7 +61,7 @@ export interface Explain { peer: string; summary: string; reasons: string[]; str
 
 export interface PlayerSummary {
   key: string; report: number; team: string; player: string; member: string; cls: string; spec: string; role: Role;
-  pulls: number; kills: number; perf: number | null; bestKill: string; lowestKill: string; pct: number | null; bestPct: number | null; medianPct: number | null;
+  pulls: number; kills: number; perf: number | null; perfVs?: string; bestKill: string; lowestKill: string; pct: number | null; bestPct: number | null; medianPct: number | null;
   active: number | null; deaths: number; killDeaths: number; overheal: number | null;
   flaskPct: number | null; elixirPct: number; foodPct: number; weaponPct: number | null; consScore: number; consMissing: string; consUpgrade: string;
   ilvl: number; enchantPct: number | null; gear?: GearAudit; explain?: Explain;
@@ -109,4 +109,6 @@ export interface Analysis {
   bosses: BossKnowledge[];
   /** Anything the officer should know about this analysis (for example, percentiles were limited). */
   notes?: string[];
+  /** How many Warcraft Logs percentile look-ups were wanted and done (they have a small hourly allowance). */
+  pctStatus?: { wanted: number; done: number; limited: boolean };
 }

@@ -64,7 +64,7 @@ export function HistoryPage() {
             { key: 'member', label: 'Member', value: r => r.member, render: r => <Who member={r.member} cls={r.cls} spec={r.spec} sub={`${r.spec || r.cls} · ${r.role}`} /> },
             { key: 'teams', label: 'Teams', render: r => <span className="row" style={{ gap: 4 }}>{r.teams.map(t => <TeamTag key={t} team={t} />)}</span> },
             { key: 'nights', label: 'Logs', num: true, value: r => r.nights },
-            { key: 'latest', label: 'Latest vs avg', num: true, value: r => r.latest, render: r => <span style={{ color: scoreColour(r.latest) }}>{fmtPct(r.latest)}</span>, title: 'DPS or healing against the role average on the latest night' },
+            { key: 'latest', label: 'Latest vs avg', num: true, value: r => r.latest, render: r => <span style={{ color: scoreColour(r.latest) }}>{fmtPct(r.latest)}</span>, title: 'DPS against our class average (healers: their team) on the latest night' },
             { key: 'change', label: 'Change', num: true, value: r => r.change, render: r => r.change === null ? <span className="faint">–</span> : <span style={{ color: r.change >= 0.05 ? 'var(--good)' : r.change <= -0.05 ? 'var(--bad)' : 'var(--muted)' }}>{r.change > 0 ? '▲' : r.change < 0 ? '▼' : ''} {Math.abs(Math.round(r.change * 100))}</span>, title: 'Points up or down on their previous log' },
             { key: 'spark', label: 'Trend', render: r => <Spark values={r.spark} /> },
             { key: 'avgPerf', label: 'Average', num: true, value: r => r.avgPerf, render: r => fmtPct(r.avgPerf) },
@@ -131,7 +131,7 @@ function MemberDetail({ member, list, close }: { member: string; list: Line[]; c
       actions={<button className="btn small" onClick={close} aria-label="Close">✕</button>}>
       <div className="grid two">
         <div>
-          <h3>Against the role average</h3>
+          <h3>Against our class average</h3>
           <Trend series={[{ label: 'vs average', colour: 'var(--accent)', points: pt(p => p.perf, v => `${Math.round(v * 100)}%`) }]} yDomain={[0.4, 1.6]} refY={1} yFormat={v => `${Math.round(v * 100)}%`} xLabels={xl} height={200} />
         </div>
         <div>

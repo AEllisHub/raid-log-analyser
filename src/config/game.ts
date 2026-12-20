@@ -165,3 +165,5 @@ export function roleFromSpec(icon: string | undefined, cls: string): Role {
 
 /** Raid sizes that count as a raid. Smaller boss fights in the log (dungeons) are ignored. */
 export const MIN_RAID_SIZE = 10;
+/** DPS are compared with their own class on each kill when at least this many of the class (both teams) killed it; otherwise with all melee or ranged. */
+export const PERF_MIN_PEERS = 3;

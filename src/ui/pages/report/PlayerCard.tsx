@@ -43,7 +43,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               <button className="btn small" onClick={close} aria-label="Close">✕</button></>}>
             {msg && <p className="notice small no-print">{msg}</p>}
             <div className="grid tiles">
-              {p.role !== 'Tank' && <Stat label="vs average" value={fmtPct(p.perf)} sub={p.bestKill ? `best ${p.bestKill}` : `${p.kills} kills`} tone={p.perf === null ? undefined : p.perf >= 1.1 ? 'good' : p.perf < 0.85 ? 'improve' : undefined} />}
+              {p.role !== 'Tank' && <Stat label={p.role === 'Healer' ? 'vs team healers' : `vs ${p.perfVs || 'class'} avg`} value={fmtPct(p.perf)} sub={p.bestKill ? `best ${p.bestKill}` : `${p.kills} kills`} tone={p.perf === null ? undefined : p.perf >= 1.1 ? 'good' : p.perf < 0.85 ? 'improve' : undefined} />}
               <Stat label="WCL percentile" value={<PctText p={p.pct} />} sub={p.bestPct !== null ? `best ${Math.round(p.bestPct)} · median ${Math.round(p.medianPct!)}` : 'no ranked kills'} />
               {dps && <Stat label="Active" value={fmtPct(p.active)} sub="of time alive on kills" tone={p.active !== null && p.active < 0.88 ? 'improve' : undefined} />}
               <Stat label="Deaths" value={`${p.deaths}`} sub={`${p.killDeaths} on ${p.kills} kills`} tone={p.killDeaths >= 2 ? 'improve' : p.killDeaths === 0 ? 'good' : undefined} />
@@ -92,7 +92,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               { key: 'boss', label: 'Boss', value: r => r.boss, render: r => <>{r.boss} <span className="faint">#{r.pull}</span></> },
               { key: 'kill', label: '', value: r => (r.kill ? 1 : 0), render: r => (r.kill ? <span className="cell-yes">kill</span> : <span className="cell-no">wipe</span>) },
               { key: 'out', label: p.role === 'Healer' ? 'HPS' : 'DPS', num: true, value: r => (p.role === 'Healer' ? r.hps : r.dps), render: r => fmtNum(p.role === 'Healer' ? r.hps : r.dps) },
-              { key: 'perf', label: 'vs avg', num: true, value: r => r.perf, render: r => fmtPct(r.perf) },
+              { key: 'perf', label: 'vs avg', num: true, value: r => r.perf, render: r => <span title={r.perfVs ? `Against the median of ${r.perfPeers} ${r.perfVs}${r.perfVs === 'DPS' ? '' : 's'} on this kill` : undefined}>{fmtPct(r.perf)}</span> },
               { key: 'pct', label: 'WCL', num: true, value: r => r.pct, render: r => <PctText p={r.pct} /> },
               { key: 'act', label: 'Active', num: true, value: r => r.active, render: r => fmtPct(r.active) },
               { key: 'died', label: 'Died', value: r => r.deathS, render: r => (r.died ? <span className="cell-no">{fmtTime(r.deathS)} {a.pulls.find(x => x.key === r.pullKey)?.deaths.find(x => x.player === r.player)?.cause}</span> : '') },

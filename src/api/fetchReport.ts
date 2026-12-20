@@ -160,40 +160,58 @@ export async function fetchHealerSpells(wcl: Wcl, raw: RawReport, healers: strin
   }));
 }
 
+export interface ParseStatus { wanted: number; done: number; limited: boolean }
+
 /**
- * Second pass: Warcraft Logs parses (percentiles) for every character.
- * One request per character per raid zone; 'main' only asks for the zone with the most pulls (saves ~40 requests).
+ * Second pass: Warcraft Logs parses (percentiles) for every character, across all the night's logs at once.
+ * One request per character per raid zone (a character in both logs is asked for once); 'main' only asks for
+ * each log's zone with the most pulls. Percentile look-ups have a much smaller allowance than other requests,
+ * so they run two at a time and stop as soon as Warcraft Logs says no. Answers are saved, so running the night
+ * again only asks for the ones still missing.
  */
-export async function fetchParses(wcl: Wcl, raw: RawReport, chars: { name: string; healer: boolean }[], scope: 'main' | 'all', progress: Progress = () => {}) {
-  const counts: Record<number, number> = {};
-  raw.fights.forEach(f => { const z = raw.encounterZone[f.boss]; if (z) counts[z] = (counts[z] || 0) + 1; });
-  const zones = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]).slice(0, scope === 'main' ? 1 : 9);
-  const byName: Record<string, Friendly> = {};
-  raw.fj.friendlies.forEach(f => { byName[f.name] = f; });
-  progress(`${raw.code}: percentiles for ${chars.length} players`);
-  // A character's parses cover every night in the zone, and Warcraft Logs ranks kills a while after upload.
-  // So they are saved for the rest of the day, and for good once the log is two days old.
-  const tag = Date.now() - raw.fj.end > 2 * 86400e3 ? 'final' : new Date().toISOString().slice(0, 10);
-  const jobs = chars.flatMap(c => {
-    const fr = byName[c.name];
-    if (!fr || !fr.server) return [];
-    const metric = c.healer ? 'hps' : 'dps';
-    return zones.map(zone => async () => {
-      try {
-        const list = await wcl.get<any[]>(`parses/character/${encodeURIComponent(c.name)}/${encodeURIComponent(fr.server!)}/${encodeURIComponent(fr.region || 'EU')}`, { zone, metric }, true, tag);
-        const m = (raw.parses[c.name] = raw.parses[c.name] || {});
-        m[metric] = (m[metric] || []).concat(Array.isArray(list) ? list : []);
-      } catch (e: any) {
-        if (e && e.status === 429) raw.parsesLimited = true;
-        /* a character with no rankings returns an error; that's fine */
-      }
+export async function fetchParses(wcl: Wcl, raws: RawReport[], charsPer: { name: string; healer: boolean }[][], scope: 'main' | 'all', progress: Progress = () => {}): Promise<ParseStatus> {
+  type Job = { name: string; server: string; region: string; zone: number; metric: 'dps' | 'hps'; tag: string; into: RawReport[] };
+  const jobs = new Map<string, Job>();
+  raws.forEach((raw, i) => {
+    raw.parsesLimited = false;
+    const counts: Record<number, number> = {};
+    raw.fights.forEach(f => { const z = raw.encounterZone[f.boss]; if (z) counts[z] = (counts[z] || 0) + 1; });
+    const zones = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]).slice(0, scope === 'main' ? 1 : 9);
+    const byName: Record<string, Friendly> = {};
+    raw.fj.friendlies.forEach(f => { byName[f.name] = f; });
+    // A character's parses cover every night in the zone, and Warcraft Logs ranks kills a while after upload.
+    // So they are saved for the rest of the day, and for good once the log is two days old.
+    const tag = Date.now() - raw.fj.end > 2 * 86400e3 ? 'final' : new Date().toISOString().slice(0, 10);
+    (charsPer[i] || []).forEach(c => {
+      const fr = byName[c.name];
+      if (!fr || !fr.server) return;
+      const metric = c.healer ? 'hps' : 'dps';
+      zones.forEach(zone => {
+        const key = `${c.name}|${fr.server}|${zone}|${metric}`;
+        const j = jobs.get(key);
+        if (j) { if (!j.into.includes(raw)) j.into.push(raw); if (tag !== 'final') j.tag = tag; }
+        else jobs.set(key, { name: c.name, server: fr.server!, region: fr.region || 'EU', zone, metric, tag, into: [raw] });
+      });
     });
   });
-  // Percentile look-ups have a smaller allowance than the rest, so only two run at a time,
-  // and the rest are skipped once Warcraft Logs says no.
+  const list = [...jobs.values()];
+  const status: ParseStatus = { wanted: list.length, done: 0, limited: false };
+  progress(`Warcraft Logs percentiles for ${list.length} players`);
+  const run = async (j: Job) => {
+    try {
+      const got = await wcl.get<any[]>(`parses/character/${encodeURIComponent(j.name)}/${encodeURIComponent(j.server)}/${encodeURIComponent(j.region)}`, { zone: j.zone, metric: j.metric }, true, j.tag);
+      j.into.forEach(raw => { const m = (raw.parses[j.name] = raw.parses[j.name] || {}); m[j.metric] = (m[j.metric] || []).concat(Array.isArray(got) ? got : []); });
+      status.done++;
+    } catch (e: any) {
+      if (e && e.status === 429) { status.limited = true; j.into.forEach(raw => { raw.parsesLimited = true; }); }
+      else status.done++; // a character with no rankings answers with an error; nothing more to fetch
+    }
+    progress(`Warcraft Logs percentiles: ${status.done} of ${status.wanted}`);
+  };
   let next = 0;
-  const worker = async () => { while (next < jobs.length && !raw.parsesLimited) await jobs[next++](); };
+  const worker = async () => { while (next < list.length && !status.limited) await run(list[next++]); };
   await Promise.all([worker(), worker()]);
+  return status;
 }
 
 /** Decide which 40-man fights in later logs are the same raid as one already in an earlier log. */

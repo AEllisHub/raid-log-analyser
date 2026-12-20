@@ -1,5 +1,5 @@
 /** Runs a full analysis in the browser: fetch both reports, analyse, fetch healer spells and percentiles, analyse again. */
-import { duplicateFortyMan, fetchFightList, fetchHealerSpells, fetchParses, fetchReport } from './api/fetchReport';
+import { duplicateFortyMan, fetchFightList, fetchHealerSpells, fetchParses, fetchReport, type ParseStatus } from './api/fetchReport';
 import { Wcl } from './api/wcl';
 import { analyse } from './analysis/night';
 import type { Analysis, Roster } from './analysis/types';
@@ -25,14 +25,14 @@ export async function runAnalysis(inputs: { code: string; label?: string }[], ap
   try {
     await Promise.all(raws.map((raw, i) => fetchHealerSpells(wcl, raw, [...new Set(first.healers.filter(h => h.report === i).map(h => h.player))])));
   } catch { /* optional extra (top overheal spell): carry on without it */ }
+  let pct: ParseStatus | undefined;
   if (percentiles !== 'off') {
-    await Promise.all(raws.map((raw, i) => {
-      const chars = [...new Map(first.rows.filter(r => r.report === i && r.kill).map(r => [r.player, { name: r.player, healer: first.players.some(p => p.player === r.player && p.role === 'Healer') }])).values()];
-      return fetchParses(wcl, raw, chars, percentiles, progress);
-    }));
+    // Tanks are left out: a tank's DPS percentile says little and the look-ups are scarce.
+    const charsPer = raws.map((_, i) => [...new Map(first.rows.filter(r => r.report === i && r.kill && r.role !== 'Tank').map(r => [r.player, { name: r.player, healer: first.players.some(p => p.player === r.player && p.role === 'Healer') }])).values()]);
+    pct = await fetchParses(wcl, raws, charsPer, percentiles, progress);
   }
   progress('Analysing');
   const a = analyse(raws.map((raw, i) => ({ raw, label: inputs[i].label })), roster);
-  if (raws.some(r => r.parsesLimited)) a.notes = [...(a.notes || []), 'Warcraft Logs limited the percentile look-ups, so some players have no percentile. Re-run this night in a few minutes to fill them in (everything else is saved, so it is quick).'];
+  if (pct) a.pctStatus = pct;
   return a;
 }

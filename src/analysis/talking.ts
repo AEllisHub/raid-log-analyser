@@ -24,19 +24,21 @@ export function playerInsights(ctx: Ctx, p: PlayerSummary): Insight[] {
   const rows = a.rows.filter(r => r.team === p.team && r.player === p.player);
   const kills = rows.filter(r => r.kill);
   const dps = p.role === 'Melee' || p.role === 'Ranged';
-  const roleWord = p.role === 'Healer' ? 'healer' : p.role.toLowerCase();
+  const roleWord = p.role === 'Healer' ? 'team healer' : p.perfVs || p.role.toLowerCase();
 
-  // ---- output against the raid and against Warcraft Logs
+  // ---- output: Warcraft Logs percentile first (against every guild on Forever), then against our own class average
+  const hasPct = p.pct !== null && p.kills >= 2;
+  if (hasPct) {
+    if (p.pct! >= 75) out.push({ area: 'Percentile', tone: 'good', fact: `Average Warcraft Logs percentile ${Math.round(p.pct!)} on kills (best ${Math.round(p.bestPct!)}), against every ${p.spec} on Forever.`, weight: 4 });
+    else if (p.pct! < 25 && p.role !== 'Tank') out.push({ area: 'Percentile', tone: 'improve', fact: `Average Warcraft Logs percentile ${Math.round(p.pct!)} on kills, against every ${p.spec} on Forever.`, next: p.perf !== null && p.perf >= 1 ? `At or above our ${roleWord} average, so part of the gap is raid-wide (buffs, debuffs, kill speed) as well as personal.` : 'Compare a kill with a top-percentile log of the same spec on Warcraft Logs.', weight: 4 });
+  }
   if (p.perf !== null && p.kills >= 2) {
-    if (p.perf >= 1.15) out.push({ area: 'Output', tone: 'good', fact: `${P(p.perf)} of the ${roleWord} average on kills (best ${p.bestKill}).`, weight: 3 });
+    const w = hasPct ? 2 : 3;
+    if (p.perf >= 1.15) out.push({ area: 'Output', tone: 'good', fact: `${P(p.perf)} of our ${roleWord} average on kills (best ${p.bestKill}).`, weight: w });
     else if (p.perf < 0.85) {
       const why = p.explain?.reasons.slice(0, 2).join('; ');
-      out.push({ area: 'Output', tone: 'improve', fact: `${P(p.perf)} of the ${roleWord} average on kills (lowest ${p.lowestKill}).`, next: why ? `From the logs: ${why}.` : 'Review rotation, gear and uptime together.', weight: 3 });
+      out.push({ area: 'Output', tone: 'improve', fact: `${P(p.perf)} of our ${roleWord} average on kills (lowest ${p.lowestKill}).`, next: why ? `From the logs: ${why}.` : 'Review rotation, gear and uptime together.', weight: w });
     }
-  }
-  if (p.pct !== null && p.kills >= 2) {
-    if (p.pct >= 75) out.push({ area: 'Percentile', tone: 'good', fact: `Average Warcraft Logs percentile ${Math.round(p.pct)} on kills (best ${Math.round(p.bestPct!)}).`, weight: 2 });
-    else if (p.pct < 25 && p.role !== 'Tank') out.push({ area: 'Percentile', tone: 'improve', fact: `Average Warcraft Logs percentile ${Math.round(p.pct)} on kills, compared with every ${p.spec} on Forever.`, next: p.perf !== null && p.perf >= 1 ? 'Above the raid average but low against other guilds, so the gap is raid-wide (buffs, debuffs, kill speed) as much as personal.' : 'Compare a kill with a top-percentile log of the same spec on Warcraft Logs.', weight: 2 });
   }
   // ---- survival
   if (p.killDeaths >= 2) {

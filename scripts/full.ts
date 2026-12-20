@@ -17,7 +17,11 @@ console.error('base fetch', JSON.stringify(wcl.stats));
 const first = analyse(raws.map(raw => ({ raw })), DEFAULT_ROSTER);
 try { await Promise.all(raws.map((raw, i) => fetchHealerSpells(wcl, raw, [...new Set(first.healers.filter(h => h.report === i).map(h => h.player))]))); } catch (e) { console.error('healer spells failed', (e as Error).message); }
 console.error('after healer spells', JSON.stringify(wcl.stats));
-if (!noPct) await Promise.all(raws.map((raw, i) => fetchParses(wcl, raw, [...new Map(first.rows.filter(r => r.report === i && r.kill).map(r => [r.player, { name: r.player, healer: first.players.some(p => p.player === r.player && p.role === 'Healer') }])).values()], 'main')));
+if (!noPct) {
+  const charsPer = raws.map((_, i) => [...new Map(first.rows.filter(r => r.report === i && r.kill && r.role !== 'Tank').map(r => [r.player, { name: r.player, healer: first.players.some(p => p.player === r.player && p.role === 'Healer') }])).values()]);
+  const st = await fetchParses(wcl, raws, charsPer, 'main', m => console.error(m));
+  console.error('percentiles', JSON.stringify(st));
+}
 writeFileSync('.raw/raws.json', JSON.stringify(raws));
 if (raws.some(r => r.parsesLimited)) console.error('percentiles were limited by Warcraft Logs');
 const a = analyse(raws.map(raw => ({ raw })), DEFAULT_ROSTER);

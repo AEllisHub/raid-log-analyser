@@ -18,18 +18,19 @@ export function discordPost(a: Analysis, ov: AvoidOverrides, previous?: Record<s
   const dps = a.players.filter(p => (p.role === 'Melee' || p.role === 'Ranged') && p.perf !== null && p.kills >= 2);
   const heal = a.players.filter(p => p.role === 'Healer' && p.perf !== null && p.kills >= 2);
   const P = (x: number) => `${Math.round(100 * x)}%`;
+  // Warcraft Logs percentiles (against every guild on Forever) come first when they are in.
+  const byPct = [...a.players].filter(p => p.pct !== null && p.kills >= 2 && p.role !== 'Tank').sort((x, y) => y.pct! - x.pct!);
+  byPct.slice(0, 2).forEach(p => { if (p.pct! >= 75) add(p.member, p.team, `Warcraft Logs percentile ${Math.round(p.pct!)} on average across ${p.kills} kills (best ${Math.round(p.bestPct!)}).`); });
   const top = [...dps].sort((x, y) => y.perf! - x.perf!)[0];
-  if (top) add(top.member, top.team, `Top DPS of the night: ${P(top.perf!)} of the ${top.role.toLowerCase()} average${top.pct !== null ? `, WCL percentile ${Math.round(top.pct)}` : ''}.`);
+  if (top) add(top.member, top.team, `Top DPS against their class: ${P(top.perf!)} of our ${top.perfVs || top.role.toLowerCase()} average${top.pct !== null ? `, WCL percentile ${Math.round(top.pct)}` : ''}.`);
   (['Melee', 'Ranged'] as const).forEach(role => {
     const t = dps.filter(p => p.role === role).sort((x, y) => y.perf! - x.perf!)[0];
-    if (t) add(t.member, t.team, `Top ${role.toLowerCase()}: ${P(t.perf!)} of the ${role.toLowerCase()} average on ${t.kills} kills${t.consScore >= 0.99 ? ', full consumables' : ''}.`);
+    if (t) add(t.member, t.team, `Top ${role.toLowerCase()}: ${P(t.perf!)} of our ${t.perfVs || role.toLowerCase()} average on ${t.kills} kills${t.consScore >= 0.99 ? ', full consumables' : ''}.`);
   });
   const hp = [...heal].filter(p => p.healer).sort((x, y) => (y.healer!.hpm || 0) - (x.healer!.hpm || 0))[0];
   if (hp) add(hp.member, hp.team, `Most mana-efficient healer: ${hp.healer!.hpm.toFixed(1)} healing per mana, ${P(hp.perf!)} of the team's healer average.`);
   const clean = [...heal].filter(p => p.overheal !== null).sort((x, y) => x.overheal! - y.overheal!)[0];
   if (clean) add(clean.member, clean.team, `Cleanest healing: just ${P(clean.overheal!)} overheal across ${clean.kills} kills.`);
-  const pct = [...a.players].filter(p => p.pct !== null && p.kills >= 2).sort((x, y) => y.pct! - x.pct!)[0];
-  if (pct && pct.pct! >= 75) add(pct.member, pct.team, `Highest Warcraft Logs percentile: ${Math.round(pct.pct!)} on average across ${pct.kills} kills.`);
   if (previous) {
     const imp = a.players.filter(p => p.perf !== null && previous[p.member] !== undefined).map(p => ({ p, d: p.perf! - previous[p.member] })).sort((x, y) => y.d - x.d)[0];
     if (imp && imp.d >= 0.1) add(imp.p.member, imp.p.team, `Biggest improvement: up ${Math.round(100 * imp.d)} points on last time's vs-average score.`);

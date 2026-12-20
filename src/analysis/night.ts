@@ -3,7 +3,7 @@
  * Ported from the officer sheet's Apps Script (computeNight) and extended with buffs,
  * mechanics and Warcraft Logs percentiles.
  */
-import { BATTLE_ELIXIR, BOSS_DEBUFFS, FLASK, FOOD, GUARDIAN_ELIXIR, IMBUE, MIN_RAID_SIZE, POTION, PULL_WINDOW_MS, TEMP_ENCHANT, TRACKED_BUFFS, WEAPON_UPGRADE, WINDFURY_CLASSES, WINDFURY_PROC, roleFromSpec, type Role } from '../config/game';
+import { BATTLE_ELIXIR, BOSS_DEBUFFS, FLASK, FOOD, GUARDIAN_ELIXIR, IMBUE, MIN_RAID_SIZE, PERF_MIN_PEERS, POTION, PULL_WINDOW_MS, TEMP_ENCHANT, TRACKED_BUFFS, WEAPON_UPGRADE, WINDFURY_CLASSES, WINDFURY_PROC, roleFromSpec, type Role } from '../config/game';
 import { GUILD } from '../config/guild';
 import { NEVER_AVOIDABLE } from '../config/mechanics';
 import { duplicateFortyMan, type RawFight, type RawReport } from '../api/fetchReport';
@@ -233,12 +233,30 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   });
 
   // ---------------------------------------------------------------- performance vs average on kills
-  // DPS: all DPS on that boss across both logs. Healers: within their own team (40-man pooled).
+  // DPS: against the median of the same class (and role) on that boss across both logs. With fewer than
+  // PERF_MIN_PEERS of that class on the kill, against the same role (melee or ranged), then all DPS.
+  // Healers: within their own team (40-man pooled).
   const grp: Record<string, number[]> = {};
-  const keyOf = (r: Row) => (r.role === 'Healer' ? `${r.boss}|hps|${r.size === 40 ? '' : r.team}` : `${r.boss}|dps`);
-  rows.forEach(r => { if (r.kill && r.role !== 'Tank') (grp[keyOf(r)] = grp[keyOf(r)] || []).push(r.role === 'Healer' ? r.hps : r.dps); });
+  const push = (k: string, v: number) => (grp[k] = grp[k] || []).push(v);
+  const healKey = (r: Row) => `${r.boss}|hps|${r.size === 40 ? '' : r.team}`;
   rows.forEach(r => {
-    if (r.kill && r.role !== 'Tank' && grp[keyOf(r)]) { const m = median(grp[keyOf(r)]); r.perf = m ? (r.role === 'Healer' ? r.hps : r.dps) / m : null; }
+    if (!r.kill || r.role === 'Tank') return;
+    if (r.role === 'Healer') push(healKey(r), r.hps);
+    else { push(`${r.boss}|cls|${r.cls}|${r.role}`, r.dps); push(`${r.boss}|role|${r.role}`, r.dps); push(`${r.boss}|dps`, r.dps); }
+  });
+  rows.forEach(r => {
+    if (!r.kill || r.role === 'Tank') return;
+    let g: number[] | undefined, vs = '';
+    if (r.role === 'Healer') { g = grp[healKey(r)]; vs = 'team healer'; }
+    else {
+      const c = grp[`${r.boss}|cls|${r.cls}|${r.role}`], ro = grp[`${r.boss}|role|${r.role}`];
+      if (c && c.length >= PERF_MIN_PEERS) { g = c; vs = r.cls; }
+      else if (ro && ro.length >= PERF_MIN_PEERS) { g = ro; vs = r.role.toLowerCase(); }
+      else { g = grp[`${r.boss}|dps`]; vs = 'DPS'; }
+    }
+    const m = g ? median(g) : 0;
+    r.perf = m ? (r.role === 'Healer' ? r.hps : r.dps) / m : null;
+    r.perfVs = vs; r.perfPeers = g ? g.length : 0;
   });
 
   const fightReps = reps.map(r => ({ raw: r.raw, fights: r.fights, allName: r.allName, index: r.index }));
@@ -295,6 +313,9 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
       };
     }
     const avgPerf = perf.length ? mean(perf) : null;
+    const vsCount: Record<string, number> = {};
+    kills.forEach(r => { if (r.perfVs) vsCount[r.perfVs] = (vsCount[r.perfVs] || 0) + 1; });
+    const perfVs = Object.keys(vsCount).sort((x, y) => vsCount[y] - vsCount[x])[0] || '';
     const pcts = kills.filter(r => r.pct !== null).map(r => r.pct!);
     const activeK = kills.length ? mean(kills.map(r => r.active)) : null;
     const killDeaths = kills.filter(r => r.died).length;
@@ -312,7 +333,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
     if (g && g.missing.length >= 3) flags.push('Enchants');
     return {
       key: k, report: rs[0].report, team: rs[0].team, player: ch, member: rs[0].member, cls, spec: g?.spec || rs[0].spec.replace('-', ' '), role,
-      pulls: n, kills: kills.length, perf: avgPerf,
+      pulls: n, kills: kills.length, perf: avgPerf, perfVs,
       bestKill: best.length ? `${Math.round(100 * best[0].perf!)}% ${best[0].boss}` : '', lowestKill: best.length ? `${Math.round(100 * best[best.length - 1].perf!)}% ${best[best.length - 1].boss}` : '',
       pct: pcts.length ? mean(pcts) : null, bestPct: pcts.length ? Math.max(...pcts) : null, medianPct: pcts.length ? median(pcts) : null,
       active: activeK, deaths: rs.filter(r => r.died).length, killDeaths, overheal: role === 'Healer' && kills.length ? mean(kills.map(r => r.overheal)) : null,

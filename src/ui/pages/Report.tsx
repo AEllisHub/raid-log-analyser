@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Analysis } from '../../analysis/types';
 import { GUILD } from '../../config/guild';
 import { Tabs, TeamTag } from '../components/ui';
@@ -14,7 +14,9 @@ import { HealersTab } from './report/Healers';
 import { CompareTab } from './report/Compare';
 import { DiscordTab } from './report/Discord';
 import { PlayerCard } from './report/PlayerCard';
-import { shareFile } from '../../shared';
+import { SHARED, shareFile } from '../../shared';
+import { useApp } from '../state';
+import { analyseAndStore } from '../run';
 import { downloadBlob } from '../image';
 
 export type ReportTab = 'overview' | 'talking' | 'players' | 'bosses' | 'pulls' | 'consumables' | 'buffs' | 'gear' | 'healers' | 'compare' | 'discord';
@@ -49,6 +51,7 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
         </div>
       </div>
       {(a.notes || []).map((n, i) => <p key={i} className="notice small no-print" role="status">{n}</p>)}
+      <PercentileStatus a={a} />
       <Tabs tabs={TABS} value={nav.tab} onChange={t => go({ tab: t })} />
       {nav.tab === 'overview' && <Overview a={a} openPlayer={openPlayer} openBoss={openBoss} go={t => go({ tab: t })} />}
       {nav.tab === 'talking' && <TalkingTab a={a} openPlayer={openPlayer} />}
@@ -63,5 +66,29 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
       {nav.tab === 'discord' && <DiscordTab a={a} />}
       {nav.player && <PlayerCard a={a} playerKey={nav.player} close={() => go({ ...nav, player: undefined })} openBoss={openBoss} />}
     </div>
+  );
+}
+
+/** Warcraft Logs percentiles have a small hourly allowance, so a night can come back with some missing. */
+function PercentileStatus({ a }: { a: Analysis }) {
+  const app = useApp();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const st = a.pctStatus;
+  if (!st || st.done >= st.wanted) return null;
+  async function fill() {
+    setBusy(true); setMsg('');
+    try {
+      const b = await analyseAndStore(app, a.reports.map(r => ({ code: r.code, label: r.label })), p => setMsg(p.step));
+      app.setAnalysis(b);
+      setMsg(b.pctStatus && b.pctStatus.done < b.pctStatus.wanted ? 'Warcraft Logs is still saying no. Try again in a while.' : '');
+    } catch (e: any) { setMsg(e?.message || String(e)); } finally { setBusy(false); }
+  }
+  return (
+    <p className="notice small no-print" role="status">
+      <b>Warcraft Logs percentiles: {st.done} of {st.wanted} players loaded.</b> Warcraft Logs only allows a small number of percentile look-ups an hour, so the rest come in later. Everything else is saved, so filling them in only asks for the missing ones.{' '}
+      {!SHARED && <button className="btn small primary" disabled={busy} onClick={fill}>{busy ? 'Working…' : 'Fill in percentiles'}</button>}
+      {msg && <span className="muted"> {msg}</span>}
+    </p>
   );
 }
