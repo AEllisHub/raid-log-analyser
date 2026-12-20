@@ -1,0 +1,185 @@
+/**
+ * Fetches everything the analyser needs for one report from Warcraft Logs (v1 API).
+ * Nothing here interprets the data; see src/analysis for that.
+ *
+ * Warcraft Logs allows about 800 requests an hour per key, so whole-night event streams are used
+ * wherever possible (one request per few thousand events) instead of one request per pull.
+ */
+import { CONSUMABLES, IMBUE, MIN_RAID_SIZE, POTION, TRACKED_BUFFS } from '../config/game';
+import { Wcl } from './wcl';
+
+export interface Friendly { id: number; guid: number; name: string; type: string; icon?: string; server?: string; region?: string; fights: { id: number }[] }
+export interface FightInfo {
+  id: number; boss: number; name: string; size: number; kill?: boolean; start_time: number; end_time: number;
+  fightPercentage?: number; bossPercentage?: number; difficulty?: number; lastPhaseAsAbsoluteIndex?: number;
+}
+export interface FightList {
+  title: string; owner: string; start: number; end: number; zone: number;
+  fights: (FightInfo & { boss: number })[]; friendlies: Friendly[]; enemies: any[]; friendlyPets: any[];
+  phases?: { boss: number; phases: string[] }[];
+}
+export interface TableEntry { name: string; id: number; guid: number; type: string; icon?: string; itemLevel?: number; total: number; activeTime?: number; overheal?: number; abilities?: { name: string; guid: number; total: number; type: number; icon?: string }[]; gear?: any[] }
+export interface RawFight extends FightInfo {
+  damage: { entries: TableEntry[]; totalTime: number };
+  healing: { entries: TableEntry[]; totalTime: number };
+  taken: { entries: TableEntry[]; totalTime: number };
+  /** Debuffs on the boss (kills only). */
+  debuffs: { auras: { name: string; guid: number; totalUptime: number; abilityIcon?: string }[]; totalTime: number };
+  deaths: { entries: any[] };
+  ci: any[];
+  /** Friendly casts with mana readings (kills only). */
+  casts?: any[];
+  /** Tracked class buff events inside the pull. */
+  buffEvents: any[];
+  /** What the boss and its adds cast. */
+  enemyCasts: any[];
+  /** Debuffs that enemies put on players. */
+  enemyDebuffs: any[];
+}
+export interface RawReport {
+  code: string;
+  fj: FightList;
+  fights: RawFight[];
+  /** Whole-night consumable, potion and imbue buff events. */
+  consEvents: any[];
+  /** Aura guid -> name for the whole report (fills names the pull snapshot leaves out). */
+  auraNames: Record<string, string>;
+  /** Encounter id -> Warcraft Logs zone id. */
+  encounterZone: Record<number, number>;
+  /** Character -> metric -> parse list (with percentiles). */
+  parses: Record<string, Record<string, any[]>>;
+  /** Healer -> spell -> {total, overheal} over the night's boss kills. */
+  healerSpells: Record<string, Record<string, { total: number; overheal: number }>>;
+  fetchedAt: number;
+}
+
+export type Progress = (msg: string) => void;
+
+const quote = (names: Iterable<string>) => '("' + [...names].map(n => n.replace(/"/g, '\\"')).join('","') + '")';
+const isLive = (fj: FightList) => Date.now() - fj.end < 30 * 60e3;
+
+let zonesCache: Promise<Record<number, number>> | null = null;
+export function encounterZones(wcl: Wcl): Promise<Record<number, number>> {
+  if (!zonesCache) {
+    zonesCache = wcl.get<any[]>('zones').then(zs => {
+      const m: Record<number, number> = {};
+      zs.forEach(z => (z.encounters || []).forEach((e: any) => { m[e.id] = z.id; }));
+      return m;
+    });
+    zonesCache.catch(() => { zonesCache = null; });
+  }
+  return zonesCache;
+}
+
+/** The fight list of a log that is still being uploaded keeps growing, so it is never cached. */
+export const fetchFightList = (wcl: Wcl, code: string) => wcl.get<FightList>(`report/fights/${code}`, {}, false);
+
+/**
+ * skip: boss fight ids not to fetch (the 40-man that is already in the other team's log).
+ */
+export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: Set<number>, progress: Progress = () => {}): Promise<RawReport> {
+  const cacheable = !isLive(fj);
+  const bosses = fj.fights.filter(f => f.boss && (f.size || 0) >= MIN_RAID_SIZE && !skip.has(f.id));
+  const bossIds = new Set(bosses.map(f => f.id));
+  const encounterZone = await encounterZones(wcl);
+  const whole = { start: 0, end: fj.end - fj.start };
+  const byFight = (events: any[]) => { const m: Record<number, any[]> = {}; events.forEach(e => { if (bossIds.has(e.fight)) (m[e.fight] = m[e.fight] || []).push(e); }); return m; };
+
+  progress(`${code}: ${bosses.length} boss pulls`);
+  const trackedNames = new Set(TRACKED_BUFFS.flatMap(b => b.auras));
+  const buffNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE, ...trackedNames]);
+  const [buffEv, summary, enemyCasts, enemyDebuffs, deathsAll, buffTable] = await Promise.all([
+    wcl.events('buffs', code, whole.start, whole.end, { filter: `ability.name in ${quote(buffNames)}` }, cacheable),
+    wcl.events('summary', code, whole.start, whole.end, { filter: 'type = "combatantinfo"' }, cacheable),
+    wcl.events('casts', code, whole.start, whole.end, { hostility: 1, filter: 'type = "cast"' }, cacheable),
+    wcl.events('debuffs', code, whole.start, whole.end, { filter: 'source.disposition = "enemy"' }, cacheable),
+    wcl.get(`report/tables/deaths/${code}`, whole, cacheable),
+    wcl.get(`report/tables/buffs/${code}`, whole, cacheable),
+  ]);
+  const ciBy = byFight(summary), ecBy = byFight(enemyCasts), edBy = byFight(enemyDebuffs);
+  const tracked = buffEv.filter(e => trackedNames.has(e.ability?.name));
+  const deathBy: Record<number, any[]> = {};
+  (deathsAll.entries || []).forEach((d: any) => { (deathBy[d.fight] = deathBy[d.fight] || []).push(d); });
+
+  const fights: RawFight[] = await Promise.all(bosses.map(async f => {
+    const p = { start: f.start_time, end: f.end_time };
+    const [damage, healing, taken, debuffs, casts] = await Promise.all([
+      wcl.get(`report/tables/damage-done/${code}`, p, cacheable),
+      wcl.get(`report/tables/healing/${code}`, p, cacheable),
+      wcl.get(`report/tables/damage-taken/${code}`, p, cacheable),
+      f.kill ? wcl.get(`report/tables/debuffs/${code}`, { ...p, hostility: 1 }, cacheable) : Promise.resolve({ auras: [], totalTime: 1 }),
+      f.kill ? wcl.events('casts', code, f.start_time, f.end_time, { filter: 'type = "cast"' }, cacheable) : Promise.resolve(undefined),
+    ]);
+    return {
+      ...f, damage, healing, taken, debuffs, casts, deaths: { entries: deathBy[f.id] || [] },
+      ci: (ciBy[f.id] || []).filter(e => e.timestamp <= f.start_time + 5000),
+      buffEvents: tracked.filter(e => e.timestamp >= f.start_time && e.timestamp <= f.end_time),
+      enemyCasts: ecBy[f.id] || [], enemyDebuffs: edBy[f.id] || [],
+    } as RawFight;
+  }));
+
+  const auraNames: Record<string, string> = {};
+  (buffTable.auras || []).forEach((a: any) => { auraNames[String(a.guid)] = a.name; });
+  const consNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE]);
+  return { code, fj, fights, consEvents: buffEv.filter(e => consNames.has(e.ability?.name)), auraNames, encounterZone, parses: {}, healerSpells: {}, fetchedAt: Date.now() };
+}
+
+/** Second pass: healing by spell for each healer over the night's boss kills (for "top overheal spell"). */
+export async function fetchHealerSpells(wcl: Wcl, raw: RawReport, healers: string[]) {
+  const idOf: Record<string, number> = {};
+  raw.fj.friendlies.forEach(f => { idOf[f.name] = f.id; });
+  const kills = raw.fights.filter(f => f.kill).map(f => f.id);
+  if (!kills.length) return;
+  await Promise.all(healers.map(async h => {
+    const id = idOf[h];
+    if (id === undefined) return;
+    const d = await wcl.get(`report/tables/healing/${raw.code}`, { start: 0, end: raw.fj.end - raw.fj.start, sourceid: id, filter: `fight in (${kills.join(',')})` }, !isLive(raw.fj));
+    const m: Record<string, { total: number; overheal: number }> = {};
+    (d.entries || []).forEach((e: any) => { m[e.name] = { total: e.total || 0, overheal: e.overheal || 0 }; });
+    raw.healerSpells[h] = m;
+  }));
+}
+
+/**
+ * Second pass: Warcraft Logs parses (percentiles) for every character.
+ * One request per character per raid zone; 'main' only asks for the zone with the most pulls (saves ~40 requests).
+ */
+export async function fetchParses(wcl: Wcl, raw: RawReport, chars: { name: string; healer: boolean }[], scope: 'main' | 'all', progress: Progress = () => {}) {
+  const counts: Record<number, number> = {};
+  raw.fights.forEach(f => { const z = raw.encounterZone[f.boss]; if (z) counts[z] = (counts[z] || 0) + 1; });
+  const zones = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]).slice(0, scope === 'main' ? 1 : 9);
+  const byName: Record<string, Friendly> = {};
+  raw.fj.friendlies.forEach(f => { byName[f.name] = f; });
+  progress(`${raw.code}: percentiles for ${chars.length} players`);
+  await Promise.all(chars.flatMap(c => {
+    const fr = byName[c.name];
+    if (!fr || !fr.server) return [];
+    const metric = c.healer ? 'hps' : 'dps';
+    return zones.map(async zone => {
+      try {
+        // Parses change as new logs are ranked, so they are not cached.
+        const list = await wcl.get<any[]>(`parses/character/${encodeURIComponent(c.name)}/${encodeURIComponent(fr.server!)}/${encodeURIComponent(fr.region || 'EU')}`, { zone, metric }, false);
+        const m = (raw.parses[c.name] = raw.parses[c.name] || {});
+        m[metric] = (m[metric] || []).concat(Array.isArray(list) ? list : []);
+      } catch (e: any) {
+        if (e && e.status === 429) throw e;
+        /* a character with no rankings returns an error; that's fine */
+      }
+    });
+  }));
+}
+
+/** Decide which 40-man fights in later logs are the same raid as one already in an earlier log. */
+export function duplicateFortyMan(lists: FightList[]): Set<number>[] {
+  const seen: { name: string; abs: number }[] = [];
+  return lists.map(fj => {
+    const skip = new Set<number>();
+    fj.fights.forEach(f => {
+      if (!f.boss || f.size !== 40) return;
+      const abs = fj.start + f.start_time;
+      if (seen.some(s => s.name === f.name && Math.abs(s.abs - abs) < 120e3)) skip.add(f.id);
+      else seen.push({ name: f.name, abs });
+    });
+    return skip;
+  });
+}

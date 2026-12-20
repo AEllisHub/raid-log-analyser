@@ -1,0 +1,136 @@
+import { useRef, useState } from 'react';
+import { avoidableOf } from '../../../analysis/avoidable';
+import type { Analysis } from '../../../analysis/types';
+import { mean } from '../../../analysis/util';
+import { Trend } from '../../components/charts';
+import { Card, DataTable, Icon, PctText, Stat, TeamTag, Who, fmtK, fmtNum, fmtPct, fmtTime } from '../../components/ui';
+import { teamIndex, useDerived } from '../../derive';
+import { InsightList, insightText } from './Talking';
+import { copyText, downloadBlob, nodeToPng } from '../../image';
+
+const yes = (s: string) => (s ? <span className="cell-yes" title={s}>✓</span> : <span className="cell-no">✗</span>);
+
+export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; playerKey: string; close: () => void; openBoss: (b: string) => void }) {
+  const d = useDerived(a);
+  const ref = useRef<HTMLDivElement>(null);
+  const [msg, setMsg] = useState('');
+  const p = a.players.find(x => x.key === playerKey);
+  if (!p) return null;
+  const tp = d.points.find(x => x.key === playerKey)!;
+  const rows = a.rows.filter(r => r.team === p.team && r.player === p.player);
+  const hs = a.healers.filter(h => h.team === p.team && h.player === p.player);
+  const av = d.avoid.perPull[p.key] || 0;
+  const g = p.gear;
+  const hist = (d.earlierTimeline[p.member] || []).slice(-8);
+  const xs = [...hist.map(h => ({ x: h.entry.start, label: h.entry.date.slice(5), perf: h.p.perf, pct: h.p.pct, cons: h.p.consScore, team: h.entry.team })), { x: a.reports[p.report]?.start || Date.now(), label: 'This', perf: p.perf, pct: p.pct, cons: p.consScore, team: p.team }];
+  const dps = p.role === 'Melee' || p.role === 'Ranged';
+  const saveImg = async () => {
+    if (!ref.current) return;
+    try {
+      setMsg('Making the picture…');
+      downloadBlob(await nodeToPng(ref.current, '#121214'), `${p.member}-${a.reports[0].date}.png`);
+      setMsg('Picture saved.');
+    } catch (e: any) { setMsg(e?.message || "Couldn't make the picture. Use Copy text instead."); }
+  };
+  return (
+    <div className="modal-back" onClick={close} role="dialog" aria-modal="true" aria-label={`${p.member} report card`}>
+      <div className="modal stack" onClick={e => e.stopPropagation()}>
+        <div ref={ref} className="stack" style={{ background: 'var(--bg)', padding: 4, borderRadius: 12 }}>
+          <Card title={<Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={`${p.player} · ${p.spec} · ${p.role} · item level ${p.ilvl}`} />}
+            actions={<><TeamTag team={p.team} index={teamIndex(a, p.team)} />
+              <button className="btn small" onClick={async () => { setMsg((await copyText(insightText(p.member, tp.insights))) ? 'Copied. Paste it into a Discord DM.' : "This browser blocked copying."); }}>Copy text</button>
+              <button className="btn small" onClick={saveImg}>Save picture</button>
+              <button className="btn small" onClick={close} aria-label="Close">✕</button></>}>
+            {msg && <p className="notice small no-print">{msg}</p>}
+            <div className="grid tiles">
+              {p.role !== 'Tank' && <Stat label="vs average" value={fmtPct(p.perf)} sub={p.bestKill ? `best ${p.bestKill}` : `${p.kills} kills`} tone={p.perf === null ? undefined : p.perf >= 1.1 ? 'good' : p.perf < 0.85 ? 'improve' : undefined} />}
+              <Stat label="WCL percentile" value={<PctText p={p.pct} />} sub={p.bestPct !== null ? `best ${Math.round(p.bestPct)} · median ${Math.round(p.medianPct!)}` : 'no ranked kills'} />
+              {dps && <Stat label="Active" value={fmtPct(p.active)} sub="of time alive on kills" tone={p.active !== null && p.active < 0.88 ? 'improve' : undefined} />}
+              <Stat label="Deaths" value={`${p.deaths}`} sub={`${p.killDeaths} on ${p.kills} kills`} tone={p.killDeaths >= 2 ? 'improve' : p.killDeaths === 0 ? 'good' : undefined} />
+              <Stat label="Consumables" value={fmtPct(p.consScore)} sub={p.consMissing} tone={p.consScore >= 0.99 ? 'good' : p.consScore < 0.9 ? 'improve' : 'watch'} />
+              <Stat label="Enchants" value={g && g.expected ? `${g.done}/${g.expected}` : '–'} sub={g && g.missing.length ? `missing ${g.missing.join(', ')}` : 'all expected slots'} tone={g && g.missing.length ? 'improve' : 'good'} />
+              <Stat label="Avoidable damage" value={fmtK(av)} sub={`per pull · raid median ${fmtK(d.avoid.median)}`} tone={av >= 2 * d.avoid.median && av > 1500 ? 'improve' : av === 0 ? 'good' : undefined} />
+              {p.healer && <Stat label="Healing per mana" value={p.healer.hpm.toFixed(2)} sub={`${fmtPct(p.overheal)} overheal`} />}
+            </div>
+          </Card>
+          <div className="grid two">
+            <Card title="Talking points" sub="From this night's logs.">
+              <InsightList items={tp.insights} />
+            </Card>
+            <div className="stack">
+              {p.explain && dps && (
+                <Card title="Why this DPS?" sub={`Compared with ${p.explain.peer}, on the bosses both killed.`}>
+                  <p style={{ margin: 0 }}>{p.explain.summary}</p>
+                </Card>
+              )}
+              {p.healer && (
+                <Card title="Mana on kills" sub="Ideal: 0–15% mana as the boss dies, without running dry.">
+                  <p style={{ marginTop: 0 }}>{p.healer.timing}</p>
+                  <p className="muted small">Mana potions {p.healer.pots} · Runes {p.healer.runes} · Average mana left {fmtPct(p.healer.end)}{p.healer.top ? ` · Most overheal: ${p.healer.top}` : ''}</p>
+                  <DataTable rowKey={h => h.pullKey} rows={hs} columns={[
+                    { key: 'b', label: 'Kill', value: h => h.boss },
+                    { key: 'hps', label: 'HPS', num: true, value: h => h.hps },
+                    { key: 'oh', label: 'Overheal', num: true, value: h => h.overheal, render: h => fmtPct(h.overheal) },
+                    { key: 'hpm', label: 'HPM', num: true, value: h => h.hpm, render: h => (h.hpm ? h.hpm.toFixed(2) : '–') },
+                    { key: 'end', label: 'Mana left', num: true, value: h => h.end, render: h => fmtPct(h.end) },
+                    { key: 't', label: 'Timing', value: h => h.timing },
+                  ]} />
+                </Card>
+              )}
+              {xs.length > 1 && (
+                <Card title="Over recent nights" sub="From nights analysed on this computer, whichever team they played in.">
+                  <Trend xLabels={xs.map(x => ({ x: x.x, label: x.label }))} yDomain={[0, 1.6]} refY={1} yFormat={v => `${Math.round(v * 100)}%`}
+                    series={[{ label: 'vs average', colour: 'var(--accent)', points: xs.map(x => ({ x: x.x, y: x.perf, tip: `${x.label} (${x.team}): ${fmtPct(x.perf)} vs average` })) },
+                      { label: 'Consumables', colour: '#4cc38a', points: xs.map(x => ({ x: x.x, y: x.cons, tip: `${x.label}: consumables ${fmtPct(x.cons)}` })) }]} />
+                  <p className="muted small">WCL percentile by night: {xs.map(x => `${x.label} ${x.pct === null ? '–' : Math.round(x.pct)}`).join(' · ')}</p>
+                </Card>
+              )}
+            </div>
+          </div>
+          <Card title="Boss by boss" className="flush">
+            <DataTable rowKey={r => r.pullKey} rows={rows} onRow={r => { close(); openBoss(r.boss); }} columns={[
+              { key: 'boss', label: 'Boss', value: r => r.boss, render: r => <>{r.boss} <span className="faint">#{r.pull}</span></> },
+              { key: 'kill', label: '', value: r => (r.kill ? 1 : 0), render: r => (r.kill ? <span className="cell-yes">kill</span> : <span className="cell-no">wipe</span>) },
+              { key: 'out', label: p.role === 'Healer' ? 'HPS' : 'DPS', num: true, value: r => (p.role === 'Healer' ? r.hps : r.dps), render: r => fmtNum(p.role === 'Healer' ? r.hps : r.dps) },
+              { key: 'perf', label: 'vs avg', num: true, value: r => r.perf, render: r => fmtPct(r.perf) },
+              { key: 'pct', label: 'WCL', num: true, value: r => r.pct, render: r => <PctText p={r.pct} /> },
+              { key: 'act', label: 'Active', num: true, value: r => r.active, render: r => fmtPct(r.active) },
+              { key: 'died', label: 'Died', value: r => r.deathS, render: r => (r.died ? <span className="cell-no">{fmtTime(r.deathS)} {a.pulls.find(x => x.key === r.pullKey)?.deaths.find(x => x.player === r.player)?.cause}</span> : '') },
+              { key: 'f', label: 'Flask', value: r => r.flask, render: r => (p.cls === 'Hunter' ? <span className="cell-na">n/a</span> : yes(r.flask)) },
+              { key: 'e', label: 'Elixir', value: r => r.battle + r.guardian, render: r => yes(r.battle || r.guardian) },
+              { key: 'fo', label: 'Food', value: r => r.food, render: r => yes(r.food) },
+              { key: 'w', label: 'Weapon', value: r => r.weapon, render: r => yes(r.weapon) },
+              { key: 'av', label: 'Avoidable', num: true, value: r => avoidableOf(r, d.sets), render: r => fmtK(avoidableOf(r, d.sets)) },
+            ]} />
+          </Card>
+          {g && (
+            <Card title="Gear" sub={g.fix}>
+              <div className="grid three">
+                {g.items.sort((x, y) => x.slot - y.slot).map(it => (
+                  <div key={it.slot + it.name} className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                    <Icon file={it.icon} size={28} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ color: ['#9d9d9d', '#fff', '#1eff00', '#0070dd', '#a335ee', '#ff8000'][it.quality] || '#fff', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.name}</div>
+                      <div className="small muted">{it.slotName} · ilvl {it.itemLevel} · {it.enchant ? <span className="cell-yes">{it.enchant}</span> : g.missing.includes(it.slotName) ? <span className="cell-no">no enchant</span> : <span className="faint">no enchant</span>}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {(g.wrong.length > 0 || g.upgrades.length > 0) && <><hr className="sep" />{g.wrong.map(w => <div key={w}><span className="tone improve">!</span> {w}</div>)}{g.upgrades.map(u => <div key={u}><span className="tone watch">•</span> Upgrade {u}</div>)}</>}
+            </Card>
+          )}
+          {Object.keys(p.buffs).some(b => a.buffsSeen.includes(b)) && (
+            <Card title="Buff uptime" sub="Class buffs Forever logs, on all pulls. Low uptime is usually about group placement.">
+              <div className="grid three">
+                {Object.entries(p.buffs).filter(([b]) => a.buffsSeen.includes(b)).map(([b, v]) => (
+                  <div key={b} className="row" style={{ justifyContent: 'space-between' }}><span>{b}</span><b className="num">{fmtPct(v)}</b></div>
+                ))}
+              </div>
+              <p className="muted small">Average in {p.team}: {Object.keys(p.buffs).filter(b => a.buffsSeen.includes(b)).map(b => `${b} ${fmtPct(mean(a.players.filter(x => x.team === p.team && x.buffs[b] !== undefined).map(x => x.buffs[b])))}`).join(' · ')}</p>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

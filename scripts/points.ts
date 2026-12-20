@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { talkingPoints, raidPoints } from '../src/analysis/talking';
+import { discordPost, discordText } from '../src/analysis/discord';
+const a = JSON.parse(readFileSync('.raw/analysis.json', 'utf8'));
+const tp = talkingPoints({ a, ov: {} });
+for (const t of tp.slice(0, 8)) console.log(`[${t.type}] ${t.team} ${t.member}: ` + t.insights.map(i => `${i.tone}:${i.area}: ${i.fact}`).join(' | '));
+console.log('counts', JSON.stringify(tp.reduce((m: any, t) => { m[t.type] = (m[t.type] || 0) + 1; return m; }, {})));
+for (const r of raidPoints(a, {})) console.log(`RAID ${r.team} ${r.tone} ${r.area}: ${r.fact} ${r.next || ''}`);
+const d = discordPost(a, {});
+console.log(d.title, '/', d.subtitle); d.shouts.forEach(s => console.log(' *', s.member, s.team, s.reason)); console.log(discordText(d));

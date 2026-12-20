@@ -1,0 +1,56 @@
+import type { ReactNode } from 'react';
+import { Card } from '../components/ui';
+
+const Item = ({ t, children }: { t: string; children: ReactNode }) => (
+  <div className="insight"><div className="area">{t}</div><div>{children}</div></div>
+);
+
+/** How every number is worked out, so officers can explain it to raiders without asking anyone. */
+export function HelpPage() {
+  return (
+    <div className="stack">
+      <Card title="How to use it" sub="Two links in, everything out. No AI and no spreadsheets: every number comes from your Warcraft Logs reports.">
+        <ol style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
+          <li>On <b>Analyse</b>, paste the Team Blind link first and the Team Behind link second, then press Analyse. A full night takes a minute or two.</li>
+          <li>Start on <b>Overview</b>, then <b>Talking points</b> for who to praise and who to talk to. Click any player for their report card.</li>
+          <li>Use <b>Bosses</b> to see what each fight does, what kills people and who takes avoidable damage.</li>
+          <li>Open <b>Discord post</b>, check the lines, and copy or post the picture.</li>
+          <li><b>History</b> builds up as you analyse nights. Use Settings › Export backup to share it with another officer.</li>
+          <li>Two logs from different nights are compared night against night instead of team against team.</li>
+        </ol>
+      </Card>
+
+      <Card title="How the numbers work">
+        <Item t="vs average">A player's DPS on a kill divided by the median DPS of the same role (melee or ranged) on that boss across both teams, averaged over their kills. 100% is the middle of the raid. Healers are compared with the median healer in <b>their own team</b>, because healing depends on the team's damage taken. Tanks are left out.</Item>
+        <Item t="Percentile">The Warcraft Logs percentile for each kill (DPS, or HPS for healers) against every player of the same spec on Forever, averaged over kills. Only kills Warcraft Logs ranks have a percentile.</Item>
+        <Item t="Avg − pct">vs average as points above or below 100%, minus how far the percentile is from 50. Positive means stronger inside our raid than against other guilds, which usually points to raid-wide limits (kill speed, buffs, debuffs). Negative means the reverse.</Item>
+        <Item t="Active time">Time spent casting or attacking divided by time alive on kills. Under 88% is flagged.</Item>
+        <Item t="Consumables">A flask, battle and guardian elixir (or a flask), food and a weapon oil or stone, checked at the first 20 seconds of every boss pull. Forever's own snapshot misses many buffs, so each one is rebuilt from the whole night's buff events: a buff that fades proves it was up before that, for up to its duration. Elixirs are optional for healers, hunters aren't expected to flask, and the weapon isn't counted for hunters or feral druids.</Item>
+        <Item t="Enchants">Uses each player's most complete gear record. A slot is expected when at least half the raid enchants it (Forever has neck and off-hand enchants). Upgrades are a higher version of the same enchant that someone in the raid already has. Wrong-stat means caster stats on physical classes or the reverse (Retribution, Protection and Enhancement are not checked).</Item>
+        <Item t="Deaths">Counted once per player per pull. A priest's Spirit of Redemption isn't counted twice. Early deaths are within 45 seconds of the pull.</Item>
+        <Item t="Downtime">Time from the first to the last 20-man boss pull, minus all time in combat (bosses and trash). Over 35% is flagged.</Item>
+        <Item t="Healer mana">From cast events on kills: mana spent, healing per mana, mana left at the kill and time out of mana (from 5% or less until back over 10%). Ideal is 0–15% left without running dry. Mana potions, Demonic and Dark Runes, Innervate and Mana Tide are counted.</Item>
+        <Item t="Buffs and debuffs">Boss debuff uptime (Sunder, Faerie Fire, curses, Shadow Weaving and more) is the share of kill time each was on the boss. Class buffs are uptime on each player over the pull.</Item>
+        <Item t="Why this DPS">Each DPS is compared with the best player of the same spec on the same kills: time dead, active time, duty casts (Sunder, curses and so on), item level, Windfury, the biggest ability gaps and abilities they never use.</Item>
+      </Card>
+
+      <Card title="Boss knowledge and avoidable damage">
+        <Item t="What hurts">For every boss the app learns from your own logs which abilities do damage, how many players each hits and who takes it. An ability that hits most of the raid is <b>Raid-wide</b>, one that mostly hits tanks is <b>Tank</b>, and one that only some players take is <b>Likely avoidable</b>.</Item>
+        <Item t="Avoidable">Damage counts as avoidable when the guild list marks it, an officer ticks it on the Bosses screen, or it is "likely avoidable" and at least 0.5% of the damage taken. Melee hits and self-damage (runes, Life Tap and so on) never count. A player is flagged when they take at least twice the raid median per pull.</Item>
+        <Item t="Casts">What the boss casts on most pulls, when it first casts it and how often after that, plus the debuffs it puts on players and what kills people on wipes and kills.</Item>
+      </Card>
+
+      <Card title="Talking points">
+        <Item t="How they're picked">Each player gets facts that went well and facts to work on, each with a weight. Players with a clear positive balance become <b>Shout outs</b> (up to 5), players with the most to work on become <b>Conversations</b> (up to 9), and the rest are <b>Watch next week</b> or <b>On track</b>. Anything flagged on their previous night is marked "Also flagged last time".</Item>
+        <Item t="Tone">The wording is factual and neutral so officers can quote it directly. Give context first: curse, interrupt or main-tank healing duties lower raw numbers, and one kill is a small sample.</Item>
+        <Item t="Discord">Shout outs name players. Key takeaways and improvements never name or single out anyone.</Item>
+      </Card>
+
+      <Card title="Limits and privacy">
+        <Item t="Requests">Warcraft Logs allows 800 requests an hour per key, shared by everyone using that key (the officer sheet uses the same guild key). A two-log night uses about 250. Answers are saved on this computer, so opening or re-running a finished night costs nothing. Officers who analyse often should add their own free key in Settings.</Item>
+        <Item t="Live logs">A log that ended under 30 minutes ago isn't saved, in case more pulls are still being uploaded.</Item>
+        <Item t="Your data">Everything stays in this browser. The app only talks to Warcraft Logs, its picture server for icons, and Discord when you press Post.</Item>
+      </Card>
+    </div>
+  );
+}

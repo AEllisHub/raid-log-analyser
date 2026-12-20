@@ -1,0 +1,108 @@
+import type { Role } from '../config/game';
+
+export interface RosterEntry { nick: string; role?: Role; cls?: string; alt?: boolean; offRole?: Role }
+/** Character name -> roster entry. */
+export type Roster = Record<string, RosterEntry>;
+
+export interface ReportMeta {
+  code: string; label: string; title: string; owner: string; start: number; end: number; date: string; zoneName: string; index: number;
+}
+
+export interface Section {
+  report: number; team: string; section: string; size: number; pulls: number; kills: number; wipes: number;
+  spanMin: number; bossMin: number; trashMin: number; idleMin: number; downtimePct: number; deaths: number; deathsPerPull: number;
+  avgKillDps: number | null; firstPull: number; lastEnd: number;
+}
+
+export interface DeathInfo { player: string; member: string; t: number; cause: string; killingBlow: boolean }
+
+export interface Pull {
+  key: string; report: number; fightId: number; team: string; boss: string; pull: number; kill: boolean; size: number;
+  start: number; end: number; dur: number; raidDps: number; raidHps: number; deaths: DeathInfo[]; firstDeath: number | null;
+  hpLeft: number | null; gapBefore: number | null; players: number; phase: string | null;
+  /** Boss casts in this pull: ability -> seconds from the pull. */
+  bossCasts: Record<string, number[]>;
+}
+
+export interface TimelineItem { report: number; start: number; end: number; boss: boolean; name: string; kill: boolean; size: number }
+
+export interface DebuffKill { report: number; team: string; boss: string; pullKey: string; uptime: Record<string, number> }
+
+export interface Row {
+  report: number; team: string; boss: string; pull: number; pullKey: string; kill: boolean; size: number; fightId: number;
+  player: string; member: string; cls: string; spec: string; role: Role; dur: number;
+  dps: number; hps: number; perf: number | null; pct: number | null; overheal: number; active: number; died: boolean; deathS: number | null;
+  flask: string; battle: string; guardian: string; food: string; weapon: string; potions: number;
+  /** Tracked buff label -> uptime 0..1 over the pull. */
+  buffs: Record<string, number>;
+  /** Damage taken by enemy ability (melee and self-damage excluded). */
+  taken: Record<string, number>;
+  takenTotal: number;
+  /** Debuffs enemies put on this player: name -> applications. */
+  debuffsGot: Record<string, number>;
+  ilvl: number;
+}
+
+export interface HealerKill {
+  report: number; team: string; player: string; member: string; cls: string; boss: string; pullKey: string; dur: number;
+  spent: number; hpm: number | null; pots: number; runes: number; innervate: number; tide: number; casts: number; cpm: number;
+  hps: number; overheal: number; end: number | null; oom: number; died: number | null; timing: string; topSpell: string;
+  spells: Record<string, { oh: number; tot: number }>;
+}
+
+export interface GearAudit {
+  spec: string; ilvl: number; done: number; expected: number; missing: string[]; upgrades: string[]; wrong: string[]; weak: string[];
+  optional: string[]; fix: string; items: { slot: number; slotName: string; name: string; icon?: string; itemLevel: number; quality: number; enchant?: string; temp?: string }[];
+}
+
+export interface Explain { peer: string; summary: string; reasons: string[]; strengths: string[] }
+
+export interface PlayerSummary {
+  key: string; report: number; team: string; player: string; member: string; cls: string; spec: string; role: Role;
+  pulls: number; kills: number; perf: number | null; bestKill: string; lowestKill: string; pct: number | null; bestPct: number | null; medianPct: number | null;
+  active: number | null; deaths: number; killDeaths: number; overheal: number | null;
+  flaskPct: number | null; elixirPct: number; foodPct: number; weaponPct: number | null; consScore: number; consMissing: string; consUpgrade: string;
+  ilvl: number; enchantPct: number | null; gear?: GearAudit; explain?: Explain;
+  healer?: { hpm: number; end: number | null; oom20: number; pots: number; runes: number; timing: string; top: string };
+  buffs: Record<string, number>;
+  takenTotal: number;
+  flags: string[];
+}
+
+export type AbilityKind = 'Raid-wide' | 'Tank' | 'Likely avoidable' | 'Targeted';
+export interface BossAbility {
+  name: string; damage: number; share: number; perPull: number; hitShare: number; tankShare: number; pullsSeen: number;
+  deaths: number; kind: AbilityKind; top: { member: string; player: string; damage: number }[];
+}
+export interface BossCast { name: string; perPull: number; firstAt: number | null; every: number | null }
+export interface BossDebuff { name: string; perPull: number; playersPerPull: number; top: { member: string; count: number }[] }
+export interface BossKnowledge {
+  boss: string; size: number; pulls: number; kills: number; bestKill: { dur: number; team: string; pullKey: string } | null;
+  wipes: { pullKey: string; team: string; dur: number; hpLeft: number | null; phase: string | null }[];
+  abilities: BossAbility[]; casts: BossCast[]; debuffs: BossDebuff[]; deathCauses: { cause: string; count: number; onKills: number }[];
+  kill: { pulls: number; avgDur: number; raidDps: number; deathsPerPull: number; early: number } | null;
+  wipe: { pulls: number; avgDur: number; raidDps: number; deathsPerPull: number; early: number } | null;
+}
+
+export interface Analysis {
+  version: 1;
+  createdAt: number;
+  mode: 'teams' | 'nights';
+  reports: ReportMeta[];
+  sections: Section[];
+  pulls: Pull[];
+  timeline: TimelineItem[];
+  debuffs: DebuffKill[];
+  rows: Row[];
+  players: PlayerSummary[];
+  healers: HealerKill[];
+  /** Ability name -> icon file, for anything shown with an icon. */
+  icons: Record<string, string>;
+  /** Tracked buff labels that anyone in the logs actually had. */
+  buffsSeen: string[];
+  /** Which raid sizes / bosses appear in which order. */
+  bossOrder: string[];
+  /** Boss name -> Warcraft Logs encounter id (for icons and links). */
+  bossIds: Record<string, number>;
+  bosses: BossKnowledge[];
+}
