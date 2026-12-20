@@ -204,3 +204,10 @@ a.loot-link:hover { text-decoration: underline; }
 .tier.t0 { background: transparent; color: var(--muted); border: 1px dashed var(--muted); }
 a.tier:hover { filter: brightness(1.15); }
 @media (max-width: 640px) { .loot-head { padding: 9px 14px; gap: 8px; } .loot-name { flex-basis: 100%; } }
+
+.loot-toggle { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font: inherit; color: inherit; }
+.loot-toggle:hover { color: var(--accent, #ff9900); }
+.loot-toggle:focus-visible { outline: 2px solid var(--accent, #ff9900); outline-offset: 3px; border-radius: 4px; }
+.loot-toggle .chev { width: 14px; color: var(--muted); font-size: 0.8em; }
+.card.loot-closed .card-head { margin-bottom: 0; border-bottom: 0; }
+.card.loot-closed.flush .card-head { padding-bottom: 14px; }

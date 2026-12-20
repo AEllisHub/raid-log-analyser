@@ -76,6 +76,7 @@ export function LootTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string
   const [sort, setSort] = useState<LootSort>('rank');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [shut, setShut] = useState<Record<string, boolean>>({});
   const { history } = useApp();
   const ledger = useMemo(() => lootLedger(history, { codes: a.reports.map(r => r.code), date: a.reports[0]?.date || '', start: Math.min(...a.reports.map(r => r.start)), players: a.players }), [history, a]);
   const ledgerRows = useMemo(() => { const here = new Set(a.players.filter(p => team === 'All' || p.team === team).map(p => p.member)); return Object.values(ledger).filter(l => here.has(l.member)); }, [ledger, a, team]);
@@ -129,13 +130,25 @@ export function LootTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string
         ]} />
       </Card>
 
+      <div className="row no-print" style={{ justifyContent: 'space-between' }}>
+        <span className="muted small">Click a boss name to fold its drops away.</span>
+        <span className="row" style={{ gap: 6 }}>
+          <button type="button" className="btn small" onClick={() => setShut(Object.fromEntries(bossesOf(raid).map(b => [raid + '|' + b.boss, true])))}>Collapse all</button>
+          <button type="button" className="btn small" onClick={() => setShut({})}>Expand all</button>
+        </span>
+      </div>
+
       {bossesOf(raid).map(b => {
         const items = rows.filter(r => r.item.boss === b.boss && match(r));
         if (!items.length) return null;
         const waiting = items.filter(r => r.cands.length).length;
+        const bk = raid + '|' + b.boss;
+        const closed = !!shut[bk] && !needle;
         return (
-          <Card key={b.boss} className="flush" title={<span className="row" style={{ gap: 8 }}>{b.boss}{killed.has(b.boss) && <span className="tag">Killed this night</span>}</span>} sub={`${items.length} drop${items.length === 1 ? '' : 's'} · ${waiting} with someone in line`}>
-            {items.map(r => { const k = r.item.boss + r.item.name; return <Line key={k} r={r} open={!!open[k] || (!!needle && r.cands.length <= 6)} toggle={() => setOpen({ ...open, [k]: !open[k] })} openPlayer={openPlayer} ledger={ledger} />; })}
+          <Card key={b.boss} className={`flush ${closed ? 'loot-closed' : ''}`}
+            title={<button type="button" className="loot-toggle" aria-expanded={!closed} onClick={() => setShut({ ...shut, [bk]: !shut[bk] })}><span className="chev" aria-hidden="true">{closed ? '▸' : '▾'}</span>{b.boss}{killed.has(b.boss) && <span className="tag">Killed this night</span>}</button>}
+            sub={`${items.length} drop${items.length === 1 ? '' : 's'} · ${waiting} with someone in line`}>
+            {!closed && items.map(r => { const k = r.item.boss + r.item.name; return <Line key={k} r={r} open={!!open[k] || (!!needle && r.cands.length <= 6)} toggle={() => setOpen({ ...open, [k]: !open[k] })} openPlayer={openPlayer} ledger={ledger} />; })}
           </Card>
         );
       })}
