@@ -7,7 +7,7 @@ import { load } from '../../store/db';
 import type { Analysis } from '../../analysis/types';
 import { useApp } from '../state';
 import { Card, TeamTag } from '../components/ui';
-import { GuildLogs, LogPreview } from './GuildLogs';
+import { GuildLogs, LogPreview, OwnKey } from './GuildLogs';
 import logo from '../../assets/logo.webp';
 
 export function Home({ open }: { open: (a: Analysis) => void }) {
@@ -56,6 +56,7 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
             </div>
           ))}
           <GuildLogs picked={codes} pick={(slot, code) => setLinks(l => l.map((x, j) => (j === slot ? `${GUILD.siteBase}/reports/${code}` : x)))} />
+          <OwnKey />
           <p className="muted small" style={{ margin: 0 }}>Two logs from the same night are treated as two teams (the shared 40-man is counted once; 10-man runs are called Group 1 and 2). Logs from different nights are compared night against night. Leave the label empty to use {app.settings.teams.join(' / ')} or the date.</p>
           <div className="row">
             <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Analysing…' : 'Analyse'}</button>

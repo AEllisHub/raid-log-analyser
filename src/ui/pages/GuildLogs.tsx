@@ -4,6 +4,7 @@ import { Wcl } from '../../api/wcl';
 import type { FightList } from '../../api/fetchReport';
 import { MIN_RAID_SIZE } from '../../config/game';
 import { GUILD } from '../../config/guild';
+import { load, save } from '../../store/db';
 import { useApp } from '../state';
 
 interface GuildReport { id: string; title: string; owner: string; start: number; end: number; zone: number }
@@ -54,20 +55,28 @@ export function GuildLogs({ pick, picked }: { pick: (slot: 0 | 1, code: string) 
   const [zones, setZones] = useState<Record<number, string>>({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [asOf, setAsOf] = useState(0);
   const g = GUILD.wclGuild;
   async function loadList() {
     setBusy(true); setErr('');
+    // The list is kept for ten minutes so opening it again costs nothing, and the last copy is shown if Warcraft Logs says no.
+    const kept = await load<{ at: number; list: GuildReport[]; zones: Record<number, string> } | null>('guildLogs', null);
+    const show = (k: NonNullable<typeof kept>) => { setZones(k.zones); setList(k.list); setAsOf(k.at); };
+    if (kept && Date.now() - kept.at < 10 * 60e3) { show(kept); setBusy(false); return; }
     try {
       const wcl = client(app.settings.apiKey);
       const [reports, zs] = await Promise.all([
         wcl.get<GuildReport[]>(`reports/guild/${encodeURIComponent(g.name)}/${encodeURIComponent(g.server)}/${encodeURIComponent(g.region)}`, { start: Date.now() - 21 * 86400e3 }, false),
-        wcl.get<{ id: number; name: string }[]>('zones', {}, false).catch(() => []),
+        kept && Object.keys(kept.zones).length ? Promise.resolve(null) : wcl.get<{ id: number; name: string }[]>('zones', {}, false).catch(() => []),
       ]);
-      const zn: Record<number, string> = {};
+      const zn: Record<number, string> = zs ? {} : kept!.zones;
       (zs || []).forEach(z => { zn[z.id] = z.name; });
-      setZones(zn);
-      setList([...(reports || [])].sort((a, b) => b.start - a.start));
-    } catch (e: any) { setErr(e?.message || String(e)); } finally { setBusy(false); }
+      const fresh = { at: Date.now(), list: [...(reports || [])].sort((a, b) => b.start - a.start), zones: zn };
+      save('guildLogs', fresh); show(fresh);
+    } catch (e: any) {
+      if (kept) { show(kept); setErr(`Couldn't refresh the list, so this is the one from ${day(kept.at)} ${time(kept.at)}. ${e?.message || e}`); }
+      else setErr(e?.message || String(e));
+    } finally { setBusy(false); }
   }
   if (!list) {
     return (
@@ -82,7 +91,8 @@ export function GuildLogs({ pick, picked }: { pick: (slot: 0 | 1, code: string) 
   list.forEach(r => { (nights[day(r.start)] = nights[day(r.start)] || []).push(r); });
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <p className="muted small" style={{ margin: 0 }}>Recent {g.name} logs. A raid night usually needs one log per team; a log named after its main zone can still hold the whole night.</p>
+      {err && <p className="small" role="status" style={{ margin: 0, color: 'var(--warn)' }}>{err}</p>}
+      <p className="muted small" style={{ margin: 0 }}>Recent {g.name} logs{asOf ? `, as of ${time(asOf)}` : ''}. A raid night usually needs one log per team; a log named after its main zone can still hold the whole night.</p>
       <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 10px' }}>
         {Object.entries(nights).map(([d, rs]) => (
           <div key={d} style={{ padding: '6px 0', borderBottom: '1px solid #26262b' }}>
@@ -100,5 +110,20 @@ export function GuildLogs({ pick, picked }: { pick: (slot: 0 | 1, code: string) 
         {!list.length && <p className="muted small">No logs in the last three weeks.</p>}
       </div>
     </div>
+  );
+}
+
+/** Lets anyone (raiders included) use their own free Warcraft Logs key, so the shared guild key's hourly limit isn't theirs to hit. */
+export function OwnKey() {
+  const app = useApp();
+  const has = !!app.settings.apiKey;
+  return (
+    <details className="small">
+      <summary style={{ cursor: 'pointer' }}>{has ? 'Using your own Warcraft Logs key' : 'Use your own key (if the shared one has hit its hourly limit)'}</summary>
+      <div className="stack" style={{ gap: 6, marginTop: 8, maxWidth: 520 }}>
+        <span className="muted">Everyone shares one guild key, which allows 800 requests an hour (a full night uses about 250). A free key of your own gives you your own 800. Get it at <a href="https://www.warcraftlogs.com/profile" target="_blank" rel="noreferrer">warcraftlogs.com › Settings › Web API</a>: copy the "V1 Client Key" at the bottom of the page. It is read-only and stays in this browser.</span>
+        <input className="input" type="password" autoComplete="off" aria-label="Your Warcraft Logs v1 key" placeholder="Paste your V1 Client Key (leave empty for the guild key)" value={app.settings.apiKey} onChange={e => app.setSettings({ ...app.settings, apiKey: e.target.value.trim() })} />
+      </div>
+    </details>
   );
 }

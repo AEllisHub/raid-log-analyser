@@ -91,14 +91,15 @@ export class Wcl {
         if (res.status === 403) throw new WclError('This report is private. Ask the uploader to make it public or unlisted.', 403);
         if (res.status === 400 || res.status === 404) throw new WclError(`Warcraft Logs could not find that (${res.status}): ${body}`, res.status);
         if (res.status === 429) {
+          // In a browser the retry-after header usually can't be read (Warcraft Logs doesn't expose it to other sites),
+          // so the two limits are told apart by the message: "point limit" is the small percentile allowance,
+          // anything else is the hourly request limit for the key.
           const ra = Number(res.headers.get('retry-after'));
-          if (ra > 90) {
-            const at = new Date(Date.now() + ra * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            throw new WclError(`Warcraft Logs' hourly request limit for this API key is used up. It resets at about ${at}. Everything fetched so far is saved, so trying again then is quicker. Each officer can also use their own free key (Settings).`, 429);
+          if (/point limit/i.test(body)) throw new WclError('Warcraft Logs is limiting percentile look-ups right now (database point limit). Try again in a few minutes.', 429);
+          if (ra > 90 || (!(ra > 0) && attempt >= 1)) {
+            const at = ra > 0 ? `at about ${new Date(Date.now() + ra * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'within the hour';
+            throw new WclError(`The shared Warcraft Logs key has used its 800 requests for this hour. It resets ${at}. Nights already analysed in this browser still open. To carry on now, use your own free key (Analyse page, "Use your own key").`, 429);
           }
-          // Percentile look-ups have their own, smaller "database point" allowance. Waiting doesn't help
-          // for long, so give up quickly and let the caller carry on without them.
-          if (/point limit/i.test(body) || (!(ra > 0) && attempt >= 1)) throw new WclError('Warcraft Logs is limiting look-ups right now (database point limit). Try again in a few minutes.', 429);
           last = 'rate limit';
           await sleep(ra > 0 ? ra * 1000 : 5000);
           continue;
