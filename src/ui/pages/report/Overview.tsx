@@ -1,3 +1,4 @@
+import { TimeSplit } from '../../components/fightCharts';
 import { hm, plural } from '../../../analysis/util';
 import type { Analysis } from '../../../analysis/types';
 import { mean, sum } from '../../../analysis/util';
@@ -34,6 +35,7 @@ export function Overview({ a, openPlayer, openBoss, go }: { a: Analysis; openPla
                 <Stat label="WCL percentile" value={pcts.length ? Math.round(mean(pcts)!) : '–'} sub="raid average on kills" title="Average Warcraft Logs percentile of everyone on kills" />
               </>}
             </div>
+            <div style={{ marginTop: 14 }}><TimeSplit section={s} pulls={a.pulls} colour={colour} /></div>
             <div style={{ marginTop: 14 }}><NightTimeline items={a.timeline.filter(t => t.report === s.report)} pulls={a.pulls.filter(p => p.report === s.report)} section={s} colour={colour} /></div>
           </Card>
         ));

@@ -1,3 +1,4 @@
+import { AttemptsChart, ClassStrip, FightDeaths } from '../../components/fightCharts';
 import { avoidInfo } from '../../../analysis/avoidable';
 import type { Analysis, BossKnowledge } from '../../../analysis/types';
 import { sum } from '../../../analysis/util';
@@ -60,6 +61,19 @@ function BossPage({ a, b, back, openPlayer }: { a: Analysis; b: BossKnowledge; b
           {b.kill && b.wipe && <Stat label="Raid DPS" value={fmtNum(b.kill.raidDps)} sub={`on kills, against ${fmtNum(b.wipe.raidDps)} on wipes`} />}
         </div>
         {b.wipes.length > 0 && <p className="muted small" style={{ marginBottom: 0 }}>Wipes: {b.wipes.map(w => `${w.team} ${fmtTime(w.dur)}${w.hpLeft !== null ? ` at ${fmtPct(w.hpLeft)}` : ''}${w.phase ? ` (${w.phase})` : ''}`).join(' · ')}</p>}
+      </Card>
+
+      <div className="grid two">
+        <Card title="Every attempt" sub="How far each pull got, in order. Taller is closer to a kill.">
+          <AttemptsChart pulls={pulls} colourOf={t => teamColourOf(t, teamIndex(a, t))} />
+        </Card>
+        {killRows.some(r => r.role === 'Melee' || r.role === 'Ranged') && <Card title="DPS on the kills by class" sub="Each dot is a player on a kill. The line is our median for that class: what vs class avg compares with.">
+          <ClassStrip rows={killRows} />
+        </Card>}
+      </div>
+
+      <Card title="When people died" sub="Each pull in fight time. Pick a boss ability to see whether deaths line up with it.">
+        <FightDeaths pulls={pulls} abilities={b.casts.map(c => c.name)} colourOf={t => teamColourOf(t, teamIndex(a, t))} />
       </Card>
 
       <div className="grid two">

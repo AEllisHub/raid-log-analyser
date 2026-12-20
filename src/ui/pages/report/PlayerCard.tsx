@@ -1,3 +1,4 @@
+import { KillBars } from '../../components/fightCharts';
 import { useRef, useState } from 'react';
 import { avoidableOf } from '../../../analysis/avoidable';
 import type { Analysis } from '../../../analysis/types';
@@ -53,6 +54,11 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               {p.healer && <Stat label="Healing per mana" value={p.healer.hpm.toFixed(2)} sub={`${fmtPct(p.overheal)} overheal`} />}
             </div>
           </Card>
+          {rows.some(r => r.kill) && p.role !== 'Tank' && (
+            <Card title="Kill by kill" sub={rows.some(r => r.kill && r.pct !== null) ? 'Warcraft Logs percentile on each kill, in Warcraft Logs colours. Hover a bar for DPS and the class comparison.' : 'Against our class average on each kill (percentiles not in yet). Hover a bar for details.'}>
+              <KillBars rows={rows} />
+            </Card>
+          )}
           <div className="grid two">
             <Card title="Talking points" sub="From this night's logs.">
               <InsightList items={tp.insights} />
