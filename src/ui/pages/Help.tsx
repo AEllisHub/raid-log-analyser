@@ -30,6 +30,8 @@ export function HelpPage() {
         <Item t="Deaths">Counted once per player per pull. A priest's Spirit of Redemption isn't counted twice. Early deaths are within 45 seconds of the pull.</Item>
         <Item t="Downtime">Time from the first to the last 20-man boss pull, minus all time in combat (bosses and trash). Over 35% is flagged.</Item>
         <Item t="Healer mana">From cast events on kills: mana spent, healing per mana, mana left at the kill and time out of mana (from 5% or less until back over 10%). Ideal is 0–15% left without running dry. Mana potions, Demonic and Dark Runes, Innervate and Mana Tide are counted.</Item>
+        <Item t="Windfury">Forever doesn't log Windfury Totem as a buff (it's a weapon enchant), so it is estimated from the procs: each warrior, rogue and paladin's Windfury damage per point of auto-attack damage, against the best-placed players of the same class that night (taken as about 100%). Low Windfury is almost always group placement, not play.</Item>
+        <Item t="Flasks">All flasks count, including the new Hyjal flasks (Natural Accuracy, Aggression, Precision and Swiftness). The list of flasks, elixirs, food and potions is in src/config/game.ts.</Item>
         <Item t="Buffs and debuffs">Boss debuff uptime (Sunder, Faerie Fire, curses, Shadow Weaving and more) is the share of kill time each was on the boss. Class buffs are uptime on each player over the pull.</Item>
         <Item t="Why this DPS">Each DPS is compared with the best player of the same spec on the same kills: time dead, active time, duty casts (Sunder, curses and so on), item level, Windfury, the biggest ability gaps and abilities they never use.</Item>
       </Card>

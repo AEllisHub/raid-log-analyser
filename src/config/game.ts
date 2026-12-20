@@ -5,18 +5,28 @@
  * These lists match the guild's Google Sheet script (Code.gs, December 2026).
  */
 
-export const FLASK = new Set(['Flask of the Titans', 'Distilled Wisdom', 'Supreme Power', 'Chromatic Resistance', 'Flask of Petrification']);
+export const FLASK = new Set([
+  'Flask of the Titans', 'Distilled Wisdom', 'Supreme Power', 'Chromatic Resistance', 'Flask of Petrification',
+  'Flask of Distilled Wisdom', 'Flask of Supreme Power', 'Flask of Chromatic Resistance',
+  // New in Forever (Hyjal): +Stamina everywhere, plus a bonus in Mount Hyjal, Hyjal Summit and the Barrow Deeps.
+  'Flask of Natural Accuracy', 'Flask of Natural Aggression', 'Flask of Natural Precision', 'Flask of Natural Swiftness',
+]);
 
 export const BATTLE_ELIXIR = new Set([
   'Elixir of the Mongoose', 'Greater Agility', 'Elixir of Strength', 'Juju Power', 'Greater Strength', 'Arcane Elixir',
   'Greater Arcane Elixir', 'Lesser Arcane Elixir', 'Elixir of Nature Power', 'Shadow Power', 'Fire Power', 'Elixir of Sages',
   'Elixir of Minor Force', 'Winterfall Firewater', "Greater Cleric's Elixir", 'Elixir of the Giants', 'Strike of the Scorpok', 'Mighty Rage',
+  // New in Forever
+  'Elixir of the Grizzly', 'Elixir of Ferocity', 'Elixir of Cunning', 'Distilled Firewater', 'Elixir of Greater Agility', 'Elixir of Greater Strength',
+  'Elixir of Shadow Power', 'Elixir of Fire Power', 'Elixir of Frost Power', 'Greater Firepower', 'Frost Power',
 ]);
 
 export const GUARDIAN_ELIXIR = new Set([
-  'Elixir of the Phalanx', 'Greater Armor', 'Elixir of the Owl', 'Elixir of Greater Fortitude', 'Health II', 'Elixir of the Grizzly',
+  'Elixir of the Phalanx', 'Greater Armor', 'Elixir of the Owl', 'Elixir of Greater Fortitude', 'Health II',
   'Elixir of the Whale', 'Greater Mageblood Elixir', 'Lesser Mageblood Elixir', 'Greater Stoneshield', "Troll's Blood Elixir",
   'Gift of Arthas', 'Rumsey Rum Black Label', 'Rumsey Rum Dark',
+  // New in Forever
+  'Elixir of Brute Force', 'Elixir of Superior Defense', 'Elixir of Wicked Regeneration', "Major Troll's Blood Elixir", 'Mana Regeneration',
 ]);
 
 /** "Well Fed XP Boost" is a Forever levelling buff, not food, so it is deliberately left out. */
@@ -26,6 +36,9 @@ export const FOOD = new Set(['Well Fed', 'Savory Deviate Delight', 'Savory Whims
 export const POTION = new Set([
   'Major Frenzy Potion', 'Greater Frenzy Potion', 'Frenzy Potion', 'Major Spellblasting Potion', 'Superior Spellblasting Potion',
   'Mighty Rage', 'Fire Protection', 'Arcane Protection', 'Nature Protection', 'Greater Stoneshield',
+  // New in Forever
+  "Major Mender's Potion", 'Dragonfire Potion', 'Potion of Beast Slaying', 'Potion of Elemental Purging', 'Potion of Venomous Blood',
+  'Caustic Smog Potion', 'Magic Resistance',
 ]);
 
 /** Shaman weapon imbues count as the "weapon" consumable for shamans. */
@@ -51,7 +64,7 @@ export const WEAPON_UPGRADE: Record<string, string> = {
 export const DURATION_MS: Record<string, number> = {
   'Well Fed': 900e3, 'Savory Deviate Delight': 900e3, 'Savory Whimsyfin Delight': 900e3, 'Trail Snack': 900e3,
   'Winterfall Firewater': 1200e3, 'Juju Power': 1800e3, 'Rumsey Rum Black Label': 900e3, 'Rumsey Rum Dark': 900e3,
-  'Strike of the Scorpok': 3600e3, 'Gift of Arthas': 1800e3,
+  'Strike of the Scorpok': 3600e3, 'Gift of Arthas': 1800e3, 'Distilled Firewater': 1200e3,
 };
 export const durationOf = (name: string) => DURATION_MS[name] ?? (FLASK.has(name) ? 7200e3 : 3600e3);
 
@@ -72,6 +85,8 @@ export const AURA_NAME: Record<string, string> = {
   '1245249': 'Elixir of Minor Force', '436519': 'Flametongue Weapon', '11371': 'Gift of Arthas', '3593': 'Health II', '1251937': 'Greater Frenzy Potion',
   '17546': 'Nature Protection', '17549': 'Arcane Protection', '1251931': 'Superior Spellblasting Potion', '1250971': 'Lesser Arcane Elixir',
   '1249926': 'Well Fed', '1251936': 'Frenzy Potion', '7254': 'Nature Protection', '1243969': 'Well Fed XP Boost',
+  '1293741': 'Flask of Natural Aggression', '1293742': 'Flask of Natural Precision', '1252554': 'Dragonfire Potion',
+  '1252558': 'Potion of Elemental Purging', '1252559': 'Potion of Beast Slaying',
 };
 
 /** Debuffs the raid should keep on the boss. Fire Vulnerability is left out on purpose (officer request). */
@@ -116,6 +131,14 @@ export const DUTY = new Set(['Sunder Armor', 'Expose Armor', 'Faerie Fire', 'Fae
   'Curse of Shadow', 'Curse of Tongues', "Hunter's Mark", 'Demoralizing Shout', 'Thunder Clap']);
 export const IGNORE_CAST = new Set(['Melee', 'Auto Shot', 'Shoot']);
 export const WINDFURY = new Set(['Windfury Totem', 'Windfury Attack', 'Windfury Weapon']);
+/**
+ * Windfury Totem puts a weapon enchant on the shaman's group, which Forever doesn't log as a buff.
+ * So its uptime is estimated from the procs: Windfury damage per point of white damage, against the
+ * best-placed melee of the same team (who had it close to all the time). Classes that can get it:
+ */
+export const WINDFURY_CLASSES = new Set(['Warrior', 'Rogue', 'Paladin']);
+/** The damage-table names of a Windfury Totem proc (Forever logs it as "Windfury Totem"). */
+export const WINDFURY_PROC = new Set(['Windfury Totem', 'Windfury Attack']);
 
 export const SLOT_NAME: Record<number, string> = {
   0: 'Head', 1: 'Neck', 2: 'Shoulder', 3: 'Shirt', 4: 'Chest', 5: 'Waist', 6: 'Legs', 7: 'Feet', 8: 'Wrist', 9: 'Hands',

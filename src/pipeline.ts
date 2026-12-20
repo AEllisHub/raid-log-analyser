@@ -24,7 +24,7 @@ export async function runAnalysis(inputs: { code: string; label?: string }[], ap
   progress('Healer spells');
   try {
     await Promise.all(raws.map((raw, i) => fetchHealerSpells(wcl, raw, [...new Set(first.healers.filter(h => h.report === i).map(h => h.player))])));
-  } catch (e: any) { if (e?.status === 429) throw e; /* optional extra: carry on without it */ }
+  } catch { /* optional extra (top overheal spell): carry on without it */ }
   if (percentiles !== 'off') {
     await Promise.all(raws.map((raw, i) => {
       const chars = [...new Map(first.rows.filter(r => r.report === i && r.kill).map(r => [r.player, { name: r.player, healer: first.players.some(p => p.player === r.player && p.role === 'Healer') }])).values()];
@@ -32,5 +32,7 @@ export async function runAnalysis(inputs: { code: string; label?: string }[], ap
     }));
   }
   progress('Analysing');
-  return analyse(raws.map((raw, i) => ({ raw, label: inputs[i].label })), roster);
+  const a = analyse(raws.map((raw, i) => ({ raw, label: inputs[i].label })), roster);
+  if (raws.some(r => r.parsesLimited)) a.notes = [...(a.notes || []), 'Warcraft Logs limited the percentile look-ups, so some players have no percentile. Re-run this night in a few minutes to fill them in (everything else is saved, so it is quick).'];
+  return a;
 }

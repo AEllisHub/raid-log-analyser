@@ -87,6 +87,8 @@ export function playerInsights(ctx: Ctx, p: PlayerSummary): Insight[] {
   // ---- buffs that are about group placement
   if ((p.role === 'Melee' || p.role === 'Tank') && a.buffsSeen.includes('Battle Shout') && p.buffs['Battle Shout'] !== undefined && p.buffs['Battle Shout'] < 0.5)
     out.push({ area: 'Buffs', tone: 'watch', fact: `Battle Shout up ${P(p.buffs['Battle Shout'])} of the time.`, next: 'Usually group placement: put melee with a warrior.', weight: 1 });
+  if (p.role === 'Melee' && a.buffsSeen.includes('Windfury') && p.buffs.Windfury !== undefined && p.buffs.Windfury < 0.5)
+    out.push({ area: 'Buffs', tone: 'watch', fact: `Windfury on about ${P(p.buffs.Windfury)} of the time (estimated from procs).`, next: 'Usually group placement: put melee in a group with a shaman who drops Windfury Totem.', weight: 1 });
   const prev = ctx.previousFlags?.[p.member];
   if (prev && prev.length) out.forEach(i => { if (i.tone === 'improve' && prev.some(f => f.toLowerCase().includes(i.area.toLowerCase()))) i.fact += ' Also flagged last time.'; });
   return out.sort((x, y) => (x.tone === y.tone ? y.weight - x.weight : x.tone === 'improve' ? -1 : y.tone === 'improve' ? 1 : x.tone === 'watch' ? -1 : 1));
@@ -155,6 +157,12 @@ export function raidPoints(a: Analysis, ov: AvoidOverrides): RaidPoint[] {
       const top = Object.entries(slots).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([s2, n]) => `${s2} (${n})`).join(', ');
       if (missing.length) out.push({ team, tone: missing.length <= 2 ? 'watch' : 'improve', area: 'Enchants', fact: `${missing.length} raiders are missing at least one enchant. Most common: ${top}.`, next: 'Cheap, permanent gains: ask for them before next raid.' });
       else out.push({ team, tone: 'good', area: 'Enchants', fact: 'Everyone is fully enchanted.' });
+      const wf = ps.filter(p => p.role === 'Melee' && p.buffs.Windfury !== undefined);
+      if (wf.length >= 3) {
+        const low = wf.filter(p => p.buffs.Windfury < 0.5).length;
+        if (low >= 2) out.push({ team, tone: 'watch', area: 'Windfury', fact: `${low} of ${wf.length} melee had Windfury less than half the time (estimated from procs).`, next: 'Check melee groups against shamans before the first pull.' });
+        else if (low === 0) out.push({ team, tone: 'good', area: 'Windfury', fact: `All ${wf.length} melee who can use Windfury had it most of the time.` });
+      }
       const oom = ps.filter(p => p.healer && p.healer.oom20 >= 2).length;
       if (oom >= 2) out.push({ team, tone: 'improve', area: 'Healer mana', fact: `${oom} healers ran out of mana for 20s+ on two or more kills.`, next: 'Plan Innervate and Mana Tide, and use potions and runes early.' });
     }

@@ -19,6 +19,7 @@ try { await Promise.all(raws.map((raw, i) => fetchHealerSpells(wcl, raw, [...new
 console.error('after healer spells', JSON.stringify(wcl.stats));
 if (!noPct) await Promise.all(raws.map((raw, i) => fetchParses(wcl, raw, [...new Map(first.rows.filter(r => r.report === i && r.kill).map(r => [r.player, { name: r.player, healer: first.players.some(p => p.player === r.player && p.role === 'Healer') }])).values()], 'main')));
 writeFileSync('.raw/raws.json', JSON.stringify(raws));
+if (raws.some(r => r.parsesLimited)) console.error('percentiles were limited by Warcraft Logs');
 const a = analyse(raws.map(raw => ({ raw })), DEFAULT_ROSTER);
 writeFileSync('.raw/analysis.json', JSON.stringify(a));
 console.log('done in', (Date.now() - t) / 1000, 's', JSON.stringify(wcl.stats), 'size', JSON.stringify(a).length);

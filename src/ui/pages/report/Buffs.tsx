@@ -39,7 +39,7 @@ export function BuffsTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: strin
         );
       })}
       <div className="row"><span className="muted">Buffs for team:</span>{[...new Set(a.players.map(p => p.team))].map(t => <button key={t} className={`btn small ${team === t ? 'primary' : ''}`} onClick={() => setTeam(t)}>{t}</button>)}</div>
-      <Card className="flush" title="Class buffs on players" sub={`Uptime over boss pulls for the class buffs Forever logs (${a.buffsSeen.join(', ') || 'none found'}). Fortitude, Kings and Mark of the Wild often don't appear in Forever logs, so a missing column isn't a missing buff. Low uptime is usually group placement.`}>
+      <Card className="flush" title="Class buffs on players" sub={`Uptime over boss pulls for the class buffs Forever logs (${a.buffsSeen.join(', ') || 'none found'}). Fortitude, Kings and Mark of the Wild often don't appear in Forever logs, so a missing column isn't a missing buff. Windfury is estimated from procs (see Help). Low uptime is usually group placement.`}>
         <DataTable rowKey={p => p.key} rows={ps} onRow={p => openPlayer(p.key)} columns={[
           { key: 'w', label: 'Player', value: p => p.member, render: p => <Who member={p.member} cls={p.cls} spec={p.spec} sub={p.role} /> },
           ...a.buffsSeen.map(b => ({ key: b, label: b, num: true, value: (p: typeof ps[0]) => p.buffs[b] ?? null, render: (p: typeof ps[0]) => (p.buffs[b] === undefined ? <span className="faint">n/a</span> : <span style={{ color: upColour(p.buffs[b]) }}>{fmtPct(p.buffs[b])}</span>) })),

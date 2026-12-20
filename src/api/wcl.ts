@@ -92,8 +92,11 @@ export class Wcl {
             const at = new Date(Date.now() + ra * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             throw new WclError(`Warcraft Logs' hourly request limit for this API key is used up. It resets at about ${at}. Everything fetched so far is saved, so trying again then is quicker. Each officer can also use their own free key (Settings).`, 429);
           }
+          // Percentile look-ups have their own, smaller "database point" allowance. Waiting doesn't help
+          // for long, so give up quickly and let the caller carry on without them.
+          if (/point limit/i.test(body) || (!(ra > 0) && attempt >= 1)) throw new WclError('Warcraft Logs is limiting look-ups right now (database point limit). Try again in a few minutes.', 429);
           last = 'rate limit';
-          await sleep(ra > 0 ? ra * 1000 : 10000 * (attempt + 1));
+          await sleep(ra > 0 ? ra * 1000 : 5000);
           continue;
         }
         last = `${res.status} ${body}`;

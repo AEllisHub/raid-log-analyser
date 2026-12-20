@@ -38,6 +38,8 @@ export interface Row {
   /** Damage taken by enemy ability (melee and self-damage excluded). */
   taken: Record<string, number>;
   takenTotal: number;
+  /** Windfury Totem proc damage and white (auto-attack) damage, for the Windfury estimate. */
+  wfDmg: number; whiteDmg: number;
   /** Debuffs enemies put on this player: name -> applications. */
   debuffsGot: Record<string, number>;
   ilvl: number;
@@ -105,4 +107,6 @@ export interface Analysis {
   /** Boss name -> Warcraft Logs encounter id (for icons and links). */
   bossIds: Record<string, number>;
   bosses: BossKnowledge[];
+  /** Anything the officer should know about this analysis (for example, percentiles were limited). */
+  notes?: string[];
 }

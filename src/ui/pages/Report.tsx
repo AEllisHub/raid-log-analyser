@@ -48,6 +48,7 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
           <button className="btn small no-print" onClick={() => window.print()}>Print</button>
         </div>
       </div>
+      {(a.notes || []).map((n, i) => <p key={i} className="notice small no-print" role="status">{n}</p>)}
       <Tabs tabs={TABS} value={nav.tab} onChange={t => go({ tab: t })} />
       {nav.tab === 'overview' && <Overview a={a} openPlayer={openPlayer} openBoss={openBoss} go={t => go({ tab: t })} />}
       {nav.tab === 'talking' && <TalkingTab a={a} openPlayer={openPlayer} />}

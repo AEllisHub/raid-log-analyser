@@ -42,6 +42,8 @@ export interface RawReport {
   fights: RawFight[];
   /** Whole-night consumable, potion and imbue buff events. */
   consEvents: any[];
+  /** Whole-night class buff events (Battle Shout, Fortitude...), so a buff cast before a pull still counts in it. */
+  trackedEvents?: any[];
   /** Aura guid -> name for the whole report (fills names the pull snapshot leaves out). */
   auraNames: Record<string, string>;
   /** Encounter id -> Warcraft Logs zone id. */
@@ -50,6 +52,8 @@ export interface RawReport {
   parses: Record<string, Record<string, any[]>>;
   /** Healer -> spell -> {total, overheal} over the night's boss kills. */
   healerSpells: Record<string, Record<string, { total: number; overheal: number }>>;
+  /** True when Warcraft Logs stopped the percentile look-ups part way (some players have none). */
+  parsesLimited?: boolean;
   fetchedAt: number;
 }
 
@@ -93,13 +97,13 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
     wcl.events('summary', code, whole.start, whole.end, { filter: 'type = "combatantinfo"' }, cacheable),
     wcl.events('casts', code, whole.start, whole.end, { hostility: 1, filter: 'type = "cast"' }, cacheable),
     wcl.events('debuffs', code, whole.start, whole.end, { filter: 'source.disposition = "enemy"' }, cacheable),
-    wcl.get(`report/tables/deaths/${code}`, whole, cacheable),
+    allDeaths(wcl, code, whole.start, whole.end, cacheable),
     wcl.get(`report/tables/buffs/${code}`, whole, cacheable),
   ]);
   const ciBy = byFight(summary), ecBy = byFight(enemyCasts), edBy = byFight(enemyDebuffs);
   const tracked = buffEv.filter(e => trackedNames.has(e.ability?.name));
   const deathBy: Record<number, any[]> = {};
-  (deathsAll.entries || []).forEach((d: any) => { (deathBy[d.fight] = deathBy[d.fight] || []).push(d); });
+  deathsAll.forEach((d: any) => { (deathBy[d.fight] = deathBy[d.fight] || []).push(d); });
 
   const fights: RawFight[] = await Promise.all(bosses.map(async f => {
     const p = { start: f.start_time, end: f.end_time };
@@ -121,7 +125,23 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
   const auraNames: Record<string, string> = {};
   (buffTable.auras || []).forEach((a: any) => { auraNames[String(a.guid)] = a.name; });
   const consNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE]);
-  return { code, fj, fights, consEvents: buffEv.filter(e => consNames.has(e.ability?.name)), auraNames, encounterZone, parses: {}, healerSpells: {}, fetchedAt: Date.now() };
+  return { code, fj, fights, consEvents: buffEv.filter(e => consNames.has(e.ability?.name)), trackedEvents: tracked, auraNames, encounterZone, parses: {}, healerSpells: {}, fetchedAt: Date.now() };
+}
+
+/** The deaths table returns at most 200 deaths, so a long night is read in parts. */
+async function allDeaths(wcl: Wcl, code: string, start: number, end: number, cacheable: boolean) {
+  const seen = new Set<string>();
+  const out: any[] = [];
+  let cur = start;
+  for (let guard = 0; guard < 30; guard++) {
+    const d = await wcl.get<any>(`report/tables/deaths/${code}`, { start: cur, end }, cacheable);
+    const list: any[] = d.entries || [];
+    let added = 0;
+    list.forEach(e => { const k = `${e.name}|${e.timestamp}`; if (!seen.has(k)) { seen.add(k); out.push(e); added++; } });
+    if (list.length < 200 || !added) break;
+    cur = Math.max(...list.map(e => e.timestamp));
+  }
+  return out;
 }
 
 /** Second pass: healing by spell for each healer over the night's boss kills (for "top overheal spell"). */
@@ -151,22 +171,28 @@ export async function fetchParses(wcl: Wcl, raw: RawReport, chars: { name: strin
   const byName: Record<string, Friendly> = {};
   raw.fj.friendlies.forEach(f => { byName[f.name] = f; });
   progress(`${raw.code}: percentiles for ${chars.length} players`);
-  await Promise.all(chars.flatMap(c => {
+  // Warcraft Logs ranks kills a while after upload, so parses are only saved once the log is 6 hours old.
+  const cacheable = Date.now() - raw.fj.end > 6 * 3600e3;
+  const jobs = chars.flatMap(c => {
     const fr = byName[c.name];
     if (!fr || !fr.server) return [];
     const metric = c.healer ? 'hps' : 'dps';
-    return zones.map(async zone => {
+    return zones.map(zone => async () => {
       try {
-        // Parses change as new logs are ranked, so they are not cached.
-        const list = await wcl.get<any[]>(`parses/character/${encodeURIComponent(c.name)}/${encodeURIComponent(fr.server!)}/${encodeURIComponent(fr.region || 'EU')}`, { zone, metric }, false);
+        const list = await wcl.get<any[]>(`parses/character/${encodeURIComponent(c.name)}/${encodeURIComponent(fr.server!)}/${encodeURIComponent(fr.region || 'EU')}`, { zone, metric }, cacheable);
         const m = (raw.parses[c.name] = raw.parses[c.name] || {});
         m[metric] = (m[metric] || []).concat(Array.isArray(list) ? list : []);
       } catch (e: any) {
-        if (e && e.status === 429) throw e;
+        if (e && e.status === 429) raw.parsesLimited = true;
         /* a character with no rankings returns an error; that's fine */
       }
     });
-  }));
+  });
+  // Percentile look-ups have a smaller allowance than the rest, so only two run at a time,
+  // and the rest are skipped once Warcraft Logs says no.
+  let next = 0;
+  const worker = async () => { while (next < jobs.length && !raw.parsesLimited) await jobs[next++](); };
+  await Promise.all([worker(), worker()]);
 }
 
 /** Decide which 40-man fights in later logs are the same raid as one already in an earlier log. */

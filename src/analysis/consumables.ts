@@ -59,3 +59,37 @@ export function fightBuffIntervals(events: any[], ci: any[], fstart: number, fen
   Object.keys(state).forEach(key => { (out[key] = out[key] || []).push([state[key], fend]); });
   return out;
 }
+
+/**
+ * Tracked class buff intervals for one fight, using the whole night's events: a buff cast before the pull
+ * (an apply before it, or a "removed" after it with no apply in between) counts from the start of the pull.
+ * byKey: player|aura -> that key's whole-night events in time order (see indexTracked).
+ */
+export function trackedFightIntervals(byKey: Record<string, any[]>, fstart: number, fend: number) {
+  const out: Record<string, [number, number][]> = {};
+  const on = (t: string) => t === 'applybuff' || t === 'refreshbuff' || t === 'applybuffstack';
+  Object.entries(byKey).forEach(([key, evs]) => {
+    let i = 0;
+    while (i < evs.length && evs[i].timestamp < fstart) i++;
+    const before = i > 0 ? evs[i - 1] : null;
+    const after = i < evs.length ? evs[i] : null;
+    let since: number | null = (before && on(before.type)) || (!before && after && after.type === 'removebuff') ? fstart : null;
+    for (; i < evs.length && evs[i].timestamp <= fend; i++) {
+      const e = evs[i];
+      if (on(e.type)) { if (since === null) since = e.timestamp; }
+      else if (e.type === 'removebuff') { (out[key] = out[key] || []).push([since ?? fstart, e.timestamp]); since = null; }
+    }
+    if (since !== null) (out[key] = out[key] || []).push([since, fend]);
+  });
+  return out;
+}
+
+/** Groups whole-night class buff events by player|aura, in time order. */
+export function indexTracked(events: any[], id2name: Record<number, string>) {
+  const byKey: Record<string, any[]> = {};
+  [...events].sort((a, b) => a.timestamp - b.timestamp).forEach(e => {
+    const p = id2name[e.targetID], n = e.ability && e.ability.name;
+    if (p && n) (byKey[p + '|' + n] = byKey[p + '|' + n] || []).push(e);
+  });
+  return byKey;
+}
