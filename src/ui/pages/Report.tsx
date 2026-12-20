@@ -14,6 +14,7 @@ import { LootTab } from './report/Loot';
 import { HealersTab } from './report/Healers';
 import { CompareTab } from './report/Compare';
 import { DiscordTab } from './report/Discord';
+import { RotationTab } from './report/Rotation';
 import { PlayerCard } from './report/PlayerCard';
 import { SHARED, shareFile } from '../../shared';
 import { useApp } from '../state';
@@ -21,11 +22,11 @@ import { analyseAndStore } from '../run';
 import { downloadBlob } from '../image';
 import { OFFICER_TABS } from '../officer';
 
-export type ReportTab = 'overview' | 'talking' | 'players' | 'bosses' | 'pulls' | 'consumables' | 'buffs' | 'gear' | 'loot' | 'healers' | 'compare' | 'discord';
+export type ReportTab = 'overview' | 'talking' | 'players' | 'bosses' | 'pulls' | 'consumables' | 'buffs' | 'rotation' | 'gear' | 'loot' | 'healers' | 'compare' | 'discord';
 const TABS: { id: ReportTab; label: string }[] = [
   { id: 'overview', label: 'Overview' }, { id: 'talking', label: 'Talking points' }, { id: 'players', label: 'Players' },
   { id: 'bosses', label: 'Bosses' }, { id: 'pulls', label: 'Pulls & downtime' }, { id: 'consumables', label: 'Consumables' },
-  { id: 'buffs', label: 'Buffs & debuffs' }, { id: 'gear', label: 'Gear' }, { id: 'loot', label: 'Loot' }, { id: 'healers', label: 'Healers' },
+  { id: 'buffs', label: 'Buffs & debuffs' }, { id: 'rotation', label: 'Rotation' }, { id: 'gear', label: 'Gear' }, { id: 'loot', label: 'Loot' }, { id: 'healers', label: 'Healers' },
   { id: 'compare', label: 'Compare' }, { id: 'discord', label: 'Discord post' },
 ];
 
@@ -63,6 +64,7 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
       {nav.tab === 'pulls' && <PullsTab a={a} openBoss={openBoss} />}
       {nav.tab === 'consumables' && <ConsumablesTab a={a} openPlayer={openPlayer} />}
       {nav.tab === 'buffs' && <BuffsTab a={a} openPlayer={openPlayer} />}
+      {nav.tab === 'rotation' && <RotationTab a={a} openPlayer={openPlayer} />}
       {nav.tab === 'gear' && <GearTab a={a} openPlayer={openPlayer} />}
       {nav.tab === 'loot' && <LootTab a={a} openPlayer={openPlayer} />}
       {nav.tab === 'healers' && <HealersTab a={a} openPlayer={openPlayer} />}

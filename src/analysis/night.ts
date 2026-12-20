@@ -9,6 +9,7 @@ import { NEVER_AVOIDABLE } from '../config/mechanics';
 import { duplicateFortyMan, type RawFight, type RawReport } from '../api/fetchReport';
 import { consumableIntervals, fightBuffIntervals, indexTracked, snapshotMissesNewConsumables, trackedFightIntervals } from './consumables';
 import { explainDps } from './explain';
+import { rotationByPlayer } from './rotation';
 import { gearAudit } from './gear';
 import { healerKills, healerTiming, topSpell } from './healers';
 import { bossKnowledge } from './boss';
@@ -271,6 +272,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const healers = healerKills(fightReps, rows);
   const gear = gearAudit(gearBest, rows);
   const why = explainDps(fightReps, rows, nickOf);
+  const rot = rotationByPlayer(reps.map(r => ({ raw: r.raw, fights: r.fights, index: r.index, id2name: r.id2name })), rows, nickOf);
 
   // ---------------------------------------------------------------- per player per team
   const byPlayer: Record<string, Row[]> = {};
@@ -349,6 +351,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
       flaskPct: cls === 'Hunter' || flaskUnknown ? null : pc('flask'), ...(flaskUnknown ? { flaskUnknown } : {}), elixirPct: pc('elixir'), foodPct: pc('food'), weaponPct: noWeapon ? null : pc('weapon'),
       consScore: score, consMissing: miss.join(', ') || 'All covered', consUpgrade: upg,
       ilvl: g?.ilvl || Math.round(mean(rs.map(r => r.ilvl)) || 0), enchantPct: g && g.expected ? g.done / g.expected : null, gear: g, explain: why[ch],
+      ...(rot.by[k] ? { rotation: rot.by[k] } : {}),
       healer, buffs, takenTotal: sum(rs.map(r => r.takenTotal)), flags,
     };
   });
@@ -358,7 +361,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const buffsSeen = TRACKED_BUFFS.map(b => b.label).filter(l => rows.some(r => (r.buffs[l] || 0) > 0));
   if (windfuryEstimate(players, rows)) buffsSeen.unshift('Windfury');
   const bosses = bossOrder.map(b => bossKnowledge(b, pulls, rows));
-  return { version: 2, createdAt: Date.now(), mode, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
+  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
 }
 
 /**

@@ -35,6 +35,8 @@ export interface RawFight extends FightInfo {
   enemyCasts: any[];
   /** Debuffs that enemies put on players. */
   enemyDebuffs: any[];
+  /** Debuffs players put on enemies, with who applied them (kills only; absent in nights fetched before DoT uptime existed). */
+  playerDebuffs?: any[];
 }
 export interface RawReport {
   code: string;
@@ -107,15 +109,16 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
 
   const fights: RawFight[] = await Promise.all(bosses.map(async f => {
     const p = { start: f.start_time, end: f.end_time };
-    const [damage, healing, taken, debuffs, casts] = await Promise.all([
+    const [damage, healing, taken, debuffs, casts, playerDebuffs] = await Promise.all([
       wcl.get(`report/tables/damage-done/${code}`, p, cacheable),
       wcl.get(`report/tables/healing/${code}`, p, cacheable),
       wcl.get(`report/tables/damage-taken/${code}`, p, cacheable),
       f.kill ? wcl.get(`report/tables/debuffs/${code}`, { ...p, hostility: 1 }, cacheable) : Promise.resolve({ auras: [], totalTime: 1 }),
       f.kill ? wcl.events('casts', code, f.start_time, f.end_time, { filter: 'type = "cast"' }, cacheable) : Promise.resolve(undefined),
+      f.kill ? wcl.events('debuffs', code, f.start_time, f.end_time, { hostility: 1 }, cacheable).then(slimDebuffs) : Promise.resolve(undefined),
     ]);
     return {
-      ...f, damage, healing, taken, debuffs, casts, deaths: { entries: deathBy[f.id] || [] },
+      ...f, damage, healing, taken, debuffs, casts, playerDebuffs, deaths: { entries: deathBy[f.id] || [] },
       ci: (ciBy[f.id] || []).filter(e => e.timestamp <= f.start_time + 5000),
       buffEvents: tracked.filter(e => e.timestamp >= f.start_time && e.timestamp <= f.end_time),
       enemyCasts: ecBy[f.id] || [], enemyDebuffs: edBy[f.id] || [],
@@ -127,6 +130,9 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
   const consNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE]);
   return { code, fj, fights, consEvents: buffEv.filter(e => consNames.has(e.ability?.name)), trackedEvents: tracked, auraNames, encounterZone, parses: {}, healerSpells: {}, fetchedAt: Date.now() };
 }
+
+/** Keeps only what DoT uptime needs from each debuff event, so a saved night stays small. */
+const slimDebuffs = (evs: any[]) => evs.map(e => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, targetID: e.targetID, targetInstance: e.targetInstance, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } }));
 
 /** The deaths table returns at most 200 deaths, so a long night is read in parts. */
 async function allDeaths(wcl: Wcl, code: string, start: number, end: number, cacheable: boolean) {

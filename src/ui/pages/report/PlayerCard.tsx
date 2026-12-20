@@ -1,6 +1,7 @@
 import type { Insight } from '../../../analysis/talking';
 import { useApp } from '../../state';
 import { LootWishlist } from './Loot';
+import { RotationCard } from './Rotation';
 import { KillBars } from '../../components/fightCharts';
 import { useRef, useState } from 'react';
 import { avoidableOf } from '../../../analysis/avoidable';
@@ -153,6 +154,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               {(g.wrong.length > 0 || g.upgrades.length > 0) && <><hr className="sep" />{g.wrong.map(w => <div key={w}><span className={officer ? 'tone improve' : 'muted'}>{officer ? '!' : '→'}</span> {w}</div>)}{g.upgrades.map(u => <div key={u}><span className={officer ? 'tone watch' : 'muted'}>{officer ? '•' : '→'}</span> Upgrade {u}</div>)}</>}
             </Card>
           )}
+          <RotationCard a={a} p={p} />
           <LootWishlist p={p} all={a.players} />
           {Object.keys(p.buffs).some(b => a.buffsSeen.includes(b)) && (
             <Card title="Buff uptime" sub="Class buffs Forever logs, on all pulls. Low uptime is usually about group placement.">

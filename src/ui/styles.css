@@ -213,3 +213,5 @@ a.tier:hover { filter: brightness(1.15); }
 .card.loot-closed.flush .card-head { padding-bottom: 14px; }
 
 .contents { display: contents; }
+.linklike { background: none; border: 0; padding: 0; cursor: pointer; color: var(--text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.linklike:hover { text-decoration-color: var(--accent); }

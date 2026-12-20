@@ -71,6 +71,8 @@ export interface PlayerSummary {
   active: number | null; deaths: number; killDeaths: number; overheal: number | null;
   flaskPct: number | null; /** No flask seen, in a log that can't see the new Natural flasks: unknown, not counted. */ flaskUnknown?: boolean; elixirPct: number; foodPct: number; weaponPct: number | null; consScore: number; consMissing: string; consUpgrade: string;
   ilvl: number; enchantPct: number | null; gear?: GearAudit; explain?: Explain;
+  /** DoT uptime, cooldown use and rotation notes (absent when the night was fetched before these existed). */
+  rotation?: import('./rotation').Rotation;
   healer?: { hpm: number; end: number | null; oom20: number; pots: number; runes: number; timing: string; top: string };
   buffs: Record<string, number>;
   takenTotal: number;
@@ -104,6 +106,8 @@ export interface Analysis {
   rows: Row[];
   players: PlayerSummary[];
   healers: HealerKill[];
+  /** True when the logs carried per-player debuff events, so DoT uptime could be worked out. */
+  hasRotation?: boolean;
   /** Ability name -> icon file, for anything shown with an icon. */
   icons: Record<string, string>;
   /** Tracked buff labels that anyone in the logs actually had. */

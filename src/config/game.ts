@@ -174,3 +174,22 @@ export const MIN_RAID_SIZE = 10;
 export const WIPE = { share: 0.25, min: 3, burstShare: 0.2, burstMin: 3, burstWindowS: 10 };
 /** DPS are compared with their own class on each kill when at least this many of the class (both teams) killed it; otherwise with all melee or ranged. */
 export const PERF_MIN_PEERS = 3;
+
+/**
+ * Damage cooldowns worth pressing on most boss kills. Only the names are used: whether one is really usable
+ * every fight is learnt from the logs (someone has to manage it on most of their kills before anyone is compared).
+ */
+export const COOLDOWNS: Record<string, string[]> = {
+  Warrior: ['Death Wish', 'Recklessness', 'Blood Fury', 'Berserking', 'Sweeping Strikes'],
+  Rogue: ['Adrenaline Rush', 'Blade Flurry', 'Cold Blood', 'Blood Fury', 'Berserking'],
+  Mage: ['Arcane Power', 'Combustion', 'Presence of Mind', 'Icy Veins', 'Berserking'],
+  Hunter: ['Rapid Fire', 'Bestial Wrath', 'Blood Fury', 'Berserking'],
+  Shaman: ['Elemental Mastery', 'Bloodlust', 'Blood Fury', 'Berserking'],
+  Priest: ['Inner Focus', 'Power Infusion', 'Shadowfiend', 'Berserking'],
+  Warlock: ['Amplify Curse', 'Blood Fury', 'Demonic Sacrifice'],
+  Druid: ['Berserk', "Tiger's Fury", "Nature's Swiftness"],
+  Paladin: ['Avenging Wrath'],
+};
+
+/** Debuffs left out of DoT uptime: ground effects and anything that isn't one player's job to keep on one target. */
+export const NOT_A_DOT = new Set(['Pyroblast', 'Fireball', 'Frostbolt', 'Ignite', 'Mortal Strike', 'Hemorrhage', 'Consecration', 'Hunter\'s Mark', 'Explosive Trap', 'Immolation Trap', 'Rain of Fire', 'Hurricane', 'Blizzard', 'Flamestrike', 'Volley']);

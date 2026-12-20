@@ -7,7 +7,7 @@ import { avoidableByPlayer, avoidableSets, type AvoidOverrides } from './avoidab
 import type { Analysis, PlayerSummary } from './types';
 import { countBy, mean, sum, topKey, plural } from './util';
 
-export type Area = 'Output' | 'Percentile' | 'Survival' | 'Activity' | 'Consumables' | 'Gear' | 'Mechanics' | 'Mana' | 'Healing' | 'Buffs';
+export type Area = 'Output' | 'Percentile' | 'Survival' | 'Activity' | 'Consumables' | 'Gear' | 'Mechanics' | 'Mana' | 'Healing' | 'Buffs' | 'Rotation';
 export interface Insight { area: Area; tone: 'good' | 'improve' | 'watch'; fact: string; next?: string; weight: number }
 export type PointType = 'Shout out' | 'Conversation' | 'Watch next week' | 'On track';
 export interface TalkingPoint { type: PointType; member: string; player: string; team: string; key: string; insights: Insight[]; summary: string }
@@ -53,6 +53,8 @@ export function playerInsights(ctx: Ctx, p: PlayerSummary): Insight[] {
     if (p.active < 0.88) out.push({ area: 'Activity', tone: 'improve', fact: `Active ${P(p.active)} of the time alive on kills.`, next: 'Fewer gaps: keep attacking or casting while moving, and pre-position for mechanics.', weight: 2 });
     else if (p.active >= 0.97) out.push({ area: 'Activity', tone: 'good', fact: `Active ${P(p.active)} of the time alive.`, weight: 1 });
   }
+  // ---- rotation: DoT uptime and cooldown use (see rotation.ts)
+  (p.rotation?.notes || []).forEach(n => out.push({ area: 'Rotation', tone: n.tone, fact: n.fact, next: n.next, weight: n.tone === 'improve' ? 2 : 1 }));
   // ---- consumables
   if (p.consScore >= 0.99) out.push({ area: 'Consumables', tone: 'good', fact: 'Full consumables on every pull.', weight: 2 });
   else if (p.consScore < 0.9) out.push({ area: 'Consumables', tone: 'improve', fact: `Consumables ${P(p.consScore)}: ${p.consMissing}.`, next: p.consUpgrade || 'Flask, elixir, food and weapon oil before every pull.', weight: 2 });
