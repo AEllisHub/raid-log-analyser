@@ -43,7 +43,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .topbar { position: sticky; top: 0; z-index: 20; background: #0d0d0f; border-bottom: 1px solid var(--border); }
 /* The guild's crimson and gold, from the logo */
 .topbar::after { content: ''; display: block; height: 2px; background: linear-gradient(90deg, #c83a5c, #d9b24c 55%, transparent); }
-.topbar-inner { max-width: 1360px; margin: 0 auto; display: flex; align-items: center; gap: 18px; padding: 10px 20px; flex-wrap: wrap; }
+.topbar-inner { max-width: 1600px; margin: 0 auto; display: flex; align-items: center; gap: 18px; padding: 10px 20px; flex-wrap: wrap; }
 .brand { font-family: var(--head); font-size: 20px; letter-spacing: .08em; text-transform: uppercase; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 10px; }
 .brand b { color: var(--accent); font-weight: 600; }
 .brand .mark { width: 36px; height: 36px; object-fit: contain; }
@@ -51,7 +51,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav button { background: none; border: 0; padding: 8px 12px; border-radius: 8px; color: var(--muted); cursor: pointer; font-family: var(--head); letter-spacing: .05em; text-transform: uppercase; font-size: 14px; }
 .nav button:hover { color: var(--text); background: var(--panel2); }
 .nav button[aria-current='page'] { color: var(--accent); background: var(--panel2); }
-main { max-width: 1360px; margin: 0 auto; padding: 20px; }
+main { max-width: 1600px; margin: 0 auto; padding: 20px; }
 
 /* ---------- cards */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; min-width: 0; }
@@ -170,7 +170,7 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .dc-foot { margin-top: 20px; font-size: 11px; color: #8a8a8a; border-top: 1px solid #333; padding-top: 8px; }
 .skip { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--accent-ink); padding: 8px 12px; z-index: 100; }
 .skip:focus { left: 8px; top: 8px; }
-.foot { max-width: 1360px; margin: 0 auto; padding: 10px 20px 30px; }
+.foot { max-width: 1600px; margin: 0 auto; padding: 10px 20px 30px; }
 @media (max-width: 640px) {
   main { padding: 12px; }
   .topbar-inner { padding: 8px 12px; gap: 8px; }
