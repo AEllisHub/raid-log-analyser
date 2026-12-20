@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import logo from '../../../assets/logo.webp';
 import { discordPost, discordText, type DiscordPost, type Shout } from '../../../analysis/discord';
 import type { Analysis } from '../../../analysis/types';
 import { plural } from '../../../analysis/util';
@@ -100,7 +101,7 @@ export function DiscordTab({ a }: { a: Analysis }) {
         <div className="dc-scroll">
           <div ref={ref} className="dc">
             <div className="dc-head">
-              <div className="dc-mark">B&amp;B</div>
+              <img className="dc-mark" src={logo} alt="" />
               <div>
                 <div className="dc-title">{post.title}</div>
                 <div className="dc-sub">{post.subtitle}</div>

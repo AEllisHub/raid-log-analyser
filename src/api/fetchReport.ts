@@ -216,14 +216,24 @@ export async function fetchParses(wcl: Wcl, raws: RawReport[], charsPer: { name:
 
 /** Decide which 40-man fights in later logs are the same raid as one already in an earlier log. */
 export function duplicateFortyMan(lists: FightList[]): Set<number>[] {
-  const seen: { name: string; abs: number }[] = [];
+  const seen: { name: string; abs: number; end: number; size: number; who: Set<string> }[] = [];
   return lists.map(fj => {
     const skip = new Set<number>();
     fj.fights.forEach(f => {
-      if (!f.boss || f.size !== 40) return;
-      const abs = fj.start + f.start_time;
-      if (seen.some(s => s.name === f.name && Math.abs(s.abs - abs) < 120e3)) skip.add(f.id);
-      else seen.push({ name: f.name, abs });
+      // The 40-man is in both teams' logs. A smaller raid can also be logged twice (two people logging the same run):
+      // that needs the same boss at the same moment with mostly the same players, since two groups can pull the same boss at once.
+      if (!f.boss || (f.size || 0) < MIN_RAID_SIZE) return;
+      const abs = fj.start + f.start_time, end = fj.start + f.end_time;
+      const who = new Set(fj.friendlies.filter(fr => fr.type !== 'Pet' && fr.type !== 'NPC' && fr.fights.some(x => x.id === f.id)).map(fr => fr.name));
+      const same = seen.some(s => {
+        if (s.name !== f.name) return false;
+        if (f.size === 40) return Math.abs(s.abs - abs) < 120e3;
+        if (Math.abs(s.abs - abs) > 15e3 || Math.abs(s.end - end) > 15e3) return false;
+        const shared = [...who].filter(n => s.who.has(n)).length;
+        return shared >= 0.6 * Math.max(1, Math.min(who.size, s.who.size));
+      });
+      if (same) skip.add(f.id);
+      else seen.push({ name: f.name, abs, end, size: f.size || 0, who });
     });
     return skip;
   });

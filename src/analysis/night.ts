@@ -3,7 +3,7 @@
  * Ported from the officer sheet's Apps Script (computeNight) and extended with buffs,
  * mechanics and Warcraft Logs percentiles.
  */
-import { BATTLE_ELIXIR, BOSS_DEBUFFS, FLASK, FOOD, GUARDIAN_ELIXIR, IMBUE, MIN_RAID_SIZE, PERF_MIN_PEERS, POTION, PULL_WINDOW_MS, TEMP_ENCHANT, TRACKED_BUFFS, WEAPON_UPGRADE, WINDFURY_CLASSES, WINDFURY_PROC, roleFromSpec, type Role } from '../config/game';
+import { BATTLE_ELIXIR, BOSS_DEBUFFS, FLASK, FOOD, GUARDIAN_ELIXIR, IMBUE, MIN_RAID_SIZE, PERF_MIN_PEERS, WIPE, POTION, PULL_WINDOW_MS, TEMP_ENCHANT, TRACKED_BUFFS, WEAPON_UPGRADE, WINDFURY_CLASSES, WINDFURY_PROC, roleFromSpec, type Role } from '../config/game';
 import { GUILD } from '../config/guild';
 import { NEVER_AVOIDABLE } from '../config/mechanics';
 import { duplicateFortyMan, type RawFight, type RawReport } from '../api/fetchReport';
@@ -13,7 +13,7 @@ import { gearAudit } from './gear';
 import { healerKills, healerTiming, topSpell } from './healers';
 import { bossKnowledge } from './boss';
 import type { Analysis, DebuffKill, DeathInfo, PlayerSummary, Pull, ReportMeta, Roster, Row, Section, TimelineItem } from './types';
-import { coverage, dayOf, mean, median, niceDate, rnd, sum, topKey } from './util';
+import { coverage, dayOf, mean, median, niceDate, rnd, sum, topKey, wipeCut } from './util';
 
 export interface AnalyseInput { raw: RawReport; label?: string }
 
@@ -22,7 +22,10 @@ const MANA_CLASSES = new Set(['Mage', 'Warlock', 'Priest', 'Druid', 'Shaman', 'P
 export function defaultLabels(raws: RawReport[]): { mode: 'teams' | 'nights'; labels: string[] } {
   const days = raws.map(r => dayOf(r.fj.start, GUILD.timeZone));
   const mode = days.every(d => d === days[0]) ? 'teams' : 'nights';
-  const labels = raws.map((r, i) => mode === 'teams' ? (GUILD.teams[i] ?? `Log ${i + 1}`) : niceDate(r.fj.start, GUILD.timeZone).replace(/ \d{4}$/, ''));
+  // Blind and Behind are the two 20-man teams. A night of 10-man runs is groups, which officers can rename.
+  const big = Math.max(0, ...raws.flatMap(r => r.fj.fights.filter(f => f.boss && f.size !== 40).map(f => f.size || 0)));
+  const names = big > 0 && big < 20 ? raws.map((_, i) => `Group ${i + 1}`) : GUILD.teams;
+  const labels = raws.map((r, i) => mode === 'teams' ? (names[i] ?? `Log ${i + 1}`) : niceDate(r.fj.start, GUILD.timeZone).replace(/ \d{4}$/, ''));
   return { mode, labels };
 }
 
@@ -50,7 +53,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   duplicateFortyMan(raws.map(r => r.fj)).forEach((skip, i) => skip.forEach(id => reps[i].skipped.add(id)));
   reps.forEach(r => { r.fights = r.raw.fights.filter(f => !r.skipped.has(f.id) && (f.size || 0) >= MIN_RAID_SIZE); });
 
-  // Team of each character from the 20-man fights (teams mode); 40-man raiders who weren't in either 20-man are "Casual".
+  // Team of each character from the 20-man fights (teams mode); 40-man raiders who weren't in either smaller raid are "40-man only".
   const TEAM_OF: Record<string, string> = {};
   reps.forEach(r => r.raw.fj.fights.forEach(f => {
     if (f.boss && f.size && f.size < 40 && f.size >= MIN_RAID_SIZE) r.raw.fj.friendlies.forEach(fr => {
@@ -58,7 +61,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
     });
   }));
   const pullTeam = (r: typeof reps[0], f: RawFight) => (f.size === 40 && mode === 'teams' ? 'Both (40)' : r.label);
-  const rowTeam = (r: typeof reps[0], f: RawFight, p: string) => (f.size === 40 && mode === 'teams' ? TEAM_OF[p] || 'Casual' : r.label);
+  const rowTeam = (r: typeof reps[0], f: RawFight, p: string) => (f.size === 40 && mode === 'teams' ? TEAM_OF[p] || '40-man only' : r.label);
 
   const reports: ReportMeta[] = reps.map(r => ({
     code: r.raw.code, label: r.label, title: r.raw.fj.title, owner: r.raw.fj.owner, start: r.raw.fj.start, end: r.raw.fj.end,
@@ -148,10 +151,14 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
         if (d.killingBlow) icon(d.killingBlow.name, d.killingBlow.abilityIcon || d.killingBlow.icon);
         return { player: d.name, member: nickOf(d.name), t: Math.round((d.timestamp - s) / 1000), cause: kb || (recap ? recap.name : 'cause not logged'), killingBlow: !!kb };
       });
+      // On a wipe, the deaths after the attempt was already lost are kept apart and not counted.
+      const cut = f.kill ? deathInfo.length : wipeCut(deathInfo.map(d => d.t), players.length, WIPE);
+      const counted = deathInfo.slice(0, cut), wipeDeaths = deathInfo.slice(cut);
+      const countedNames = new Set(counted.map(d => d.player));
       pulls.push({
         key, report: r.index, fightId: f.id, team: pteam, boss: f.name, pull: pullNo, kill: !!f.kill, size: f.size, start: s, end: e, dur,
         raidDps: Math.round(sum(players.map(p => (dmg[p] ? dmg[p].total : 0))) / dur), raidHps: Math.round(sum(players.map(p => (heal[p] ? heal[p].total : 0))) / dur),
-        deaths: deathInfo, firstDeath: deathInfo.length ? Math.min(...deathInfo.map(d => d.t)) : null,
+        deaths: counted, wipeDeaths, firstDeath: counted.length ? Math.min(...counted.map(d => d.t)) : null,
         hpLeft: f.kill ? 0 : typeof f.fightPercentage === 'number' ? f.fightPercentage / 10000 : null,
         gapBefore: prevEnd !== null ? rnd((s - prevEnd) / 60e3, 1) : null, players: players.length, phase, bossCasts,
       });
@@ -194,7 +201,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
           report: r.index, team: rowTeam(r, f, p), boss: f.name, pull: pullNo, pullKey: key, kill: !!f.kill, size: f.size, fightId: f.id,
           player: p, member: nickOf(p), cls, spec: specIcon, role, dur,
           dps: Math.round(dd / dur), hps: Math.round(hh / dur), perf: null, pct: null, overheal: hh + oh ? oh / (hh + oh) : 0, active: act,
-          died: !!dth, deathS: dth ? Math.round((dth.timestamp - s) / 1000) : null,
+          died: countedNames.has(p), wiped: !!dth && !countedNames.has(p), deathS: dth ? Math.round((dth.timestamp - s) / 1000) : null,
           flask: has(FLASK), battle: has(BATTLE_ELIXIR), guardian: has(GUARDIAN_ELIXIR), food: has(FOOD),
           weapon: mh ? TEMP_ENCHANT[mh] || 'Enchant ' + mh : imb.join(', '), potions: pots[p] || 0,
           buffs, taken: tk, takenTotal: taken[p] ? taken[p].total : 0, debuffsGot: debuffGot[p] || {}, ilvl: dmg[p]?.itemLevel || heal[p]?.itemLevel || 0,
@@ -227,7 +234,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
       sections.push({
         report: r.index, team, section: `${size}-man`, size, pulls: bosses.length, kills: bosses.filter(b => b.kill).length, wipes: bosses.filter(b => !b.kill).length,
         spanMin: rnd(span, 1), bossMin: rnd(bossc / 60e3, 1), trashMin: rnd((combat - bossc) / 60e3, 1), idleMin: rnd(idle, 1), downtimePct: span ? idle / span : 0,
-        deaths, deathsPerPull: bosses.length ? deaths / bosses.length : 0, avgKillDps: killsDps.length ? Math.round(mean(killsDps)!) : null, firstPull: a0, lastEnd: a1,
+        deaths, wipeDeaths: sum(pp.map(p => p.wipeDeaths.length)), deathsPerPull: bosses.length ? deaths / bosses.length : 0, avgKillDps: killsDps.length ? Math.round(mean(killsDps)!) : null, firstPull: a0, lastEnd: a1,
       });
     });
   });
@@ -349,7 +356,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const buffsSeen = TRACKED_BUFFS.map(b => b.label).filter(l => rows.some(r => (r.buffs[l] || 0) > 0));
   if (windfuryEstimate(players, rows)) buffsSeen.unshift('Windfury');
   const bosses = bossOrder.map(b => bossKnowledge(b, pulls, rows));
-  return { version: 1, createdAt: Date.now(), mode, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
+  return { version: 2, createdAt: Date.now(), mode, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
 }
 
 /**

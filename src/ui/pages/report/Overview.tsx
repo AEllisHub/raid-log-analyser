@@ -27,7 +27,7 @@ export function Overview({ a, openPlayer, openBoss, go }: { a: Analysis; openPla
             <div className="grid tiles">
               <Stat label="Bosses killed" value={`${s.kills} / ${new Set(a.pulls.filter(p => p.team === team && p.size === s.size).map(p => p.boss)).size}`} sub={`${s.wipes} wipes`} tone={s.wipes === 0 ? 'good' : undefined} />
               <Stat label="Downtime" value={fmtPct(s.downtimePct)} sub={`${Math.round(s.idleMin)} min between pulls`} tone={s.downtimePct >= 0.35 ? 'improve' : s.downtimePct <= 0.2 ? 'good' : 'watch'} title="Time from the first to the last pull that wasn't spent fighting a boss or trash." />
-              <Stat label="Deaths per pull" value={s.deathsPerPull.toFixed(1)} sub={`${s.deaths} deaths`} tone={s.deathsPerPull >= 8 ? 'improve' : s.deathsPerPull <= 3 ? 'good' : 'watch'} />
+              <Stat label="Deaths per pull" value={s.deathsPerPull.toFixed(1)} sub={`${s.deaths} counted${s.wipeDeaths ? ` · ${s.wipeDeaths} more once wipes were under way` : ''}`} title="On a wipe, deaths stop counting once a quarter of the raid is dead or several die within 10 seconds. See Help." tone={s.deathsPerPull >= 3.5 ? 'improve' : s.deathsPerPull <= 1.5 ? 'good' : 'watch'} />
               <Stat label="Raid DPS on kills" value={fmtNum(s.avgKillDps)} sub="average per kill" />
               {s.size < 40 && ps.length > 0 && <>
                 <Stat label="Consumables" value={fmtPct(mean(ps.map(p => p.consScore)))} sub={`${ps.filter(p => p.consScore >= 0.9).length} of ${ps.length} at 90%+`} tone={(mean(ps.map(p => p.consScore)) || 0) >= 0.9 ? 'good' : 'improve'} />

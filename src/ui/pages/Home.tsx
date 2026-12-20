@@ -7,6 +7,8 @@ import { load } from '../../store/db';
 import type { Analysis } from '../../analysis/types';
 import { useApp } from '../state';
 import { Card, TeamTag } from '../components/ui';
+import { GuildLogs, LogPreview } from './GuildLogs';
+import logo from '../../assets/logo.webp';
 
 export function Home({ open }: { open: (a: Analysis) => void }) {
   const app = useApp();
@@ -36,10 +38,11 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
   const step = prog ? Math.min(0.97, prog.done / Math.max(1, prog.queued)) : 0;
   return (
     <div className="stack">
-      <Card className="hero" title="Analyse a raid night" sub="Paste the Warcraft Logs links for both teams (or two nights to compare). Everything comes from Warcraft Logs.">
+      <Card className="hero" title={<span className="row" style={{ gap: 14 }}><img src={logo} alt={`${GUILD.name} logo`} width={64} height={64} style={{ objectFit: 'contain' }} />Analyse a raid night</span>} sub="Paste the Warcraft Logs links for both teams (or two nights to compare). Everything comes from Warcraft Logs.">
         <form className="stack" onSubmit={e => { e.preventDefault(); go(); }}>
           {[0, 1].map(i => (
-            <div key={i} className="row" style={{ alignItems: 'flex-end' }}>
+            <div key={i}>
+            <div className="row" style={{ alignItems: 'flex-end' }}>
               <label className="field grow" style={{ minWidth: 260 }}>
                 <span>Log {i + 1}{i === 0 ? '' : ' (optional)'}</span>
                 <input className="input" value={links[i]} placeholder={`${GUILD.siteBase}/reports/…`} onChange={e => setLinks(l => l.map((x, j) => (j === i ? e.target.value : x)))} aria-invalid={!!links[i] && !codes[i]} />
@@ -49,8 +52,11 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
                 <input className="input" value={labels[i]} placeholder={app.settings.teams[i] || 'Auto'} onChange={e => setLabels(l => l.map((x, j) => (j === i ? e.target.value : x)))} />
               </label>
             </div>
+            <LogPreview code={codes[i]} />
+            </div>
           ))}
-          <p className="muted small" style={{ margin: 0 }}>Two logs from the same night are treated as two teams (the shared 40-man is counted once). Logs from different nights are compared night against night. Leave the label empty to use {app.settings.teams.join(' / ')} or the date.</p>
+          <GuildLogs picked={codes} pick={(slot, code) => setLinks(l => l.map((x, j) => (j === slot ? `${GUILD.siteBase}/reports/${code}` : x)))} />
+          <p className="muted small" style={{ margin: 0 }}>Two logs from the same night are treated as two teams (the shared 40-man is counted once; 10-man runs are called Group 1 and 2). Logs from different nights are compared night against night. Leave the label empty to use {app.settings.teams.join(' / ')} or the date.</p>
           <div className="row">
             <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Analysing…' : 'Analyse'}</button>
             {busy && prog && <span className="muted small">{prog.step} · {prog.done} of {prog.queued} requests{prog.cached ? `, ${prog.cached} from saved data` : ''}</span>}

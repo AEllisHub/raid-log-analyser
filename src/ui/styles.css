@@ -41,10 +41,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- top bar */
 .topbar { position: sticky; top: 0; z-index: 20; background: #0d0d0f; border-bottom: 1px solid var(--border); }
+/* The guild's crimson and gold, from the logo */
+.topbar::after { content: ''; display: block; height: 2px; background: linear-gradient(90deg, #c83a5c, #d9b24c 55%, transparent); }
 .topbar-inner { max-width: 1360px; margin: 0 auto; display: flex; align-items: center; gap: 18px; padding: 10px 20px; flex-wrap: wrap; }
 .brand { font-family: var(--head); font-size: 20px; letter-spacing: .08em; text-transform: uppercase; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 10px; }
 .brand b { color: var(--accent); font-weight: 600; }
-.brand .mark { width: 30px; height: 30px; border-radius: 7px; background: linear-gradient(135deg, var(--blind), var(--behind)); display: grid; place-items: center; font-weight: 700; color: #120d1f; font-size: 15px; }
+.brand .mark { width: 36px; height: 36px; object-fit: contain; }
 .nav { display: flex; gap: 4px; flex-wrap: wrap; }
 .nav button { background: none; border: 0; padding: 8px 12px; border-radius: 8px; color: var(--muted); cursor: pointer; font-family: var(--head); letter-spacing: .05em; text-transform: uppercase; font-size: 14px; }
 .nav button:hover { color: var(--text); background: var(--panel2); }
@@ -150,7 +152,7 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .dc-scroll { overflow-x: auto; }
 .dc { width: 960px; background: #202020; color: #f2f2f2; padding: 28px 32px 22px; border-radius: 14px; font-family: var(--body); border-top: 5px solid #ff9900; }
 .dc-head { display: flex; gap: 16px; align-items: center; }
-.dc-mark { width: 56px; height: 56px; border-radius: 12px; background: linear-gradient(135deg, #351c75, #dd7e6b); display: grid; place-items: center; font-family: var(--head); font-weight: 600; font-size: 18px; color: #fff; letter-spacing: .02em; }
+.dc-mark { width: 72px; height: 72px; object-fit: contain; }
 .dc-title { font-family: var(--head); font-weight: 600; font-size: 30px; letter-spacing: .06em; line-height: 1.1; }
 .dc-sub { color: #ff9900; font-family: var(--head); letter-spacing: .08em; text-transform: uppercase; font-size: 15px; margin-top: 2px; }
 .dc-teams { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }

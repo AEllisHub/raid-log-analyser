@@ -25,7 +25,7 @@ export function PullsTab({ a, openBoss }: { a: Analysis; openBoss: (b: string) =
           { key: 'gap', label: 'Gap before', num: true, value: p => p.gapBefore, render: p => (p.gapBefore === null ? '–' : <span style={{ color: p.gapBefore >= 8 ? 'var(--warn)' : undefined }}>{p.gapBefore} min</span>) },
           { key: 'dps', label: 'Raid DPS', num: true, value: p => p.raidDps, render: p => fmtNum(p.raidDps) },
           { key: 'hps', label: 'Raid HPS', num: true, value: p => p.raidHps, render: p => fmtNum(p.raidHps) },
-          { key: 'd', label: 'Deaths', num: true, value: p => p.deaths.length },
+          { key: 'd', label: 'Deaths', title: 'Counted deaths (deaths once a wipe was under way are left out)', num: true, value: p => p.deaths.length, render: p => <>{p.deaths.length}{p.wipeDeaths?.length ? <span className="faint"> +{p.wipeDeaths.length}</span> : null}</> },
           { key: 'list', label: 'Deaths (who, when, what)', wrap: true, render: p => (open === p.key ? <span className="small">{[...p.deaths].sort((x, y) => x.t - y.t).map(d => `${d.member} ${fmtTime(d.t)} (${d.cause})`).join('; ') || 'None'}</span> : <span className="small muted">{p.deaths.length ? [...p.deaths].sort((x, y) => x.t - y.t).slice(0, 2).map(d => `${d.member} ${fmtTime(d.t)}`).join(', ') + (p.deaths.length > 2 ? ' …' : '') : 'None'}</span>) },
         ]} />
       </Card>

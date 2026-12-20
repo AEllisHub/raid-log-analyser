@@ -49,6 +49,21 @@ export function niceDate(ms: number, timeZone: string) {
 export const perfPctGap = (perf: number | null, pct: number | null) => (perf === null || pct === null ? null : Math.round((perf - 1) * 100 - (pct - 50)));
 
 /** "1 pull", "3 pulls". */
+/**
+ * How many of a wipe pull's deaths count (times in seconds, in order). Deaths from that index on are the wipe itself.
+ * rule: {share, min} = the wipe is called once that share of the raid is dead; {burstShare, burstMin, burstWindowS} = or
+ * once that many die within the window (the first of them still counts).
+ */
+export function wipeCut(times: number[], raid: number, rule: { share: number; min: number; burstShare: number; burstMin: number; burstWindowS: number }): number {
+  const cap = Math.max(rule.min, Math.ceil(rule.share * raid));
+  const burst = Math.max(rule.burstMin, Math.ceil(rule.burstShare * raid));
+  let cut = Math.min(times.length, cap);
+  for (let i = 0; i + burst - 1 < times.length && i + 1 < cut; i++) {
+    if (times[i + burst - 1] - times[i] <= rule.burstWindowS) { cut = i + 1; break; }
+  }
+  return cut;
+}
+
 export const plural = (n: number, word: string, many = word + 's') => `${n} ${n === 1 ? word : many}`;
 /** Minutes as "2h 35m" (or "48m" under an hour). */
 export const hm = (min: number) => { const m = Math.round(min); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };

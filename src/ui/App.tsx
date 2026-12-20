@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Analysis } from '../analysis/types';
 import { GUILD } from '../config/guild';
+import logo from '../assets/logo.webp';
 import { SHARED } from '../shared';
 import { HelpPage } from './pages/Help';
 import { HistoryPage } from './pages/History';
@@ -57,7 +58,7 @@ export function App() {
       <a href="#main" className="skip">Skip to content</a>
       <header className="topbar">
         <div className="topbar-inner">
-          <a className="brand" href="#/home"><span className="mark" aria-hidden="true">B&amp;B</span><span>{GUILD.name} <b>Raid Analyser</b></span></a>
+          <a className="brand" href="#/home"><img className="mark" src={logo} alt="" width={36} height={36} /><span>{GUILD.name} <b>Raid Analyser</b></span></a>
           <nav className="nav" aria-label="Main">
             {PAGES.filter(p => p.id !== 'report' || app.analysis).map(p => (
               <button key={p.id} aria-current={page === p.id ? 'page' : undefined} onClick={() => go({ page: p.id, nav: p.id === 'report' ? { tab: route.nav.tab || 'overview' } : route.nav })}>{p.label}</button>

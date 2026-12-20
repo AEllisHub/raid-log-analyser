@@ -50,7 +50,7 @@ export function AttemptsChart({ pulls, colourOf }: { pulls: Pull[]; colourOf: (t
           const first = [...p.deaths].sort((x, y) => x.t - y.t)[0];
           const body = (
             <><b>{p.team} · pull {p.pull}</b>: {p.kill ? 'kill' : `wipe${p.hpLeft !== null ? ` with the boss at ${pct(p.hpLeft)}` : ''}`}{p.phase ? ` (${p.phase})` : ''}<br />
-              {fmtTime(p.dur)} long · {p.deaths.length} death{p.deaths.length === 1 ? '' : 's'} · raid DPS {fmtK(p.raidDps)}
+              {fmtTime(p.dur)} long · {p.deaths.length} death{p.deaths.length === 1 ? '' : 's'} counted{p.wipeDeaths?.length ? `, ${p.wipeDeaths.length} more in the wipe` : ''} · raid DPS {fmtK(p.raidDps)}
               {first && <><br />First death {fmtTime(first.t)}: {first.member} ({first.cause})</>}</>
           );
           const show = (e: React.MouseEvent | React.FocusEvent) => tip.show(e, body);
@@ -60,7 +60,7 @@ export function AttemptsChart({ pulls, colourOf }: { pulls: Pull[]; colourOf: (t
               <rect x={cx(i) - band / 2} y={T} width={band} height={H - T - B} fill="transparent" />
               <rect x={cx(i) - bw / 2} y={sy(0) - h} width={bw} height={h} rx={4}
                 fill={p.kill ? colourOf(p.team) : 'rgba(242,85,90,.28)'} stroke={p.kill ? 'none' : 'var(--bad)'} strokeWidth={p.kill ? 0 : 2} />
-              {p.deaths.length > 0 && <text x={cx(i)} y={sy(0) - h - 6} textAnchor="middle" style={{ fill: p.deaths.length >= 5 ? 'var(--bad)' : undefined }}>{p.deaths.length}</text>}
+              {p.deaths.length > 0 && <text x={cx(i)} y={sy(0) - h - 6} textAnchor="middle" style={{ fill: p.deaths.length >= 4 ? 'var(--bad)' : undefined }}>{p.deaths.length}</text>}
               <rect x={cx(i) - 6} y={H - B + 8} width={12} height={4} rx={2} fill={colourOf(p.team)} />
               <text x={cx(i)} y={H - B + 26} textAnchor="middle">{p.pull}</text>
             </g>
@@ -70,7 +70,7 @@ export function AttemptsChart({ pulls, colourOf }: { pulls: Pull[]; colourOf: (t
       <div className="legend">
         {teams.map(t => <span key={t}><i style={{ background: colourOf(t) }} />{t} kill</span>)}
         <span><i style={{ background: 'rgba(242,85,90,.28)', border: '2px solid var(--bad)', width: 8, height: 8 }} />Wipe</span>
-        <span className="faint">Number above a bar = deaths. Pull number below. Hover for details.</span>
+        <span className="faint">Number above a bar = counted deaths. Pull number below. Hover for details.</span>
       </div>
       {tip.node}
     </div>
@@ -107,6 +107,7 @@ export function FightDeaths({ pulls, abilities, colourOf }: { pulls: Pull[]; abi
           const y = T + i * lane + lane / 2;
           const deaths = [...p.deaths].sort((x, y2) => x.t - y2.t);
           const casts = ab ? p.bossCasts?.[ab] || [] : [];
+          const late = p.wipeDeaths || [];
           return (
             <g key={p.key}>
               <rect x={4} y={y - 5} width={4} height={10} rx={2} fill={colourOf(p.team)} />
@@ -119,6 +120,10 @@ export function FightDeaths({ pulls, abilities, colourOf }: { pulls: Pull[]; abi
                   ? <circle cx={sx(p.dur)} cy={y} r={5} fill={colourOf(p.team)} />
                   : <path d={`M${sx(p.dur) - 4},${y - 4} L${sx(p.dur) + 4},${y + 4} M${sx(p.dur) + 4},${y - 4} L${sx(p.dur) - 4},${y + 4}`} stroke="var(--bad)" strokeWidth={2.5} strokeLinecap="round" />}
               </g>
+              {late.map((d, k) => (
+                <circle key={'w' + k} cx={sx(d.t)} cy={y} r={3.5} fill="none" stroke="var(--bad)" strokeWidth={1.5} opacity={0.55}
+                  {...focusProps(e => tip.show(e, <><b>{d.member}</b> died at {fmtTime(d.t)} once the wipe was under way (not counted)<br />{d.cause}</>), tip.hide)} />
+              ))}
               {deaths.map((d, k) => (
                 <circle key={k} cx={sx(d.t)} cy={y} r={k === 0 ? 6 : 4.5} fill="var(--bad)" stroke={k === 0 ? 'var(--text)' : 'var(--panel)'} strokeWidth={k === 0 ? 1.5 : 2}
                   {...focusProps(e => tip.show(e, <><b>{d.member}</b> died at {fmtTime(d.t)}{k === 0 ? ' (first death)' : ''}<br />{d.cause}{d.killingBlow ? '' : ' (biggest hit before death)'}<br />{p.team} pull {p.pull}</>), tip.hide)} />
@@ -130,6 +135,7 @@ export function FightDeaths({ pulls, abilities, colourOf }: { pulls: Pull[]; abi
       <div className="legend">
         <span><i style={{ background: 'var(--bad)', borderRadius: 6 }} />Death</span>
         <span><i style={{ background: 'var(--bad)', borderRadius: 6, outline: '1.5px solid var(--text)' }} />First death</span>
+        <span><i style={{ border: '1.5px solid var(--bad)', borderRadius: 6, width: 7, height: 7, opacity: 0.6 }} />Wipe under way (not counted)</span>
         {ab && <span><i style={{ background: 'var(--accent)', width: 3 }} />{ab}</span>}
         <span><i style={{ background: 'var(--muted)', borderRadius: 6 }} />Kill (team colour)</span>
         <span style={{ color: 'var(--bad)' }}>✕ <span className="muted">Wipe</span></span>

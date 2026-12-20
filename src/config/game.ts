@@ -165,5 +165,12 @@ export function roleFromSpec(icon: string | undefined, cls: string): Role {
 
 /** Raid sizes that count as a raid. Smaller boss fights in the log (dungeons) are ignored. */
 export const MIN_RAID_SIZE = 10;
+/**
+ * When a wipe is under way, the deaths that follow say nothing about the players, so they are not counted.
+ * On a wipe pull the attempt is treated as lost once a quarter of the raid is dead (at least 3),
+ * or as soon as a fifth of the raid (at least 3) die within 10 seconds of each other.
+ * The deaths up to that point (and the first of a quick run) still count. Kills always count every death.
+ */
+export const WIPE = { share: 0.25, min: 3, burstShare: 0.2, burstMin: 3, burstWindowS: 10 };
 /** DPS are compared with their own class on each kill when at least this many of the class (both teams) killed it; otherwise with all melee or ranged. */
 export const PERF_MIN_PEERS = 3;

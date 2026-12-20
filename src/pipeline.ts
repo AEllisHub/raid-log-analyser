@@ -4,6 +4,7 @@ import { Wcl } from './api/wcl';
 import { analyse } from './analysis/night';
 import type { Analysis, Roster } from './analysis/types';
 import { GUILD } from './config/guild';
+import { MIN_RAID_SIZE } from './config/game';
 import { browserCache, touchReports } from './store/db';
 
 export interface RunProgress { step: string; done: number; cached: number; queued: number }
@@ -34,5 +35,18 @@ export async function runAnalysis(inputs: { code: string; label?: string }[], ap
   progress('Analysing');
   const a = analyse(raws.map((raw, i) => ({ raw, label: inputs[i].label })), roster);
   if (pct) a.pctStatus = pct;
+  // Say so plainly when a link adds nothing, which is the usual reason a team seems to be missing.
+  lists.forEach((fj, i) => {
+    const raid = fj.fights.filter(f => f.boss && (f.size || 0) >= MIN_RAID_SIZE);
+    const left = raid.filter(f => !skips[i].has(f.id));
+    const name = `Log ${i + 1} ("${fj.title}" by ${fj.owner})`;
+    if (!raid.length) a.notes = [...(a.notes || []), `${name} has no raid boss pulls, so nothing from it is shown.`];
+    else if (!left.length) {
+      const only40 = raid.every(f => f.size === 40);
+      a.notes = [...(a.notes || []), only40
+        ? `${name} only contains the 40-man that is already counted from log 1, so it adds no team. If that team also raided a 20-man or 10-man that night, it will be in a different log: pick it from Recent guild logs on the Analyse page.`
+        : `${name} is the same raid as log 1 (the same pulls at the same times, logged by someone else), so only one team is shown. Paste the other team's log instead.`];
+    } else if (raid.some(f => f.size !== 40 && skips[i].has(f.id))) a.notes = [...(a.notes || []), `${name} shares some pulls with log 1; those are counted once.`];
+  });
   return a;
 }

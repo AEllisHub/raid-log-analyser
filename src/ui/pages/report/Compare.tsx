@@ -101,7 +101,7 @@ export function CompareTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
       </Card>
       {a.mode === 'teams' && groups.length === 2 && (
         <Card className="flush" title="Same spec, both teams" sub="Every spec that both teams brought, side by side.">
-          <DataTable rowKey={x => x.spec} rows={[...new Set(a.players.filter(p => p.role !== 'Tank' && p.perf !== null).map(p => p.spec))].map(spec => ({ spec, l: a.players.filter(p => p.spec === spec && p.perf !== null && p.team !== 'Casual') })).filter(x => new Set(x.l.map(p => p.team)).size >= 2)} columns={[
+          <DataTable rowKey={x => x.spec} rows={[...new Set(a.players.filter(p => p.role !== 'Tank' && p.perf !== null).map(p => p.spec))].map(spec => ({ spec, l: a.players.filter(p => p.spec === spec && p.perf !== null && p.team !== '40-man only') })).filter(x => new Set(x.l.map(p => p.team)).size >= 2)} columns={[
             { key: 's', label: 'Spec', value: x => x.spec },
             ...groups.map(g => ({ key: g.team, label: g.team, render: (x: { spec: string; l: PlayerSummary[] }) => <span className="small">{x.l.filter(p => p.team === g.team).sort((p, q) => q.perf! - p.perf!).map(p => `${p.member} ${fmtPct(p.perf)}${p.pct !== null ? ` (${Math.round(p.pct)})` : ''}`).join(' · ')}</span> })),
           ]} />

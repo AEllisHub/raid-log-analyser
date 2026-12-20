@@ -133,7 +133,7 @@ export function raidPoints(a: Analysis, ov: AvoidOverrides): RaidPoint[] {
     const byBossCause = countBy(wipeDeaths, d => `${d.boss}|${d.cause}`);
     Object.entries(byBossCause).sort((x, y) => y[1] - x[1]).slice(0, 2).forEach(([bc, n]) => {
       const [boss, cause] = bc.split('|');
-      if (n >= 4) out.push({ team, tone: 'improve', area: 'Wipes', fact: `${cause === 'Melee' ? 'Melee hits' : cause} caused ${n} deaths on ${boss} wipes.`, next: cause === 'Melee' ? 'Check tank cooldowns, threat on adds and healer assignments.' : `Agree who moves and which cooldowns cover ${cause}.` });
+      if (n >= 3) out.push({ team, tone: 'improve', area: 'Wipes', fact: `${cause === 'Melee' ? 'Melee hits' : cause} caused ${n} of the first deaths on ${boss} wipes (deaths once a wipe was under way aren't counted).`, next: cause === 'Melee' ? 'Check tank cooldowns, threat on adds and healer assignments.' : `Agree who moves and which cooldowns cover ${cause}.` });
     });
     // early deaths
     const early = pulls.flatMap(p => p.deaths.filter(d => d.t <= 30));

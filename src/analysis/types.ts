@@ -10,7 +10,7 @@ export interface ReportMeta {
 
 export interface Section {
   report: number; team: string; section: string; size: number; pulls: number; kills: number; wipes: number;
-  spanMin: number; bossMin: number; trashMin: number; idleMin: number; downtimePct: number; deaths: number; deathsPerPull: number;
+  spanMin: number; bossMin: number; trashMin: number; idleMin: number; downtimePct: number; deaths: number; deathsPerPull: number; wipeDeaths: number;
   avgKillDps: number | null; firstPull: number; lastEnd: number;
 }
 
@@ -19,6 +19,8 @@ export interface DeathInfo { player: string; member: string; t: number; cause: s
 export interface Pull {
   key: string; report: number; fightId: number; team: string; boss: string; pull: number; kill: boolean; size: number;
   start: number; end: number; dur: number; raidDps: number; raidHps: number; deaths: DeathInfo[]; firstDeath: number | null;
+  /** Deaths after a wipe was already under way: shown on the boss page, never counted against anyone. */
+  wipeDeaths: DeathInfo[];
   hpLeft: number | null; gapBefore: number | null; players: number; phase: string | null;
   /** Boss casts in this pull: ability -> seconds from the pull. */
   bossCasts: Record<string, number[]>;
@@ -32,6 +34,8 @@ export interface Row {
   report: number; team: string; boss: string; pull: number; pullKey: string; kill: boolean; size: number; fightId: number;
   player: string; member: string; cls: string; spec: string; role: Role; dur: number;
   dps: number; hps: number; perf: number | null; perfVs?: string; perfPeers?: number; pct: number | null; overheal: number; active: number; died: boolean; deathS: number | null;
+  /** Died only as part of a wipe that was already under way (not counted as a death). */
+  wiped?: boolean;
   flask: string; battle: string; guardian: string; food: string; weapon: string; potions: number;
   /** Tracked buff label -> uptime 0..1 over the pull. */
   buffs: Record<string, number>;
@@ -87,7 +91,7 @@ export interface BossKnowledge {
 }
 
 export interface Analysis {
-  version: 1;
+  version: number;
   createdAt: number;
   mode: 'teams' | 'nights';
   reports: ReportMeta[];
