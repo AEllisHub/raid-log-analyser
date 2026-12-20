@@ -7,7 +7,7 @@ import { BATTLE_ELIXIR, BOSS_DEBUFFS, FLASK, FOOD, GUARDIAN_ELIXIR, IMBUE, MIN_R
 import { GUILD } from '../config/guild';
 import { NEVER_AVOIDABLE } from '../config/mechanics';
 import { duplicateFortyMan, type RawFight, type RawReport } from '../api/fetchReport';
-import { consumableIntervals, fightBuffIntervals, indexTracked, trackedFightIntervals } from './consumables';
+import { consumableIntervals, fightBuffIntervals, indexTracked, snapshotMissesNewConsumables, trackedFightIntervals } from './consumables';
 import { explainDps } from './explain';
 import { gearAudit } from './gear';
 import { healerKills, healerTiming, topSpell } from './healers';
@@ -66,6 +66,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const reports: ReportMeta[] = reps.map(r => ({
     code: r.raw.code, label: r.label, title: r.raw.fj.title, owner: r.raw.fj.owner, start: r.raw.fj.start, end: r.raw.fj.end,
     date: dayOf(r.raw.fj.start, GUILD.timeZone), zoneName: r.raw.fj.title, index: r.index,
+    ...(snapshotMissesNewConsumables(r.raw) ? { flaskBlind: true } : {}),
   }));
 
   const rows: Row[] = [], pulls: Pull[] = [], debuffs: DebuffKill[] = [], timeline: TimelineItem[] = [], sections: Section[] = [];
@@ -283,12 +284,13 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
     const perf = kills.filter(r => r.perf).map(r => r.perf!);
     const cons = { flask: rs.filter(r => r.flask).length, food: rs.filter(r => r.food).length, weapon: rs.filter(r => r.weapon).length, elixir: rs.filter(r => r.battle || r.guardian).length };
     const noWeapon = cls === 'Hunter' || (cls === 'Druid' && role === 'Melee');
-    const need: (keyof typeof cons)[] = [...(cls !== 'Hunter' ? ['flask' as const] : []), 'food', ...(role !== 'Healer' ? ['elixir' as const] : []), ...(!noWeapon ? ['weapon' as const] : [])];
+    const flaskUnknown = cls !== 'Hunter' && cons.flask === 0 && !!reports[rs[0].report]?.flaskBlind;
+    const need: (keyof typeof cons)[] = [...(cls !== 'Hunter' && !flaskUnknown ? ['flask' as const] : []), 'food', ...(role !== 'Healer' ? ['elixir' as const] : []), ...(!noWeapon ? ['weapon' as const] : [])];
     const score = need.length ? sum(need.map(x => cons[x])) / (need.length * n) : 1;
     const pc = (x: keyof typeof cons) => cons[x] / n;
     const miss: string[] = [];
     ([['flask', 'flask'], ['elixir', 'elixir'], ['food', 'food'], ['weapon', 'weapon oil/stone']] as const).forEach(([x, label]) => {
-      if (x === 'flask' && cls === 'Hunter') return;
+      if (x === 'flask' && (cls === 'Hunter' || flaskUnknown)) return;
       if (x === 'weapon' && noWeapon) return;
       if (x === 'elixir' && role === 'Healer') { if (!cons[x]) miss.push('no elixir (optional)'); return; }
       if (pc(x) < 1) miss.push(cons[x] ? `${label} (${Math.round(100 * pc(x))}%)` : `no ${label}`);
@@ -344,7 +346,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
       bestKill: best.length ? `${Math.round(100 * best[0].perf!)}% ${best[0].boss}` : '', lowestKill: best.length ? `${Math.round(100 * best[best.length - 1].perf!)}% ${best[best.length - 1].boss}` : '',
       pct: pcts.length ? mean(pcts) : null, bestPct: pcts.length ? Math.max(...pcts) : null, medianPct: pcts.length ? median(pcts) : null,
       active: activeK, deaths: rs.filter(r => r.died).length, killDeaths, overheal: role === 'Healer' && kills.length ? mean(kills.map(r => r.overheal)) : null,
-      flaskPct: cls === 'Hunter' ? null : pc('flask'), elixirPct: pc('elixir'), foodPct: pc('food'), weaponPct: noWeapon ? null : pc('weapon'),
+      flaskPct: cls === 'Hunter' || flaskUnknown ? null : pc('flask'), ...(flaskUnknown ? { flaskUnknown } : {}), elixirPct: pc('elixir'), foodPct: pc('food'), weaponPct: noWeapon ? null : pc('weapon'),
       consScore: score, consMissing: miss.join(', ') || 'All covered', consUpgrade: upg,
       ilvl: g?.ilvl || Math.round(mean(rs.map(r => r.ilvl)) || 0), enchantPct: g && g.expected ? g.done / g.expected : null, gear: g, explain: why[ch],
       healer, buffs, takenTotal: sum(rs.map(r => r.takenTotal)), flags,

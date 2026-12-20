@@ -38,6 +38,18 @@ export function consumableIntervals(raw: RawReport, id2name: Record<number, stri
   return out;
 }
 
+/**
+ * True when this log's pull snapshots leave out the new Forever consumables (the Natural flasks and Elixir of the Phalanx).
+ * Logs before about 18 Dec 2026 did: a Natural flask drunk before logging started and never lost is then invisible,
+ * so "no flask" can't be told apart from "Natural flask".
+ */
+const NEW_IN_SNAPSHOT = /^Flask of Natural |^Elixir of the Phalanx$/;
+export function snapshotMissesNewConsumables(raw: RawReport): boolean {
+  let any = false;
+  for (const f of raw.fights) for (const ci of f.ci || []) { any = true; for (const a of ci.auras || []) { const n = a.name || AURA_NAME[String(a.ability)] || raw.auraNames[String(a.ability)]; if (n && NEW_IN_SNAPSHOT.test(n)) return false; } }
+  return any;
+}
+
 /** Intervals of tracked class buffs within one fight, from that fight's buff events plus the pull snapshot. */
 export function fightBuffIntervals(events: any[], ci: any[], fstart: number, fend: number, id2name: Record<number, string>, names: Record<string, string>) {
   const state: Record<string, number> = {};

@@ -6,6 +6,8 @@ export type Roster = Record<string, RosterEntry>;
 
 export interface ReportMeta {
   code: string; label: string; title: string; owner: string; start: number; end: number; date: string; zoneName: string; index: number;
+  /** This log's pull snapshots leave out the new Forever flasks, so a missing flask can't be confirmed. */
+  flaskBlind?: boolean;
 }
 
 export interface Section {
@@ -67,7 +69,7 @@ export interface PlayerSummary {
   key: string; report: number; team: string; player: string; member: string; cls: string; spec: string; role: Role;
   pulls: number; kills: number; perf: number | null; perfVs?: string; bestKill: string; lowestKill: string; pct: number | null; bestPct: number | null; medianPct: number | null;
   active: number | null; deaths: number; killDeaths: number; overheal: number | null;
-  flaskPct: number | null; elixirPct: number; foodPct: number; weaponPct: number | null; consScore: number; consMissing: string; consUpgrade: string;
+  flaskPct: number | null; /** No flask seen, in a log that can't see the new Natural flasks: unknown, not counted. */ flaskUnknown?: boolean; elixirPct: number; foodPct: number; weaponPct: number | null; consScore: number; consMissing: string; consUpgrade: string;
   ilvl: number; enchantPct: number | null; gear?: GearAudit; explain?: Explain;
   healer?: { hpm: number; end: number | null; oom20: number; pots: number; runes: number; timing: string; top: string };
   buffs: Record<string, number>;

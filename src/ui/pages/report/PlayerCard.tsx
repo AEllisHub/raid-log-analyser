@@ -103,7 +103,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               { key: 'pct', label: 'WCL', num: true, value: r => r.pct, render: r => <PctText p={r.pct} /> },
               { key: 'act', label: 'Active', num: true, value: r => r.active, render: r => fmtPct(r.active) },
               { key: 'died', label: 'Died', value: r => r.deathS, render: r => (r.died ? <span className="cell-no">{fmtTime(r.deathS)} {a.pulls.find(x => x.key === r.pullKey)?.deaths.find(x => x.player === r.player)?.cause}</span> : '') },
-              { key: 'f', label: 'Flask', value: r => r.flask, render: r => (p.cls === 'Hunter' ? <span className="cell-na">n/a</span> : yes(r.flask)) },
+              { key: 'f', label: 'Flask', value: r => r.flask, render: r => (p.cls === 'Hunter' ? <span className="cell-na">n/a</span> : p.flaskUnknown ? <span className="cell-na" title="This log can't see the new Natural flasks unless one is drunk or lost during the raid">can't tell</span> : yes(r.flask)) },
               { key: 'e', label: 'Elixir', value: r => r.battle + r.guardian, render: r => yes(r.battle || r.guardian) },
               { key: 'fo', label: 'Food', value: r => r.food, render: r => yes(r.food) },
               { key: 'w', label: 'Weapon', value: r => r.weapon, render: r => yes(r.weapon) },
