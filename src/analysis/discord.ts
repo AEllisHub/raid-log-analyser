@@ -6,7 +6,7 @@ import { GUILD } from '../config/guild';
 import type { AvoidOverrides } from './avoidable';
 import { raidPoints } from './talking';
 import type { Analysis } from './types';
-import { niceDate, plural, sum } from './util';
+import { mmss, niceDate, plural, sum } from './util';
 
 export interface Shout { member: string; team: string; reason: string }
 export interface DiscordPost { title: string; subtitle: string; shouts: Shout[]; key: string[]; improve: string[] }
@@ -46,7 +46,7 @@ export function discordPost(a: Analysis, ov: AvoidOverrides, previous?: Record<s
     const killed = bosses.filter(b => a.pulls.some(p => p.team === t && p.boss === b && p.kill));
     if (t === 'Both (40)') {
       const k = a.pulls.find(p => p.team === t && p.kill);
-      if (k) key.push(`${k.boss} (40-man, both teams) went down on pull ${k.pull} in ${Math.floor(k.dur / 60)}:${String(Math.round(k.dur % 60)).padStart(2, '0')}.`);
+      if (k) key.push(`${k.boss} (40-man, both teams) went down on pull ${k.pull} in ${mmss(k.dur)}.`);
     } else key.push(`${t} killed ${killed.length} of ${plural(bosses.length, 'boss', 'bosses')} in ${plural(sum(secs.map(s => s.pulls)), 'pull')}.`);
   });
   rp.filter(p => p.tone === 'good' && p.area !== 'Progress').forEach(p => { if (key.length < 6) key.push((teams.length > 1 ? `${p.team}: ` : '') + p.fact); });

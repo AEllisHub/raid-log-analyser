@@ -171,15 +171,16 @@ export async function fetchParses(wcl: Wcl, raw: RawReport, chars: { name: strin
   const byName: Record<string, Friendly> = {};
   raw.fj.friendlies.forEach(f => { byName[f.name] = f; });
   progress(`${raw.code}: percentiles for ${chars.length} players`);
-  // Warcraft Logs ranks kills a while after upload, so parses are only saved once the log is 6 hours old.
-  const cacheable = Date.now() - raw.fj.end > 6 * 3600e3;
+  // A character's parses cover every night in the zone, and Warcraft Logs ranks kills a while after upload.
+  // So they are saved for the rest of the day, and for good once the log is two days old.
+  const tag = Date.now() - raw.fj.end > 2 * 86400e3 ? 'final' : new Date().toISOString().slice(0, 10);
   const jobs = chars.flatMap(c => {
     const fr = byName[c.name];
     if (!fr || !fr.server) return [];
     const metric = c.healer ? 'hps' : 'dps';
     return zones.map(zone => async () => {
       try {
-        const list = await wcl.get<any[]>(`parses/character/${encodeURIComponent(c.name)}/${encodeURIComponent(fr.server!)}/${encodeURIComponent(fr.region || 'EU')}`, { zone, metric }, cacheable);
+        const list = await wcl.get<any[]>(`parses/character/${encodeURIComponent(c.name)}/${encodeURIComponent(fr.server!)}/${encodeURIComponent(fr.region || 'EU')}`, { zone, metric }, true, tag);
         const m = (raw.parses[c.name] = raw.parses[c.name] || {});
         m[metric] = (m[metric] || []).concat(Array.isArray(list) ? list : []);
       } catch (e: any) {

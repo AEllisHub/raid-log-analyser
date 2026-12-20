@@ -158,7 +158,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
 export const fmtPct = (x: number | null | undefined, d = 0) => (x === null || x === undefined || isNaN(x) ? '–' : `${(100 * x).toFixed(d)}%`);
 export const fmtNum = (x: number | null | undefined) => (x === null || x === undefined || isNaN(x) ? '–' : Math.round(x).toLocaleString('en-GB'));
 export const fmtK = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${Math.round(n)}`);
-export const fmtTime = (s: number | null | undefined) => (s === null || s === undefined ? '–' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
+export const fmtTime = (s: number | null | undefined) => { if (s === null || s === undefined) return '–'; const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
 export const pctColour = (p: number | null) => (p === null ? 'var(--faint)' : p >= 99 ? '#e5cc80' : p >= 95 ? '#ff8000' : p >= 75 ? '#a335ee' : p >= 50 ? '#0070ff' : p >= 25 ? '#1eff00' : '#9d9d9d');
 export function PctText({ p }: { p: number | null }) {
   return p === null ? <span className="faint">–</span> : <b style={{ color: pctColour(p) }}>{Math.round(p)}</b>;

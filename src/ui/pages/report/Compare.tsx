@@ -7,7 +7,7 @@ import { useDerived } from '../../derive';
 const Delta = ({ v, pct = true, invert = false, d = 0 }: { v: number | null; pct?: boolean; invert?: boolean; d?: number }) => {
   if (v === null || isNaN(v)) return <span className="faint">–</span>;
   const good = invert ? v < 0 : v > 0;
-  const txt = pct ? `${v > 0 ? '+' : ''}${(v * 100).toFixed(d)}` : `${v > 0 ? '+' : ''}${v.toFixed(d)}`;
+  const txt = pct ? `${v > 0 ? '+' : ''}${(v * 100).toFixed(d)}` : `${v > 0 ? '+' : ''}${v.toFixed(Math.abs(v) >= 10 ? 0 : d)}`;
   return <span style={{ color: Math.abs(v) < (pct ? 0.005 : 0.05) ? 'var(--muted)' : good ? 'var(--good)' : 'var(--bad)', fontWeight: 600 }}>{txt}{pct ? ' pts' : ''}</span>;
 };
 

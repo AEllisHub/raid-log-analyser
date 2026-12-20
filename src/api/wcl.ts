@@ -50,10 +50,14 @@ export class Wcl {
     this.o.onRequest?.({ ...this.stats });
   }
 
-  /** GET a v1 path such as "report/fights/ABC". `cacheable` is false for live (still being logged) reports. */
-  async get<T = any>(path: string, params: Record<string, string | number> = {}, cacheable = true): Promise<T> {
+  /**
+   * GET a v1 path such as "report/fights/ABC". `cacheable` is false for live (still being logged) reports.
+   * `cacheTag` is added to the saved answer's name only, so an answer that changes over time (percentiles)
+   * can be saved for a day at a time.
+   */
+  async get<T = any>(path: string, params: Record<string, string | number> = {}, cacheable = true, cacheTag = ''): Promise<T> {
     const qs = Object.keys(params).sort().map(k => `${encodeURIComponent(k)}=${encodeURIComponent(String(params[k]))}`).join('&');
-    const key = `${path}?${qs}`;
+    const key = `${path}?${qs}${cacheTag ? '#' + cacheTag : ''}`;
     if (cacheable && this.o.cache) {
       const hit = await this.o.cache.get(key);
       if (hit !== undefined) {

@@ -27,7 +27,10 @@ export async function touchReports(codes: string[]) {
   Object.keys(used).forEach(c => { if (!keep.has(c)) delete used[c]; });
   await set('cacheUsed', used, dataStore);
   const all = (await keys(cacheStore)) as string[];
-  await Promise.all(all.filter(k => { const c = codeOf(String(k)); return c && !keep.has(c); }).map(k => del(k, cacheStore)));
+  // Percentiles saved for one day (see fetchParses) are dropped the next day.
+  const today = new Date().toISOString().slice(0, 10);
+  const stale = (k: string) => { const d = (k.match(/#(\d{4}-\d{2}-\d{2})$/) || [])[1]; return !!d && d < today; };
+  await Promise.all(all.filter(k => { const c = codeOf(String(k)); return (c && !keep.has(c)) || stale(String(k)); }).map(k => del(k, cacheStore)));
 }
 
 export async function clearCache() { await clear(cacheStore); }
