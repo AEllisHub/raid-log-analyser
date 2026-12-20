@@ -6,6 +6,7 @@ import { DEFAULT_ROSTER } from '../config/defaultRoster';
 import { GUILD } from '../config/guild';
 import { load, save } from '../store/db';
 import { SHARED } from '../shared';
+import { checkLock } from './officer';
 
 export interface Settings {
   apiKey: string;
@@ -25,6 +26,13 @@ interface AppState {
   history: HistoryEntry[]; setHistory: (h: HistoryEntry[]) => void;
   recent: Recent[]; setRecent: (r: Recent[]) => void;
   analysis: Analysis | null; setAnalysis: (a: Analysis | null) => void;
+  /** True when the officer screens should show: no lock is set, or this browser was unlocked with the password (and isn't previewing the raider view). */
+  officer: boolean;
+  /** This browser holds the officer unlock (even while previewing the raider view). */
+  unlocked: boolean;
+  unlock: (password: string) => Promise<boolean>;
+  lock: () => void;
+  raiderPreview: boolean; setRaiderPreview: (on: boolean) => void;
 }
 const Ctx = createContext<AppState | null>(null);
 export const useApp = () => { const c = useContext(Ctx); if (!c) throw new Error('no app state'); return c; };
@@ -36,19 +44,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [history, setHistoryS] = useState<HistoryEntry[]>([]);
   const [recent, setRecentS] = useState<Recent[]>([]);
   const [analysis, setAnalysis] = useState<Analysis | null>(SHARED);
+  const [unlockedWith, setUnlockedWith] = useState('');
+  const [raiderPreview, setRaiderPreview] = useState(false);
   useEffect(() => {
     (async () => {
       setSettingsS({ ...defaultSettings, ...(await load<Partial<Settings>>('settings', {})) });
       setRosterS(await load('roster', DEFAULT_ROSTER));
       setHistoryS(await load('history', []));
+      setUnlockedWith(await load('officerUnlock', ''));
       const rec = await load<Recent[]>('recent', []);
       setRecentS(rec);
       if (rec[0] && !SHARED) setAnalysis(await load<Analysis | null>('analysis:' + rec[0].id, null));
       setReady(true);
     })();
   }, []);
+  const unlocked = !GUILD.officerLock || unlockedWith === GUILD.officerLock;
   const v: AppState = {
     ready, analysis, setAnalysis,
+    unlocked, officer: unlocked && !raiderPreview, raiderPreview, setRaiderPreview,
+    unlock: async password => { const ok = !!GUILD.officerLock && (await checkLock(GUILD.officerLock, password)); if (ok) { setUnlockedWith(GUILD.officerLock); save('officerUnlock', GUILD.officerLock); setRaiderPreview(false); } return ok; },
+    lock: () => { setUnlockedWith(''); save('officerUnlock', ''); },
     settings, setSettings: s => { setSettingsS(s); save('settings', s); },
     roster, setRoster: r => { setRosterS(r); save('roster', r); },
     history, setHistory: h => { setHistoryS(h); save('history', h); },

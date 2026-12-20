@@ -1,3 +1,5 @@
+import type { Insight } from '../../../analysis/talking';
+import { useApp } from '../../state';
 import { LootWishlist } from './Loot';
 import { KillBars } from '../../components/fightCharts';
 import { useRef, useState } from 'react';
@@ -12,8 +14,27 @@ import { copyText, downloadBlob, nodeToPng } from '../../image';
 
 const yes = (s: string) => (s ? <span className="cell-yes" title={s}>✓</span> : <span className="cell-no">✗</span>);
 
+/** Raider view: red "improve" colouring becomes neutral, so the card reads as support rather than a telling-off. */
+const soft = (officer: boolean, tone: 'good' | 'improve' | 'watch' | undefined) => (officer || tone === 'good' ? tone : undefined);
+
+/** Raider view: the same facts as the officer DPS note, without the verdict in front. */
+const gentle = (s: string) => s.replace(/^Below average because: /, 'Where there is DPS to gain: ').replace(/^Around average\. Small gaps: /, 'Close to the class average. Small things to gain: ').replace(/^Around average\.$/, 'Close to the class average.').replace(/^Above average: /, 'Strong night: ').replace(/\. Watch: /, '. Still to gain: ').replace(/^Where there is DPS to gain: (.)/, (_m, c) => 'Where there is DPS to gain: ' + c);
+
+/** Raider view of the night's notes: what went well, then practical things to try, with no ratings attached. */
+function Highlights({ items }: { items: Insight[] }) {
+  const good = items.filter(i => i.tone === 'good'), tips = items.filter(i => i.tone !== 'good');
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      {good.length > 0 && <div><div className="area" style={{ marginBottom: 4 }}>Went well</div>{good.map((i, n) => <div key={n} style={{ padding: '3px 0' }}><span className="tone good"><span aria-hidden="true">✓</span></span> {i.fact}</div>)}</div>}
+      {tips.length > 0 && <div><div className="area" style={{ marginBottom: 4 }}>Quick wins for next raid</div>{tips.map((i, n) => <div key={n} style={{ padding: '3px 0' }}><span className="muted" aria-hidden="true">→</span> {i.fact}{i.next && <div className="next">{i.next}</div>}</div>)}</div>}
+      {!items.length && <p className="muted" style={{ margin: 0 }}>Nothing stands out from this night.</p>}
+    </div>
+  );
+}
+
 export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; playerKey: string; close: () => void; openBoss: (b: string) => void }) {
   const d = useDerived(a);
+  const { officer } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const [msg, setMsg] = useState('');
   const p = a.players.find(x => x.key === playerKey);
@@ -40,18 +61,18 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
         <div ref={ref} className="stack" style={{ background: 'var(--bg)', padding: 4, borderRadius: 12 }}>
           <Card title={<Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={`${p.player} · ${p.spec} · ${p.role} · item level ${p.ilvl}`} />}
             actions={<><TeamTag team={p.team} index={teamIndex(a, p.team)} />
-              <button className="btn small" onClick={async () => { setMsg((await copyText(insightText(p.member, tp.insights))) ? 'Copied. Paste it into a Discord DM.' : "This browser blocked copying."); }}>Copy text</button>
+              {officer && <button className="btn small" onClick={async () => { setMsg((await copyText(insightText(p.member, tp.insights))) ? 'Copied. Paste it into a Discord DM.' : "This browser blocked copying."); }}>Copy text</button>}
               <button className="btn small" onClick={saveImg}>Save picture</button>
               <button className="btn small" onClick={close} aria-label="Close">✕</button></>}>
             {msg && <p className="notice small no-print">{msg}</p>}
             <div className="grid tiles">
-              {p.role !== 'Tank' && <Stat label={p.role === 'Healer' ? 'vs team healers' : `vs ${p.perfVs || 'class'} avg`} value={fmtPct(p.perf)} sub={p.bestKill ? `best ${p.bestKill}` : `${p.kills} kills`} tone={p.perf === null ? undefined : p.perf >= 1.1 ? 'good' : p.perf < 0.85 ? 'improve' : undefined} />}
+              {p.role !== 'Tank' && <Stat label={p.role === 'Healer' ? 'vs team healers' : `vs ${p.perfVs || 'class'} avg`} value={fmtPct(p.perf)} sub={p.bestKill ? `best ${p.bestKill}` : `${p.kills} kills`} tone={soft(officer, p.perf === null ? undefined : p.perf >= 1.1 ? 'good' : p.perf < 0.85 ? 'improve' : undefined)} />}
               <Stat label="WCL percentile" value={<PctText p={p.pct} />} sub={p.bestPct !== null ? `best ${Math.round(p.bestPct)} · median ${Math.round(p.medianPct!)}` : 'no ranked kills'} />
-              {dps && <Stat label="Active" value={fmtPct(p.active)} sub="of time alive on kills" tone={p.active !== null && p.active < 0.88 ? 'improve' : undefined} />}
-              <Stat label="Deaths" value={`${p.deaths}`} sub={`${p.killDeaths} on ${p.kills} kills`} tone={p.killDeaths >= 2 ? 'improve' : p.killDeaths === 0 ? 'good' : undefined} />
-              <Stat label="Consumables" value={fmtPct(p.consScore)} sub={p.consMissing} tone={p.consScore >= 0.99 ? 'good' : p.consScore < 0.9 ? 'improve' : 'watch'} />
-              <Stat label="Enchants" value={g && g.expected ? `${g.done}/${g.expected}` : '–'} sub={g && g.missing.length ? `missing ${g.missing.join(', ')}` : 'all expected slots'} tone={g && g.missing.length ? 'improve' : 'good'} />
-              <Stat label="Avoidable damage" value={fmtK(av)} sub={`per pull · raid median ${fmtK(d.avoid.median)}`} tone={av >= 2 * d.avoid.median && av > 1500 ? 'improve' : av === 0 ? 'good' : undefined} />
+              {dps && <Stat label="Active" value={fmtPct(p.active)} sub="of time alive on kills" tone={soft(officer, p.active !== null && p.active < 0.88 ? 'improve' : undefined)} />}
+              <Stat label="Deaths" value={`${p.deaths}`} sub={`${p.killDeaths} on ${p.kills} kills`} tone={soft(officer, p.killDeaths >= 2 ? 'improve' : p.killDeaths === 0 ? 'good' : undefined)} />
+              <Stat label="Consumables" value={fmtPct(p.consScore)} sub={p.consMissing} tone={soft(officer, p.consScore >= 0.99 ? 'good' : p.consScore < 0.9 ? 'improve' : 'watch')} />
+              <Stat label="Enchants" value={g && g.expected ? `${g.done}/${g.expected}` : '–'} sub={g && g.missing.length ? `missing ${g.missing.join(', ')}` : 'all expected slots'} tone={soft(officer, g && g.missing.length ? 'improve' : 'good')} />
+              <Stat label="Avoidable damage" value={fmtK(av)} sub={`per pull · raid median ${fmtK(d.avoid.median)}`} tone={soft(officer, av >= 2 * d.avoid.median && av > 1500 ? 'improve' : av === 0 ? 'good' : undefined)} />
               {p.healer && <Stat label="Healing per mana" value={p.healer.hpm.toFixed(2)} sub={`${fmtPct(p.overheal)} overheal`} />}
             </div>
           </Card>
@@ -61,13 +82,19 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
             </Card>
           )}
           <div className="grid two">
-            <Card title="Talking points" sub="From this night's logs.">
-              <InsightList items={tp.insights} />
-            </Card>
+            {officer ? (
+              <Card title="Talking points" sub="From this night's logs.">
+                <InsightList items={tp.insights} />
+              </Card>
+            ) : (
+              <Card title="Highlights and quick wins" sub="From this night's logs.">
+                <Highlights items={tp.insights} />
+              </Card>
+            )}
             <div className="stack">
               {p.explain && dps && (
-                <Card title="Why this DPS?" sub={`Compared with ${p.explain.peer}, on the bosses both killed.`}>
-                  <p style={{ margin: 0 }}>{p.explain.summary}</p>
+                <Card title={officer ? 'Why this DPS?' : 'Where the DPS comes from'} sub={`Compared with ${p.explain.peer}, on the bosses both killed.`}>
+                  <p style={{ margin: 0 }}>{officer ? p.explain.summary : gentle(p.explain.summary)}</p>
                 </Card>
               )}
               {p.healer && (
@@ -123,7 +150,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
                   </div>
                 ))}
               </div>
-              {(g.wrong.length > 0 || g.upgrades.length > 0) && <><hr className="sep" />{g.wrong.map(w => <div key={w}><span className="tone improve">!</span> {w}</div>)}{g.upgrades.map(u => <div key={u}><span className="tone watch">•</span> Upgrade {u}</div>)}</>}
+              {(g.wrong.length > 0 || g.upgrades.length > 0) && <><hr className="sep" />{g.wrong.map(w => <div key={w}><span className={officer ? 'tone improve' : 'muted'}>{officer ? '!' : '→'}</span> {w}</div>)}{g.upgrades.map(u => <div key={u}><span className={officer ? 'tone watch' : 'muted'}>{officer ? '•' : '→'}</span> Upgrade {u}</div>)}</>}
             </Card>
           )}
           <LootWishlist p={p} all={a.players} />

@@ -6,9 +6,11 @@ import { NightTimeline } from '../../components/charts';
 import { BossIcon, Card, DataTable, PctText, Stat, TeamTag, Tone, Who, fmtNum, fmtPct, fmtTime, teamColourOf } from '../../components/ui';
 import { teamIndex, useDerived } from '../../derive';
 import type { ReportTab } from '../Report';
+import { useApp } from '../../state';
 
 export function Overview({ a, openPlayer, openBoss, go }: { a: Analysis; openPlayer: (k: string) => void; openBoss: (b: string) => void; go: (t: ReportTab) => void }) {
   const d = useDerived(a);
+  const { officer } = useApp();
   const teams = [...new Set(a.sections.map(s => s.team))];
   const shout = d.points.filter(p => p.type === 'Shout out');
   const talk = d.points.filter(p => p.type === 'Conversation');
@@ -42,7 +44,7 @@ export function Overview({ a, openPlayer, openBoss, go }: { a: Analysis; openPla
       })}
 
       <div className="grid two">
-        <Card title="Raid-wide points" sub="Worked out from the logs. Use them for the post-raid chat." actions={<button className="btn small" onClick={() => go('talking')}>All talking points</button>}>
+        {officer && <Card title="Raid-wide points" sub="Worked out from the logs. Use them for the post-raid chat." actions={<button className="btn small" onClick={() => go('talking')}>All talking points</button>}>
           <div>
             {d.raid.filter(p => p.area !== 'Progress').slice(0, 14).map((p, i) => (
               <div className="insight" key={i}>
@@ -51,8 +53,8 @@ export function Overview({ a, openPlayer, openBoss, go }: { a: Analysis; openPla
               </div>
             ))}
           </div>
-        </Card>
-        <div className="stack">
+        </Card>}
+        <div className={officer ? 'stack' : 'contents'}>
           <Card title="Top DPS" sub="Against our median for the same class on each boss kill, both logs together. WCL is the Warcraft Logs percentile.">
             {dps.map(p => (
               <div key={p.key} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
@@ -69,12 +71,12 @@ export function Overview({ a, openPlayer, openBoss, go }: { a: Analysis; openPla
               </div>
             ))}
           </Card>
-          <Card title="Talking points" sub={`${shout.length} shout-outs and ${talk.length} conversations suggested.`}>
+          {officer && <Card title="Talking points" sub={`${shout.length} shout-outs and ${talk.length} conversations suggested.`}>
             <div className="row" style={{ gap: 8 }}>
               {shout.map(p => <button key={p.key} className="btn small" onClick={() => openPlayer(p.key)}>✓ {p.member}</button>)}
               {talk.map(p => <button key={p.key} className="btn small" onClick={() => openPlayer(p.key)} style={{ borderColor: 'rgba(242,85,90,.5)' }}>! {p.member}</button>)}
             </div>
-          </Card>
+          </Card>}
         </div>
       </div>
 

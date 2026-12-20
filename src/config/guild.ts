@@ -22,6 +22,11 @@ export const GUILD = {
   timeZone: 'Europe/London',
   /** The guild on Warcraft Logs, for the list of recent logs on the Analyse page. */
   wclGuild: { name: 'Blind and Behind', server: 'Normal', region: 'EU' },
+  /**
+   * Officer lock: a scrambled fingerprint of the officer password (never the password itself).
+   * Make a new one in the app: Settings > Officer password > Create. Empty = no lock, everyone sees the officer screens.
+   */
+  officerLock: '',
   /** Where the team opens the latest version (GitHub Pages). */
   siteUrl: 'https://aellishub.github.io/raid-log-analyser/',
 };

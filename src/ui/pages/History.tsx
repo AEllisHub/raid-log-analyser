@@ -24,7 +24,7 @@ function Spark({ values }: { values: (number | null)[] }) {
 }
 
 export function HistoryPage() {
-  const { history, setHistory } = useApp();
+  const { history, setHistory, officer } = useApp();
   const [role, setRole] = useState('All');
   const [member, setMember] = useState<string | null>(null);
   const tl = useMemo(() => memberTimeline(history), [history]);
@@ -72,7 +72,7 @@ export function HistoryPage() {
             { key: 'gap', label: 'Avg − pct', num: true, value: r => perfPctGap(r.avgPerf, r.avgPct), render: r => perfPctGap(r.avgPerf, r.avgPct) ?? '–', title: 'vs average (as points above or below 100%) minus how far the WCL percentile is from 50. Positive = stronger in our raid than against other guilds; negative = the reverse.' },
             { key: 'cons', label: 'Consumables', num: true, value: r => r.cons, render: r => <span style={{ color: scoreColour(r.cons, 0.99, 0.9) }}>{fmtPct(r.cons)}</span> },
             { key: 'deaths', label: 'Deaths per kill', num: true, value: r => r.deaths, render: r => (r.deaths === null ? '–' : r.deaths.toFixed(2)) },
-            { key: 'repeat', label: 'Repeated flags', wrap: true, render: r => r.repeat.length ? <span className="small" style={{ color: 'var(--warn)' }}>{r.repeat.join(', ')}</span> : <span className="faint">–</span> },
+            ...(officer ? [{ key: 'repeat', label: 'Repeated flags', wrap: true, render: (r: any) => r.repeat.length ? <span className="small" style={{ color: 'var(--warn)' }}>{r.repeat.join(', ')}</span> : <span className="faint">–</span> }] : []),
           ]} />
       </Card>
 
@@ -122,6 +122,7 @@ function NightTrend({ nights }: { nights: HistoryEntry[] }) {
 }
 
 function MemberDetail({ member, list, close }: { member: string; list: Line[]; close: () => void }) {
+  const { officer } = useApp();
   const last = list[list.length - 1].p;
   const xl = list.map(l => ({ x: l.entry.start, label: dateLabel(l.entry) }));
   const pt = (f: (p: HistoryPlayer) => number | null, fmt: (v: number) => string) => list.map(l => ({ x: l.entry.start, y: f(l.p), tip: <span><b>{l.entry.date}</b> · {l.entry.team} · {l.p.player}<br />{f(l.p) === null ? '–' : fmt(f(l.p)!)}</span> }));
@@ -153,7 +154,7 @@ function MemberDetail({ member, list, close }: { member: string; list: Line[]; c
           { key: 'cons', label: 'Consumables', num: true, render: l => <span style={{ color: scoreColour(l.p.consScore, 0.99, 0.9) }}>{fmtPct(l.p.consScore)}</span> },
           { key: 'ench', label: 'Enchants', num: true, render: l => fmtPct(l.p.enchantPct) },
           { key: 'ilvl', label: 'Item level', num: true, render: l => l.p.ilvl },
-          { key: 'flags', label: 'Flags', wrap: true, render: l => <span className="small muted">{l.p.flags.join(', ') || '–'}</span> },
+          ...(officer ? [{ key: 'flags', label: 'Flags', wrap: true, render: (l: any) => <span className="small muted">{l.p.flags.join(', ') || '–'}</span> }] : []),
         ]} />
     </Card>
   );

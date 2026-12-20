@@ -10,6 +10,7 @@ import { Report, type Nav, type ReportTab } from './pages/Report';
 import { RosterPage } from './pages/Roster';
 import { SettingsPage } from './pages/Settings';
 import { useApp } from './state';
+import { OFFICER_TABS } from './officer';
 
 type Page = 'home' | 'report' | 'history' | 'roster' | 'settings' | 'help';
 interface Route { page: Page; nav: Nav }
@@ -47,7 +48,8 @@ export function App() {
   }, []);
   const go = (r: Route) => { const h = toHash(r); if (h !== window.location.hash) window.location.hash = h; else setRoute(r); };
   const open = (a: Analysis) => { app.setAnalysis(a); go({ page: 'report', nav: { tab: 'overview' } }); };
-  const page: Page = route.page === 'report' && !app.analysis ? 'home' : route.page;
+  const page: Page = (route.page === 'report' && !app.analysis) || (route.page === 'roster' && !app.officer) ? 'home' : route.page;
+  const nav: Nav = !app.officer && OFFICER_TABS.includes(route.nav.tab) ? { tab: 'overview' } : route.nav;
   useEffect(() => {
     const a = app.analysis;
     document.title = page === 'report' && a ? `${a.reports[0]?.date || ''} · ${GUILD.name} raid analyser` : `${GUILD.name} raid analyser`;
@@ -60,7 +62,7 @@ export function App() {
         <div className="topbar-inner">
           <a className="brand" href="#/home"><img className="mark" src={logo} alt="" width={36} height={36} /><span>{GUILD.name} <b>Raid Analyser</b></span></a>
           <nav className="nav" aria-label="Main">
-            {PAGES.filter(p => p.id !== 'report' || app.analysis).map(p => (
+            {PAGES.filter(p => (p.id !== 'report' || app.analysis) && (app.officer || (p.id !== 'roster' && p.id !== 'settings'))).map(p => (
               <button key={p.id} aria-current={page === p.id ? 'page' : undefined} onClick={() => go({ page: p.id, nav: p.id === 'report' ? { tab: route.nav.tab || 'overview' } : route.nav })}>{p.label}</button>
             ))}
           </nav>
@@ -71,7 +73,7 @@ export function App() {
         {!app.ready ? <p className="muted">Loading…</p> : (
           <>
             {page === 'home' && <Home open={open} />}
-            {page === 'report' && app.analysis && <Report a={app.analysis} nav={route.nav} go={nav => go({ page: 'report', nav })} />}
+            {page === 'report' && app.analysis && <Report a={app.analysis} nav={nav} go={nav => go({ page: 'report', nav })} />}
             {page === 'history' && <HistoryPage />}
             {page === 'roster' && <RosterPage />}
             {page === 'settings' && <SettingsPage />}
@@ -79,7 +81,7 @@ export function App() {
           </>
         )}
       </main>
-      <footer className="foot muted small">All data from Warcraft Logs (forever.warcraftlogs.com). Saved only in this browser. Not affiliated with Warcraft Logs or Blizzard.{location.protocol === 'file:' && <> Latest version: <a href={GUILD.siteUrl} target="_blank" rel="noreferrer">{GUILD.siteUrl.replace(/^https:\/\//, '').replace(/\/$/, '')}</a></>}</footer>
+      <footer className="foot muted small">All data from Warcraft Logs (forever.warcraftlogs.com). Saved only in this browser. Not affiliated with Warcraft Logs or Blizzard.{!app.officer && <> <a href="#/settings">Officer sign-in</a>.</>}{location.protocol === 'file:' && <> Latest version: <a href={GUILD.siteUrl} target="_blank" rel="noreferrer">{GUILD.siteUrl.replace(/^https:\/\//, '').replace(/\/$/, '')}</a></>}</footer>
     </>
   );
 }

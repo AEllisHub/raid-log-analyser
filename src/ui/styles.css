@@ -211,3 +211,5 @@ a.tier:hover { filter: brightness(1.15); }
 .loot-toggle .chev { width: 14px; color: var(--muted); font-size: 0.8em; }
 .card.loot-closed .card-head { margin-bottom: 0; border-bottom: 0; }
 .card.loot-closed.flush .card-head { padding-bottom: 14px; }
+
+.contents { display: contents; }

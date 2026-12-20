@@ -19,6 +19,7 @@ import { SHARED, shareFile } from '../../shared';
 import { useApp } from '../state';
 import { analyseAndStore } from '../run';
 import { downloadBlob } from '../image';
+import { OFFICER_TABS } from '../officer';
 
 export type ReportTab = 'overview' | 'talking' | 'players' | 'bosses' | 'pulls' | 'consumables' | 'buffs' | 'gear' | 'loot' | 'healers' | 'compare' | 'discord';
 const TABS: { id: ReportTab; label: string }[] = [
@@ -32,6 +33,7 @@ export interface Nav { tab: ReportTab; player?: string; boss?: string }
 
 export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => void }) {
   useEffect(() => { window.scrollTo({ top: 0 }); }, [nav.tab, nav.boss]);
+  const { officer } = useApp();
   const openPlayer = (key: string) => go({ ...nav, player: key });
   const openBoss = (boss: string) => go({ tab: 'bosses', boss });
   return (
@@ -53,7 +55,7 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
       </div>
       {(a.notes || []).map((n, i) => <p key={i} className="notice small no-print" role="status">{n}</p>)}
       <PercentileStatus a={a} />
-      <Tabs tabs={TABS} value={nav.tab} onChange={t => go({ tab: t })} />
+      <Tabs tabs={officer ? TABS : TABS.filter(t => !OFFICER_TABS.includes(t.id))} value={nav.tab} onChange={t => go({ tab: t })} />
       {nav.tab === 'overview' && <Overview a={a} openPlayer={openPlayer} openBoss={openBoss} go={t => go({ tab: t })} />}
       {nav.tab === 'talking' && <TalkingTab a={a} openPlayer={openPlayer} />}
       {nav.tab === 'players' && <PlayersTab a={a} openPlayer={openPlayer} />}

@@ -4,6 +4,7 @@ import { clearCache, exportAll, importAll, load } from '../../store/db';
 import { Card } from '../components/ui';
 import { downloadBlob } from '../image';
 import { useApp, type Settings } from '../state';
+import { OfficerLockCard, OfficerSignIn } from './OfficerLock';
 
 const WEBHOOK = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 
@@ -52,8 +53,10 @@ export function SettingsPage() {
     } catch { bad("That file isn't a backup from this app."); }
   }
 
+  if (!app.officer) return <div className="stack"><OfficerSignIn /></div>;
   return (
     <div className="stack">
+      <OfficerLockCard />
       {msg.text && <p className={`notice ${msg.tone}`} role="status">{msg.text}</p>}
       <div className="grid two">
         <Card title="Warcraft Logs key" sub="Leave empty to use the guild key built into this file. Each key allows 800 requests an hour, shared by everyone using it, and a full two-log night uses about 250. Officers who analyse often should use their own free key.">

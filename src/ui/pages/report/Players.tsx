@@ -1,3 +1,4 @@
+import { useApp } from '../../state';
 import { useState } from 'react';
 import type { Analysis, PlayerSummary } from '../../../analysis/types';
 import { Scatter } from '../../components/charts';
@@ -6,6 +7,7 @@ import { teamIndex, useDerived } from '../../derive';
 
 export function PlayersTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string) => void }) {
   const d = useDerived(a);
+  const { officer } = useApp();
   const [role, setRole] = useState('All');
   const [team, setTeam] = useState('All');
   const teams = ['All', ...new Set(a.players.map(p => p.team))];
@@ -35,7 +37,7 @@ export function PlayersTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
           { key: 'cons', label: 'Consumables', num: true, value: p => p.consScore, render: p => <Meter value={p.consScore} colour={scoreColour(p.consScore, 0.99, 0.9)} /> },
           { key: 'ench', label: 'Enchants', num: true, value: p => p.enchantPct, render: p => <span style={{ color: scoreColour(p.enchantPct, 1, 0.8) }}>{fmtPct(p.enchantPct)}</span> },
           { key: 'ilvl', label: 'ilvl', num: true, value: p => p.ilvl },
-          { key: 'point', label: 'Talking point', value: p => typeOf(p), render: p => { const t = typeOf(p); return t === 'Shout out' ? <Tone tone="good">Shout out</Tone> : t === 'Conversation' ? <Tone tone="improve">Talk</Tone> : t === 'Watch next week' ? <Tone tone="watch">Watch</Tone> : <Tone tone="neutral">On track</Tone>; } },
+          ...(!officer ? [] : [{ key: 'point', label: 'Talking point', value: (p: any) => typeOf(p), render: (p: any) => { const t = typeOf(p); return t === 'Shout out' ? <Tone tone="good">Shout out</Tone> : t === 'Conversation' ? <Tone tone="improve">Talk</Tone> : t === 'Watch next week' ? <Tone tone="watch">Watch</Tone> : <Tone tone="neutral">On track</Tone>; } }]),
         ]} />
       </Card>
       <Card title="Average against percentile" sub="Right = above our own players of the same class. Up = high against every guild on Forever (WCL percentile). Bottom-right means strong for the raid but the raid as a whole has room to grow; top-left means strong globally on fewer kills or with weaker raid support.">

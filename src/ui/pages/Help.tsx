@@ -1,3 +1,4 @@
+import { useApp } from '../state';
 import type { ReactNode } from 'react';
 import { Card } from '../components/ui';
 
@@ -7,20 +8,21 @@ const Item = ({ t, children }: { t: string; children: ReactNode }) => (
 
 /** How every number is worked out, so officers can explain it to raiders without asking anyone. */
 export function HelpPage() {
+  const { officer } = useApp();
   return (
     <div className="stack">
       <Card title="How to use it" sub="Two links in, everything out. No AI and no spreadsheets: every number comes from your Warcraft Logs reports.">
         <ol style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
           <li>On <b>Analyse</b>, paste the Team Blind link first and the Team Behind link second, then press Analyse. A full night takes a minute or two.</li>
-          <li>Start on <b>Overview</b>, then <b>Talking points</b> for who to praise and who to talk to. Click any player for their report card.</li>
+          {officer ? <li>Start on <b>Overview</b>, then <b>Talking points</b> for who to praise and who to talk to. Click any player for their report card.</li> : <li>Start on <b>Overview</b>, then click any player (yourself included) for their report card.</li>}
           <li>Use <b>Bosses</b> to see what each fight does, what kills people and who takes avoidable damage.</li>
-          <li>Open <b>Discord post</b>, check the lines, and copy or post the picture.</li>
-          <li><b>History</b> builds up as you analyse nights. Use Settings › Export backup to share it with another officer.</li>
+          {officer && <li>Open <b>Discord post</b>, check the lines, and copy or post the picture.</li>}
+          <li><b>History</b> builds up as you analyse nights.{officer && ' Use Settings › Export backup to share it with another officer.'}</li>
           <li>Two logs from different nights are compared night against night instead of team against team.</li>
         </ol>
       </Card>
 
-      <Card title="How players are compared" sub="Two scores for every DPS and healer. Use them together to decide what a talking point is really about.">
+      <Card title="How players are compared" sub="Two scores for every DPS and healer. Use them together to see what a number is really telling you.">
         <Item t="1. WCL percentile (the main measure)">Straight from Warcraft Logs. Each kill is ranked against <b>every logged kill of that boss by the same class and spec on Forever</b>, from every guild. A percentile of 80 means that kill's DPS (or HPS for healers) beat 80% of them. 50 is the middle; 75+ is strong; under 25 is worth a conversation. The app shows the average over a player's kills and their best. Kill time isn't adjusted separately: DPS already includes it, so a slow, messy kill pulls everyone's percentile down.</Item>
         <Item t="2. vs class average (our own raid)">A player's DPS on a kill against the middle (median) of <b>our</b> players of the same class on the same boss that night, across both teams. 100% is the middle of our rogues, our warlocks and so on. If fewer than 3 of that class killed the boss, they are compared with all our melee or all our ranged instead (hover the number to see which). Healers are compared with their own team's healers, because healing depends on the damage the team takes.</Item>
         <Item t="Reading them together">
@@ -47,7 +49,7 @@ export function HelpPage() {
         <Item t="Consumables">A flask, battle and guardian elixir (or a flask), food and a weapon oil or stone, checked at the first 20 seconds of every boss pull. Forever's own snapshot misses many buffs, so each one is rebuilt from the whole night's buff events: a buff that fades proves it was up before that, for up to its duration. Elixirs are optional for healers, hunters aren't expected to flask, and the weapon isn't counted for hunters or feral druids.</Item>
         <Item t="Enchants">Uses each player's most complete gear record. A slot is expected when at least half the raid enchants it (Forever has neck and off-hand enchants). Upgrades are a higher version of the same enchant that someone in the raid already has. Wrong-stat means caster stats on physical classes or the reverse (Retribution, Protection and Enhancement are not checked).</Item>
         <Item t="Flasks that can't be seen">Warcraft Logs only knows about a buff if it is in the start-of-pull snapshot or if it is gained or lost while logging. In logs before about 18 December 2026 the snapshot left out the new Natural flasks, so one drunk before the raid and never lost is invisible. On those nights a player with no flask on record shows "can't tell" and it isn't counted against them. Later logs include the Natural flasks in the snapshot, so "no flask" there means Warcraft Logs has none on any pull.</Item>
-        <Item t="Loot priority">The Loot tab lists every drop from Hyjal Summit, Barrow Deeps and Onyxia, with who should get it next. The order is: the rank Wowhead's best-in-slot guide gives the item for that player's spec (BiS, Great, Good, Option), then the biggest item-level gain over the weakest item they wear in that slot, then whoever has fewer raid pieces. A player is left out when they already wear the item or something Wowhead rates as good or better. "Can use" means that spec's Wowhead guide has no raid drops yet, so the match is on armour, weapon type and role. Gear comes from the logs; the loot tables and Wowhead lists are built into the app and dated on the Loot tab. Beside it, "Attendance and drops received" shows how many saved raid nights each member attended and which raid drops first appeared on them, taken from the gear worn in the nights saved in this browser. Those are shown for officers to weigh and don't change the order, so treat it as a starting point for loot council.</Item>
+{officer && <Item t="Loot priority">The Loot tab lists every drop from Hyjal Summit, Barrow Deeps and Onyxia, with who should get it next. The order is: the rank Wowhead's best-in-slot guide gives the item for that player's spec (BiS, Great, Good, Option), then the biggest item-level gain over the weakest item they wear in that slot, then whoever has fewer raid pieces. A player is left out when they already wear the item or something Wowhead rates as good or better. "Can use" means that spec's Wowhead guide has no raid drops yet, so the match is on armour, weapon type and role. Gear comes from the logs; the loot tables and Wowhead lists are built into the app and dated on the Loot tab. Beside it, "Attendance and drops received" shows how many saved raid nights each member attended and which raid drops first appeared on them, taken from the gear worn in the nights saved in this browser. Those are shown for officers to weigh and don't change the order, so treat it as a starting point for loot council.</Item>}
         <Item t="Deaths">Counted once per player per pull. <b>On a wipe, deaths stop counting once the attempt is lost</b>: when a quarter of the raid is dead (5 in a 20-man, 3 in a 10-man), or as soon as 4 or more die within 10 seconds of each other (3 in a 10-man). The deaths before that point, and the first of a quick run, still count, because they are the ones that caused the wipe. The rest show as hollow dots on the boss page and are never held against anyone. Kills count every death. A priest's Spirit of Redemption isn't counted twice. Early deaths are within 45 seconds of the pull.</Item>
         <Item t="Downtime">Time from the first to the last 20-man boss pull, minus all time in combat (bosses and trash). Over 35% is flagged.</Item>
         <Item t="Healer mana">From cast events on kills: mana spent, healing per mana, mana left at the kill and time out of mana (from 5% or less until back over 10%). Ideal is 0–15% left without running dry. Mana potions, Demonic and Dark Runes, Innervate and Mana Tide are counted.</Item>
@@ -63,11 +65,19 @@ export function HelpPage() {
         <Item t="Casts">What the boss casts on most pulls, when it first casts it and how often after that, plus the debuffs it puts on players and what kills people on wipes and kills.</Item>
       </Card>
 
+      {officer && <>
       <Card title="Talking points">
         <Item t="How they're picked">Each player gets facts that went well and facts to work on, each with a weight. Players with a clear positive balance become <b>Shout outs</b> (up to 5), players with the most to work on become <b>Conversations</b> (up to 9), and the rest are <b>Watch next week</b> or <b>On track</b>. Anything flagged on their previous night is marked "Also flagged last time".</Item>
         <Item t="Tone">The wording is factual and neutral so officers can quote it directly. Give context first: curse, interrupt or main-tank healing duties lower raw numbers, and one kill is a small sample.</Item>
         <Item t="Discord">Shout outs name players. Key takeaways and improvements never name or single out anyone.</Item>
       </Card>
+      <Card title="Officer and raider views">
+        <Item t="Two views">Without the officer password the app shows the raider view: the night, bosses, pulls, consumables, buffs, gear, healers, history and everyone's report card. Talking points, the Discord post, loot order, roster and settings only show after an officer signs in (the "Officer sign-in" link at the bottom of the page).</Item>
+        <Item t="Report cards for raiders">In the raider view a report card lists what went well and "quick wins for next raid". It has no shout-out, conversation or watch labels, and nothing is coloured as a failing.</Item>
+        <Item t="The password">Set or change it in Settings › Officer password. Only a scrambled fingerprint of it is stored in the app, never the password. Use Settings › Preview the raider view to check what raiders see.</Item>
+        <Item t="Its limit">It keeps officer screens out of sight; it isn't encryption. The app and the logs are public, so someone who reads the source code could work the same notes out.</Item>
+      </Card>
+      </>}
 
       <Card title="Limits and privacy">
         <Item t="Requests">Warcraft Logs allows 800 requests an hour per key, shared by everyone using that key (the officer sheet uses the same guild key). A two-log night uses about 250. Answers are saved on this computer, so opening or re-running a finished night costs nothing. Officers who analyse often should add their own free key in Settings.</Item>
