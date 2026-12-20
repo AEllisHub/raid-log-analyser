@@ -26,7 +26,7 @@ export const GUILD = {
    * Officer lock: a scrambled fingerprint of the officer password (never the password itself).
    * Make a new one in the app: Settings > Officer password > Create. Empty = no lock, everyone sees the officer screens.
    */
-  officerLock: '',
+  officerLock: 'v1.310000._hyXPck-Dmhy-eTvUygZuA.MBr62z7h998piueMK3xJTsGXyDu_-tCZsqv2awLPMz4',
   /** Where the team opens the latest version (GitHub Pages). */
   siteUrl: 'https://aellishub.github.io/raid-log-analyser/',
 };
