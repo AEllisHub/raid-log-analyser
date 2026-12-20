@@ -10,6 +10,7 @@ import { duplicateFortyMan, type RawFight, type RawReport } from '../api/fetchRe
 import { consumableIntervals, fightBuffIntervals, indexTracked, snapshotMissesNewConsumables, trackedFightIntervals } from './consumables';
 import { explainDps } from './explain';
 import { rotationByPlayer } from './rotation';
+import { attachCasts } from './casts';
 import { gearAudit } from './gear';
 import { healerKills, healerTiming, topSpell } from './healers';
 import { bossKnowledge } from './boss';
@@ -273,6 +274,8 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const gear = gearAudit(gearBest, rows);
   const why = explainDps(fightReps, rows, nickOf);
   const rot = rotationByPlayer(reps.map(r => ({ raw: r.raw, fights: r.fights, index: r.index, id2name: r.id2name })), rows, nickOf);
+  rot.bands.forEach(b => { (b.row.dotBands = b.row.dotBands || {})[b.ability] = b.list; });
+  const cast = attachCasts(reps, rows, icon, rot.isDot);
 
   // ---------------------------------------------------------------- per player per team
   const byPlayer: Record<string, Row[]> = {};
@@ -361,7 +364,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const buffsSeen = TRACKED_BUFFS.map(b => b.label).filter(l => rows.some(r => (r.buffs[l] || 0) > 0));
   if (windfuryEstimate(players, rows)) buffsSeen.unshift('Windfury');
   const bosses = bossOrder.map(b => bossKnowledge(b, pulls, rows));
-  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
+  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, hasCasts: cast.hasCasts, hasWipeCasts: cast.hasWipeCasts, abil: cast.abil, cdGap: cast.cdGap, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
 }
 
 /**

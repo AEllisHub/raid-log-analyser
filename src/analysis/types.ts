@@ -49,6 +49,10 @@ export interface Row {
   /** Debuffs enemies put on this player: name -> applications. */
   debuffsGot: Record<string, number>;
   ilvl: number;
+  /** Every cast as [tenths of a second from the pull, index into Analysis.abil], flattened. */
+  casts?: number[];
+  /** When each of this player's DoTs was ticking on any enemy, as [start, end] in tenths of a second, flattened. */
+  dotBands?: Record<string, number[]>;
 }
 
 export interface HealerKill {
@@ -108,6 +112,14 @@ export interface Analysis {
   healers: HealerKill[];
   /** True when the logs carried per-player debuff events, so DoT uptime could be worked out. */
   hasRotation?: boolean;
+  /** True when casts were kept per kill, so the fight-by-fight breakdown can be shown. */
+  hasCasts?: boolean;
+  /** True when wipes carry casts too (nights fetched after attempt breakdowns were added). */
+  hasWipeCasts?: boolean;
+  /** Ability names that Row.casts points into. */
+  abil?: string[];
+  /** Cooldown -> its length in seconds, learnt from the shortest gap between two uses in one fight. */
+  cdGap?: Record<string, number>;
   /** Ability name -> icon file, for anything shown with an icon. */
   icons: Record<string, string>;
   /** Tracked buff labels that anyone in the logs actually had. */

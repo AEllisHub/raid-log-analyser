@@ -2,6 +2,7 @@ import type { Insight } from '../../../analysis/talking';
 import { useApp } from '../../state';
 import { LootWishlist } from './Loot';
 import { RotationCard } from './Rotation';
+import { FightBreakdown } from './FightReview';
 import { KillBars } from '../../components/fightCharts';
 import { useRef, useState } from 'react';
 import { avoidableOf } from '../../../analysis/avoidable';
@@ -82,6 +83,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               <KillBars rows={rows} />
             </Card>
           )}
+          <FightBreakdown a={a} p={p} rows={rows} sets={d.sets} openBoss={b => { close(); openBoss(b); }} />
           <div className="grid two">
             {officer ? (
               <Card title="Talking points" sub="From this night's logs.">

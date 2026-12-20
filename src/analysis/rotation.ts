@@ -19,9 +19,15 @@ export interface Rotation { dots: DotStat[]; cds: CdStat[]; notes: RotationNote[
 interface Rep { raw: RawReport; fights: RawReport['fights']; index: number; id2name: Record<number, string> }
 const ON = new Set(['applydebuff', 'refreshdebuff', 'applydebuffstack']);
 const pct = (x: number) => `${Math.round(100 * x)}%`;
+/** Overlapping intervals joined up, in time order. */
+export function union(list: [number, number][]): [number, number][] {
+  const out: [number, number][] = [];
+  [...list].filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]).forEach(([s, e]) => { const l = out[out.length - 1]; if (l && s <= l[1]) l[1] = Math.max(l[1], e); else out.push([s, e]); });
+  return out;
+}
 
 /** Returns player key (`${team}|${character}`) -> rotation, and whether any log had the data. */
-export function rotationByPlayer(reps: Rep[], rows: Row[], nick: (p: string) => string): { by: Record<string, Rotation>; hasData: boolean } {
+export function rotationByPlayer(reps: Rep[], rows: Row[], nick: (p: string) => string): { by: Record<string, Rotation>; hasData: boolean; bands: { row: Row; ability: string; list: number[] }[]; isDot: (cls: string, ability: string) => boolean } {
   const rowOf: Record<string, Row> = {};
   rows.forEach(r => { if (r.kill) rowOf[`${r.report}|${r.fightId}|${r.player}`] = r; });
   // per player key -> ability -> uptimes on the kills where they applied it
@@ -32,6 +38,7 @@ export function rotationByPlayer(reps: Rep[], rows: Row[], nick: (p: string) => 
   // class|ability -> evidence that it is a DoT someone maintains
   const ev: Record<string, { ticks: boolean; cast: boolean; bands: number[]; perCast: number[]; icon?: string }> = {};
   let hasData = false;
+  const rawBands: { row: Row; ability: string; list: number[] }[] = [];
 
   reps.forEach(r => r.fights.filter(f => f.kill && f.playerDebuffs).forEach(f => {
     hasData = true;
@@ -58,21 +65,31 @@ export function rotationByPlayer(reps: Rep[], rows: Row[], nick: (p: string) => 
     });
     Object.keys(open).forEach(key => { (iv[key] = iv[key] || []).push([open[key], f.end_time]); });
     const best: Record<string, number> = {}, total: Record<string, number> = {}, castN: Record<string, number> = {};
+    // every target counts: a player sent to the adds, or a boss that changes body mid-fight, still had the DoT working
+    const perAb: Record<string, [number, number][]> = {};
     Object.entries(iv).forEach(([key, list]) => {
       const [n, a] = key.split('\t');
       const row = rowOf[`${r.index}|${f.id}|${n}`];
       if (!row) return;
-      const aliveEnd = row.deathS !== null && row.deathS !== undefined ? f.start_time + row.deathS * 1000 : f.end_time;
-      const span = aliveEnd - f.start_time;
       const x = ev[`${row.cls}|${a}`];
       list.forEach(([s, e]) => { if (e < f.end_time - 500) x.bands.push(e - s); });   // a band cut off by the kill says nothing about its length
+      (perAb[`${n}\t${a}`] = perAb[`${n}\t${a}`] || []).push(...list);
+    });
+    Object.entries(perAb).forEach(([key, list]) => {
+      const [n, a] = key.split('\t');
+      const row = rowOf[`${r.index}|${f.id}|${n}`];
+      const x = ev[`${row.cls}|${a}`];
+      const aliveEnd = row.deathS !== null && row.deathS !== undefined ? f.start_time + row.deathS * 1000 : f.end_time;
+      const span = aliveEnd - f.start_time;
       if (ticks[n]?.has(a)) x.ticks = true;
       if (casts[n]?.[a]) x.cast = true;
+      const merged = union(list.map(([s, e]) => [Math.max(s, f.start_time), Math.min(e, f.end_time)] as [number, number]));
+      rawBands.push({ row, ability: a, list: merged.flatMap(([s, e]) => [Math.round((s - f.start_time) / 100), Math.round((e - f.start_time) / 100)]) });
       if (span < 20000) return;
-      const covered = list.reduce((t, [s, e]) => t + Math.max(0, Math.min(e, aliveEnd) - Math.max(s, f.start_time)), 0);
+      const covered = merged.reduce((t, [s, e]) => t + Math.max(0, Math.min(e, aliveEnd) - s), 0);
       const k2 = `${row.team}|${n}\t${a}`;
-      total[k2] = (total[k2] || 0) + covered; castN[k2] = casts[n]?.[a] || 0;
-      best[k2] = Math.max(best[k2] || 0, Math.min(1, covered / span));
+      total[k2] = covered; castN[k2] = casts[n]?.[a] || 0;
+      best[k2] = Math.min(1, covered / span);
     });
     Object.entries(best).forEach(([k2, u]) => {
       const [k, a] = k2.split('\t');
@@ -131,5 +148,5 @@ export function rotationByPlayer(reps: Rep[], rows: Row[], nick: (p: string) => 
     });
     if (dots.length || cds.length || notes.length) by[k] = { dots, cds, notes };
   });
-  return { by, hasData };
+  return { by, hasData, bands: rawBands.filter(b => isDot(b.row.cls, b.ability)), isDot };
 }

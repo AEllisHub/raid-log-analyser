@@ -30,7 +30,7 @@ export function RotationCard({ a, p }: { a: Analysis; p: PlayerSummary }) {
   if (!a.hasRotation) return p.role === 'Melee' || p.role === 'Ranged' ? <Card title="Rotation"><p className="muted" style={{ margin: 0 }}>{RERUN}</p></Card> : null;
   if (!r) return null;
   return (
-    <Card title="Rotation" sub="From the logs on boss kills. Uptime is the share of the fight (while alive) that the effect was on their main target.">
+    <Card title="Rotation" sub="From the logs on boss kills. Uptime is the share of the fight (while alive) that the effect was ticking on an enemy.">
       <div className="stack" style={{ gap: 14 }}>
         {r.dots.length > 0 && (
           <div>
@@ -71,7 +71,7 @@ export function RotationTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: st
   return (
     <div className="stack">
       <div className="row"><span className="muted">Team:</span>{teams.map(t => <button key={t} className={`btn small ${team === t ? 'primary' : ''}`} aria-pressed={team === t} onClick={() => setTeam(t)}>{t}</button>)}</div>
-      <Card className="flush" title="DoT uptime" sub="How much of each boss kill (while alive) a player's damage-over-time effects were on their main target. Which effects count is learnt from the logs: they deal damage, are applied by a cast, and one cast lasts 8 seconds or more. Fights with target swaps lower everyone's number, so compare players of the same spec.">
+      <Card className="flush" title="DoT uptime" sub="How much of each boss kill (while alive) a player's damage-over-time effects were ticking on an enemy. Which effects count is learnt from the logs: they deal damage, are applied by a cast, and one cast lasts 8 seconds or more. Fights with target swaps lower everyone's number, so compare players of the same spec.">
         <DataTable rowKey={p => p.key} rows={dotters} initialSort="spec" initialDir="asc" onRow={p => openPlayer(p.key)} columns={[
           { key: 'p', label: 'Player', value: p => p.member, render: p => <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={p.spec} /> },
           { key: 'spec', label: 'Team', value: p => p.spec + p.member, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },

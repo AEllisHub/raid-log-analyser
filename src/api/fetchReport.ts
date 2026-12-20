@@ -37,6 +37,9 @@ export interface RawFight extends FightInfo {
   enemyDebuffs: any[];
   /** Debuffs players put on enemies, with who applied them (kills only; absent in nights fetched before DoT uptime existed). */
   playerDebuffs?: any[];
+  /** The same two streams for wipes of 30 seconds or more (absent in nights fetched before attempt breakdowns existed). */
+  wipeCasts?: any[];
+  wipeDebuffs?: any[];
 }
 export interface RawReport {
   code: string;
@@ -117,8 +120,14 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
       f.kill ? wcl.events('casts', code, f.start_time, f.end_time, { filter: 'type = "cast"' }, cacheable) : Promise.resolve(undefined),
       f.kill ? wcl.events('debuffs', code, f.start_time, f.end_time, { hostility: 1 }, cacheable).then(slimDebuffs) : Promise.resolve(undefined),
     ]);
+    // wipes of half a minute or more get the same cast-by-cast detail, kept apart so the kill-only sums don't change
+    const longWipe = !f.kill && f.end_time - f.start_time >= 30000;
+    const [wipeCasts, wipeDebuffs] = longWipe ? await Promise.all([
+      wcl.events('casts', code, f.start_time, f.end_time, { filter: 'type = "cast"' }, cacheable).then(slimCasts),
+      wcl.events('debuffs', code, f.start_time, f.end_time, { hostility: 1 }, cacheable).then(slimDebuffs),
+    ]) : [undefined, undefined];
     return {
-      ...f, damage, healing, taken, debuffs, casts, playerDebuffs, deaths: { entries: deathBy[f.id] || [] },
+      ...f, damage, healing, taken, debuffs, casts, playerDebuffs, wipeCasts, wipeDebuffs, deaths: { entries: deathBy[f.id] || [] },
       ci: (ciBy[f.id] || []).filter(e => e.timestamp <= f.start_time + 5000),
       buffEvents: tracked.filter(e => e.timestamp >= f.start_time && e.timestamp <= f.end_time),
       enemyCasts: ecBy[f.id] || [], enemyDebuffs: edBy[f.id] || [],
@@ -132,6 +141,7 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
 }
 
 /** Keeps only what DoT uptime needs from each debuff event, so a saved night stays small. */
+const slimCasts = (evs: any[]) => evs.map(e => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } }));
 const slimDebuffs = (evs: any[]) => evs.map(e => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, targetID: e.targetID, targetInstance: e.targetInstance, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } }));
 
 /** The deaths table returns at most 200 deaths, so a long night is read in parts. */
