@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addBuffCasts } from '../src/api/fetchReport';
+import { potKind, potionsOf } from '../src/analysis/potions';
 import { applySelfBuffs, classifySelfBuffs } from '../src/analysis/selfbuffs';
 import { mechanicsFor } from '../src/analysis/mechanics';
 import { reviewKill } from '../src/analysis/review';
@@ -138,4 +139,21 @@ test('self-buffs with no button press: a rare long one is a cooldown, a frequent
   const out = applySelfBuffs(reps, () => {});
   assert.equal(reps[0].fights[0].casts.filter((c: any) => c.ability.name === 'Hidden Burn' && c.fromBuff).length, 2);
   assert.equal(out.procs['0|1|Mage A']['Hot Streak'].length, 12);
+});
+
+test('potions: kinds, the shared two-minute cooldown and what was possible', () => {
+  assert.equal(potKind('Mighty Rage'), 'damage');
+  assert.equal(potKind('Restore Mana'), 'mana');
+  assert.equal(potKind('Healing Potion'), 'healing');
+  assert.equal(potKind('Major Healthstone'), 'healthstone');
+  assert.equal(potKind('Create Healthstone'), null);
+  assert.equal(potKind('Demonic Rune'), 'rune');
+  assert.equal(potKind('Goblin Sapper Charge'), 'explosive');
+  assert.equal(potKind('Greater Stoneshield'), 'defensive');
+  assert.equal(potKind('Mortal Strike'), null);
+  const abil = ['Mighty Rage', 'Mortal Strike', 'Major Healthstone', 'Healing Potion'];
+  const r = row({ dur: 250, casts: [50, 0, 60, 1, 900, 2, 1300, 3] });
+  const p = potionsOf({ abil } as unknown as Analysis, r)!;
+  assert.deepEqual([p.potions, p.possible, p.by.damage, p.by.healing, p.by.healthstone], [2, 3, 1, 1, 1]);
+  assert.equal(potionsOf({ abil } as unknown as Analysis, row({ dur: 250 })), null);
 });

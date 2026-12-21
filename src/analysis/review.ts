@@ -4,6 +4,7 @@
  * and the data for a cast timeline. Everything comes from the saved night (no extra look-ups),
  * and every comparison is with the best player of the same spec on the same boss.
  */
+import { POTION_CD, POT_LABEL, SHARED, potionsOf, type PotStats, type PotUse } from './potions';
 import { CLEAVE_ONLY, COOLDOWNS, CORE_ABILITIES, DUTY, MULTI_TARGET_SHARE, NOT_A_COOLDOWN } from '../config/game';
 import { avoidableOf } from './avoidable';
 import type { Analysis, HealerKill, PlayerSummary, Pull, Row } from './types';
@@ -11,7 +12,7 @@ import { median, mmss } from './util';
 
 export type Severity = 'major' | 'medium' | 'minor';
 export interface RuleItem { label: string; icon?: string; value: number; text: string; na?: boolean }
-export interface Rule { id: string; name: string; why: string; value: number; target: number; items: RuleItem[] }
+export interface Rule { id: string; name: string; why: string; value: number; target: number; items: RuleItem[]; /** Shown for reference: not part of the score. */ info?: boolean }
 export interface Suggestion { severity: Severity; icon?: string; what: string; why: string }
 export interface Lane { ability: string; icon?: string; times: number[] }
 export interface DotLane { ability: string; icon?: string; bands: [number, number][]; uptime: number }
@@ -23,7 +24,7 @@ export interface KillReview {
   score: number | null;
   hasCasts: boolean;
   rules: Rule[]; suggestions: Suggestion[];
-  cds: Lane[]; lanes: Lane[]; procs: Lane[]; dots: DotLane[]; gaps: [number, number][]; boss: Lane[];
+  cds: Lane[]; lanes: Lane[]; procs: Lane[]; pots: Lane[]; dots: DotLane[]; gaps: [number, number][]; boss: Lane[];
   castsPerMin: number; avoidable: number; avoidableMedian: number; healer?: HealerKill;
 }
 
@@ -324,6 +325,28 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
     if (healer.overheal >= 0.55 && healer.topSpell) sug.push({ severity: 'minor', icon: icon(healer.topSpell), what: 'Trim the overhealing', why: `${pc(healer.overheal)} of the healing landed on full health bars, most of it from ${healer.topSpell}.` });
   }
 
+  // ---- potions and other combat items: what was pressed and how much of the potion cooldown was used
+  const pot = potionsOf(a, row), pots: Lane[] = [];
+  if (pot && alive >= 30) {
+    const byName: Record<string, PotUse[]> = {};
+    pot.uses.forEach(u => (byName[u.name] ||= []).push(u));
+    Object.entries(byName).forEach(([n, us]) => pots.push({ ability: n, icon: icon(n), times: us.map(u => u.t) }));
+    const items: RuleItem[] = [{ label: 'Potion cooldown used', value: pot.potions / pot.possible, text: `${pot.potions} of ${pot.possible} possible in ${mmss(alive)}` }];
+    Object.entries(byName).forEach(([n, us]) => items.push({ label: `${n}${us.length > 1 ? ` ×${us.length}` : ''}`, icon: icon(n), value: 1, na: true, text: `${POT_LABEL[us[0].kind].replace(/s$/, '').toLowerCase()} · at ${us.map(u => mmss(u.t)).join(', ')}` }));
+    rules.push({ id: 'pots', name: 'Potions and items', target: 1, value: pot.potions / pot.possible, items, info: true,
+      why: 'All potions share one two-minute cooldown, so a fight has room for one at the pull and another every two minutes. Runes, mana gems, healthstones and explosives have their own cooldowns and are listed for reference. Shown for information: it is not part of the score.' });
+    // who else of this role drank a damage potion on this pull: only raised where it is clearly the raid's habit
+    if (dps && row.kill && alive >= 60 && !pot.by.damage) {
+      const same = a.rows.filter(r => r.pullKey === row.pullKey && r.role === row.role && r !== row).map(r => potionsOf(a, r)).filter((x): x is PotStats => !!x);
+      const drank = same.filter(x => x.by.damage > 0).length;
+      if (same.length >= 3 && drank / same.length >= 0.34) sug.push({ severity: 'minor', what: 'Add a damage potion', why: `No damage potion on this kill. ${drank} of the other ${same.length} ${row.role.toLowerCase()} damage dealers drank one.` });
+    }
+    if (row.died && !row.wiped && row.deathS !== null && row.deathS >= 20) {
+      const saved = pot.uses.some(u => (u.kind === 'healing' || u.kind === 'healthstone') && u.t >= alive - 30), onCd = pot.uses.some(u => SHARED.includes(u.kind) && u.kind !== 'healing' && u.t > alive - POTION_CD);
+      if (!saved) sug.push({ severity: 'minor', what: 'Reach for a healthstone or healing potion', why: `Nothing was pressed to self-heal in the 30s before going down at ${mmss(alive)}.${onCd ? ' The potion cooldown was in use, so a healthstone was the option.' : ''}` });
+    }
+  }
+
   // ---- lanes for the timeline
   const cdSet = new Set(cds.map(c => c.ability)), dotSet = new Set(dots.map(d => d.ability));
   // procs: buffs that came up on their own, plus the few the log writes down as a "cast" (Missile Barrage)
@@ -338,6 +361,7 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
   const order: Record<Severity, number> = { major: 0, medium: 1, minor: 2 };
   sug.sort((x, y) => order[x.severity] - order[y.severity]);
   void dotSet;
-  const score = dur >= 30 && rules.length ? Math.round(100 * rules.reduce((t, r) => t + Math.min(1, r.target ? r.value / r.target : 1), 0) / rules.length) : null;
-  return { row, pull, dur, alive, dps, peer, top, score, hasCasts, rules, suggestions: sug, cds, lanes, procs, dots, gaps, boss, castsPerMin: perMin(allTimes.length, alive), avoidable, avoidableMedian, healer };
+  const scored = rules.filter(r => !r.info);
+  const score = dur >= 30 && scored.length ? Math.round(100 * scored.reduce((t, r) => t + Math.min(1, r.target ? r.value / r.target : 1), 0) / scored.length) : null;
+  return { row, pull, dur, alive, dps, peer, top, score, hasCasts, rules, suggestions: sug, cds, lanes, procs, pots, dots, gaps, boss, castsPerMin: perMin(allTimes.length, alive), avoidable, avoidableMedian, healer };
 }

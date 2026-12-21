@@ -1,3 +1,4 @@
+import { potionsOf } from '../../../analysis/potions';
 import type { Insight } from '../../../analysis/talking';
 import { useApp } from '../../state';
 import { LootWishlist } from './Loot';
@@ -137,6 +138,7 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
               { key: 'e', label: 'Elixir', value: r => r.battle + r.guardian, render: r => yes(r.battle || r.guardian) },
               { key: 'fo', label: 'Food', value: r => r.food, render: r => yes(r.food) },
               { key: 'w', label: 'Weapon', value: r => r.weapon, render: r => yes(r.weapon) },
+              { key: 'pot', label: 'Potions and items', wrap: true, value: r => potionsOf(a, r)?.uses.length ?? -1, render: r => { const x = potionsOf(a, r); return x ? <span className="small muted" title={x.uses.map(u => `${u.name} at ${fmtTime(u.t)}`).join('\n')}>{x.uses.length ? Object.entries(x.uses.reduce<Record<string, number>>((m, u) => { m[u.name] = (m[u.name] || 0) + 1; return m; }, {})).map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(', ') : 'none'}</span> : <span className="cell-na">n/a</span>; } },
               { key: 'av', label: 'Avoidable', num: true, value: r => avoidableOf(r, d.sets), render: r => fmtK(avoidableOf(r, d.sets)) },
             ]} />
           </Card>

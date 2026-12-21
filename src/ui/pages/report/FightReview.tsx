@@ -50,20 +50,20 @@ function Checklist({ rules, officer }: { rules: Rule[]; officer: boolean }) {
   return (
     <div className="stack" style={{ gap: 6 }}>
       {rules.map(r => {
-        const met = r.value >= r.target - 0.005, isOpen = open[r.id] ?? !met;
-        const colour = met ? 'var(--good)' : officer ? (r.value >= r.target * 0.8 ? 'var(--warn)' : 'var(--bad)') : 'var(--accent)';
+        const met = r.value >= r.target - 0.005, isOpen = open[r.id] ?? (r.info ? r.items.length > 1 : !met);
+        const colour = r.info ? '#8a8fa3' : met ? 'var(--good)' : officer ? (r.value >= r.target * 0.8 ? 'var(--warn)' : 'var(--bad)') : 'var(--accent)';
         return (
           <div key={r.id} className="rule">
             <button className="rule-head" aria-expanded={isOpen} onClick={() => setOpen(o => ({ ...o, [r.id]: !isOpen }))}>
               <span className="chev" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
-              <span style={{ color: met ? 'var(--good)' : 'var(--muted)', width: 14 }} aria-hidden="true">{met ? '✓' : '○'}</span>
+              <span style={{ color: met && !r.info ? 'var(--good)' : 'var(--muted)', width: 14 }} aria-hidden="true">{r.info ? 'i' : met ? '✓' : '○'}</span>
               <span className="rule-name">{r.name}</span>
               <span className="rule-bar"><span className="track"><span className="fill" style={{ width: `${Math.min(1, r.value) * 100}%`, background: colour }} /><span className="mark" style={{ left: `${Math.min(1, r.target) * 100}%` }} title={`Target ${fmtPct(r.target)}`} /></span></span>
               <b className="num" style={{ width: 42, textAlign: 'right' }}>{fmtPct(r.value)}</b>
             </button>
             {isOpen && (
               <div className="rule-body">
-                <div className="muted small" style={{ marginBottom: 4 }}>{r.why} Target: {fmtPct(r.target)}.</div>
+                <div className="muted small" style={{ marginBottom: 4 }}>{r.why}{r.info ? '' : ` Target: ${fmtPct(r.target)}.`}</div>
                 {r.items.map((it, i) => (
                   <div key={i} className="row" style={{ gap: 8, padding: '2px 0', flexWrap: 'wrap' }}>
                     {it.icon !== undefined && <Icon file={it.icon} size={16} />}
@@ -88,6 +88,7 @@ function CastTimeline({ v }: { v: KillReview }) {
   if (v.boss.length) { rows.push({ kind: 'head', label: 'Boss' }); v.boss.forEach(l => rows.push({ kind: 'boss', label: l.ability, icon: l.icon, times: l.times })); }
   if (v.cds.length) { rows.push({ kind: 'head', label: 'Cooldowns' }); v.cds.forEach(l => rows.push({ kind: 'cd', label: l.ability, icon: l.icon, times: l.times })); }
   if (v.dots.length) { rows.push({ kind: 'head', label: 'DoTs ticking' }); v.dots.forEach(l => rows.push({ kind: 'dot', label: l.ability, icon: l.icon, bands: l.bands })); }
+  if (v.pots?.length) { rows.push({ kind: 'head', label: 'Potions and items' }); v.pots.forEach(l => rows.push({ kind: 'cd', label: l.ability, icon: l.icon, times: l.times })); }
   if (v.procs?.length) { rows.push({ kind: 'head', label: 'Procs' }); v.procs.forEach(l => rows.push({ kind: 'proc', label: `${l.ability} ×${l.times.length}`, icon: l.icon, times: l.times })); }
   if (v.lanes.length) { rows.push({ kind: 'head', label: 'Casts' }); v.lanes.forEach(l => rows.push({ kind: 'cast', label: l.ability, icon: l.icon, times: l.times })); }
   const H = 22, AX = 20, pps = Math.max(3.2, Math.min(8, 900 / Math.max(30, v.dur)));
