@@ -5,7 +5,7 @@
  * Warcraft Logs allows about 800 requests an hour per key, so whole-night event streams are used
  * wherever possible (one request per few thousand events) instead of one request per pull.
  */
-import { CONSUMABLES, IMBUE, MIN_RAID_SIZE, POTION, TRACKED_BUFFS } from '../config/game';
+import { CONSUMABLES, COOLDOWNS, IMBUE, MIN_RAID_SIZE, POTION, TRACKED_BUFFS } from '../config/game';
 import { Wcl } from './wcl';
 
 export interface Friendly { id: number; guid: number; name: string; type: string; icon?: string; server?: string; region?: string; fights: { id: number }[] }
@@ -96,7 +96,10 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
 
   progress(`${code}: ${bosses.length} boss pulls`);
   const trackedNames = new Set(TRACKED_BUFFS.flatMap(b => b.auras));
-  const buffNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE, ...trackedNames]);
+  // Some cooldowns (Combustion on Forever) log no button press at all, only the buff they put on the player,
+  // so the cooldown names ride along on the same whole-night buff request.
+  const cdNames = new Set(Object.values(COOLDOWNS).flat());
+  const buffNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE, ...trackedNames, ...cdNames]);
   const [buffEv, summary, enemyCasts, enemyDebuffs, deathsAll, buffTable] = await Promise.all([
     wcl.events('buffs', code, whole.start, whole.end, { filter: `ability.name in ${quote(buffNames)}` }, cacheable),
     wcl.events('summary', code, whole.start, whole.end, { filter: 'type = "combatantinfo"' }, cacheable),
@@ -107,6 +110,7 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
   ]);
   const ciBy = byFight(summary), ecBy = byFight(enemyCasts), edBy = byFight(enemyDebuffs);
   const tracked = buffEv.filter(e => trackedNames.has(e.ability?.name));
+  const cdBuffs = buffEv.filter(e => e.type === 'applybuff' && e.sourceID === e.targetID && cdNames.has(e.ability?.name));
   const deathBy: Record<number, any[]> = {};
   deathsAll.forEach((d: any) => { (deathBy[d.fight] = deathBy[d.fight] || []).push(d); });
 
@@ -126,8 +130,9 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
       wcl.events('casts', code, f.start_time, f.end_time, { filter: 'type = "cast"' }, cacheable).then(slimCasts),
       wcl.events('debuffs', code, f.start_time, f.end_time, { hostility: 1 }, cacheable).then(slimDebuffs),
     ]) : [undefined, undefined];
+    const withBuffCasts = (list: any[] | undefined) => list && addBuffCasts(list, cdBuffs, f.start_time, f.end_time);
     return {
-      ...f, damage, healing, taken, debuffs, casts, playerDebuffs, wipeCasts, wipeDebuffs, deaths: { entries: deathBy[f.id] || [] },
+      ...f, damage, healing, taken, debuffs, casts: withBuffCasts(casts), playerDebuffs, wipeCasts: withBuffCasts(wipeCasts), wipeDebuffs, deaths: { entries: deathBy[f.id] || [] },
       ci: (ciBy[f.id] || []).filter(e => e.timestamp <= f.start_time + 5000),
       buffEvents: tracked.filter(e => e.timestamp >= f.start_time && e.timestamp <= f.end_time),
       enemyCasts: ecBy[f.id] || [], enemyDebuffs: edBy[f.id] || [],
@@ -142,6 +147,18 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
 
 /** Keeps only what DoT uptime needs from each debuff event, so a saved night stays small. */
 /** Casts kept small; `r` is the caster's rage or energy as the button was pressed: [amount, max, type (1 rage, 3 energy), cost]. */
+/**
+ * A cooldown that shows only as a self-buff counts as pressed when the buff goes on: one cast is added for each
+ * time it was gained in the fight, unless the log already has a press of that name by that player in the fight.
+ */
+export function addBuffCasts(casts: any[], cdBuffs: any[], start: number, end: number): any[] {
+  const pressed = new Set(casts.map(c => `${c.sourceID}|${c.ability?.name}`));
+  const extra = cdBuffs
+    .filter(e => e.timestamp >= start && e.timestamp <= end && !pressed.has(`${e.sourceID}|${e.ability?.name}`))
+    .map(e => ({ timestamp: e.timestamp, type: 'cast', sourceID: e.sourceID, fromBuff: true, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } }));
+  return extra.length ? [...casts, ...extra].sort((x, y) => x.timestamp - y.timestamp) : casts;
+}
+
 const slimCasts = (evs: any[]) => evs.map(e => {
   const cr = e.resourceActor === 1 ? (e.classResources || []).find((c: any) => c.type === 1 || c.type === 3) : undefined;
   return { timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon }, ...(cr ? { r: [cr.amount, cr.max, cr.type, cr.cost || 0] } : {}) };

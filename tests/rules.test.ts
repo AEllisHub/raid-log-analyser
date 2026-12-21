@@ -1,6 +1,7 @@
 /** Checks on the rules people rely on. Run with `npm test`; the publish workflow runs them before every release. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { addBuffCasts } from '../src/api/fetchReport';
 import { mechanicsFor } from '../src/analysis/mechanics';
 import { reviewKill } from '../src/analysis/review';
 import { union } from '../src/analysis/rotation';
@@ -104,4 +105,19 @@ test('rage and energy capping is read from the value logged at each press', asyn
   const r = capOf([[0, 300, 1000, 1, 250], [4, 1000, 1000, 1, 300], [6, 500, 1000, 1, 300], [8, 400, 1000, 1, 0], [10, 300, 1000, 1, 0]])!;
   assert.equal(r.kind, 'rage'); assert.equal(r.n, 1); assert.equal(r.sec, 2); assert.equal(r.wasted, undefined);
   assert.equal(capOf([[0, 100, 100, 3, 0]]), undefined);
+});
+
+test('a cooldown seen only as a self-buff counts as a press, once per gain, and never doubles a logged press', () => {
+  const casts = [
+    { timestamp: 1000, type: 'cast', sourceID: 1, ability: { name: 'Fireball' } },
+    { timestamp: 2000, type: 'cast', sourceID: 2, ability: { name: 'Berserking' } },
+  ];
+  const buffs = [
+    { timestamp: 1500, type: 'applybuff', sourceID: 1, targetID: 1, ability: { name: 'Combustion' } },
+    { timestamp: 9000, type: 'applybuff', sourceID: 1, targetID: 1, ability: { name: 'Combustion' } },
+    { timestamp: 2000, type: 'applybuff', sourceID: 2, targetID: 2, ability: { name: 'Berserking' } },
+    { timestamp: 99000, type: 'applybuff', sourceID: 1, targetID: 1, ability: { name: 'Combustion' } },
+  ];
+  const out = addBuffCasts(casts, buffs, 0, 10000);
+  assert.deepEqual(out.map(c => `${c.sourceID}:${c.ability.name}@${c.timestamp}`), ['1:Fireball@1000', '1:Combustion@1500', '2:Berserking@2000', '1:Combustion@9000']);
 });

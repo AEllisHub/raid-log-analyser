@@ -28,7 +28,7 @@ export interface KillReview {
 }
 
 /** Things that show up as casts but say nothing about a rotation. */
-const NOT_ROTATION = /^(Auto Shot|Shoot|Attack|Blessed Water|Boiling Water|Trail Snack|Restore Mana|Replenish Mana|Healthstone|Battle Stance|Berserker Stance|Defensive Stance|Cat Form|Bear Form|Dire Bear Form|Maelstrom Ready!|Analyzing Weaknesses|.* Potion|.* Rune|Bandage.*|Totemic Call|Sprint|Vanish|Life Tap|Bloodrage|Feign Death)$/;
+const NOT_ROTATION = /^(Auto Shot|Shoot|Attack|Blessed Water|Boiling Water|Trail Snack|Restore Mana|Replenish Mana|Healthstone|Battle Stance|Berserker Stance|Defensive Stance|Cat Form|Bear Form|Dire Bear Form|Maelstrom Ready!|Missile Barrage|Heating Up|Clearcasting|Analyzing Weaknesses|.* Potion|.* Rune|Bandage.*|Totemic Call|Sprint|Vanish|Life Tap|Bloodrage|Feign Death)$/;
 const AUTO = new Set(['Auto Shot', 'Shoot', 'Attack']);
 const RACIAL = new Set(['Blood Fury', 'Berserking']);
 
@@ -45,6 +45,21 @@ function coreGapOf(a: Analysis): Record<string, number> {
   out = {};
   for (const [n, g] of Object.entries(gaps)) { g.sort((x, y) => x - y); const m = g[Math.min(g.length - 1, 2)]; if (g.length >= 8 && m >= 3 && m <= 30) out[n] = Math.round(m * 2) / 2; }   // third-shortest: one odd log line can't set it
   coreGaps.set(a, out);
+  return out;
+}
+
+/**
+ * Buttons that players of three or more classes pressed in this night. A class ability belongs to one class
+ * (two at most), so these are boss mechanics (Emerald Weakness), items and racials: never rotation advice.
+ */
+const sharedBtns = new WeakMap<Analysis, Set<string>>();
+function sharedButtons(a: Analysis): Set<string> {
+  let out = sharedBtns.get(a);
+  if (out) return out;
+  const by: Record<string, Set<string>> = {};
+  a.rows.forEach(r => { if (r.casts) Object.keys(castTimes(a, r)).forEach(n => (by[n] ||= new Set()).add(r.cls)); });
+  out = new Set(Object.keys(by).filter(n => by[n].size >= 3));
+  sharedBtns.set(a, out);
   return out;
 }
 
@@ -223,7 +238,7 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
       // other buttons pressed after it had come back and before it was pressed again
       const other: Record<string, number> = {};
       const skip = new Set([...(COOLDOWNS[row.cls] || []), n]);
-      const rest = Object.entries(mine).filter(([o]) => !skip.has(o) && !AUTO.has(o) && !NOT_ROTATION.test(o) && !NOT_A_DELAY.has(o) && !DUTY.has(o));
+      const rest = Object.entries(mine).filter(([o]) => !skip.has(o) && !sharedButtons(a).has(o) && !AUTO.has(o) && !NOT_ROTATION.test(o) && !NOT_A_DELAY.has(o) && !DUTY.has(o));
       me.ts.forEach((t, i) => { const ready = t + cd + 0.4, until = i + 1 < me.ts.length ? me.ts[i + 1] - 0.1 : alive; rest.forEach(([o, ot]) => ot.forEach(x => { if (x > ready && x < until) other[o] = (other[o] || 0) + 1; })); });
       const passed = Object.values(other).reduce((x, y) => x + y, 0), worst = Object.entries(other).sort((x, y) => y[1] - x[1])[0];
       used += me.ts.length; could += me.possible;
@@ -252,7 +267,7 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
   // ---- how often each button was pressed, against the best of the spec
   if (dps && peer && alive >= 30) {
     const skip = new Set([...(COOLDOWNS[row.cls] || []), ...dots.map(d => d.ability)]);
-    const picks = Object.entries(theirs).filter(([n, t]) => t.length >= 4 && perMin(t.length, peerAlive) >= 1.5 && !NOT_ROTATION.test(n) && !skip.has(n) && !DUTY.has(n) && !(CLEAVE_ONLY.has(n) && (pull?.addShare ?? 0) < MULTI_TARGET_SHARE))
+    const picks = Object.entries(theirs).filter(([n, t]) => t.length >= 4 && perMin(t.length, peerAlive) >= 1.5 && !NOT_ROTATION.test(n) && !skip.has(n) && !DUTY.has(n) && !CLEAVE_ONLY.has(n) && !sharedButtons(a).has(n))
       .map(([n, t]) => ({ n, theirs: perMin(t.length, peerAlive), mine: perMin(count(mine, n), alive), raw: count(mine, n) }))
       .filter(x => x.mine < 0.6 * x.theirs).sort((x, y) => (y.theirs - y.mine) - (x.theirs - x.mine)).slice(0, 2);
     picks.filter(x => x.raw > 0).forEach(x => sug.push(x.raw === 0
