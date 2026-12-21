@@ -265,3 +265,7 @@ select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
 @media (max-width: 640px) { .heat-l { white-space: normal; font-size: 12px; line-height: 1.15; } .heat-l span { max-width: 110px; text-overflow: clip; } .heat-c { height: 32px; } }
 .grid.heat-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 680px), 1fr)); }
 .heat { justify-content: start; }
+.heat-hb { display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: normal; line-height: 1.1; padding-bottom: 4px; align-self: end; }
+.heat-hb span { display: block; max-width: 100%; }
+.heat-c.none { background: transparent; }
+.heat-l .who { min-width: 0; }
