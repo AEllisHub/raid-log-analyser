@@ -363,22 +363,28 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
 
   // ---- attacks that did not land: misses, dodges, parries and full resists
   if (row.avoided && row.role !== 'Healer' && alive >= 30) {
-    const av = row.avoided, names = Object.keys(av), tot = [0, 1, 2, 3].map(i => names.reduce((n, k) => n + av[k][i], 0));
+    // Only the player's own attacks count: white hits and buttons they pressed in this attempt. Procs from items, enchants and
+    // auras (a paladin's "Shadow Bolt" from a weapon proc, Thorns, Touch of the Grave) also miss, but they are not the player's attacks.
+    const WHITE = new Set(['Melee', 'Auto Shot', 'Shoot']);
+    const av = row.avoided, every = Object.keys(av), names = every.filter(n => WHITE.has(n) || (mine[n]?.length || 0) > 0);
+    const procLost = every.filter(n => !names.includes(n)).reduce((x, n) => x + av[n].reduce((y, v) => y + v, 0), 0);
+    const tot = [0, 1, 2, 3].map(i => names.reduce((n, k) => n + av[k][i], 0));
     const all = tot[0] + tot[1] + tot[2] + tot[3];
     if (all) {
       const presses = (n: string) => mine[n]?.length || 0;
       const part = (v: number[]) => [v[0] && `${v[0]} missed`, v[1] && `${v[1]} dodged`, v[2] && `${v[2]} parried`, v[3] && `${v[3]} resisted`].filter(Boolean).join(', ');
       const items: RuleItem[] = names.sort((x, y) => av[y].reduce((n, v) => n + v, 0) - av[x].reduce((n, v) => n + v, 0)).slice(0, 6).map(n => {
         const lost = av[n].reduce((x, v) => x + v, 0), of = presses(n);
-        return { label: n === 'Melee' ? 'White hits' : n, icon: icon(n), value: 1, na: true, text: `${part(av[n])}${of >= lost && n !== 'Melee' ? ` of ${of} presses` : ''}` };
+        return { label: WHITE.has(n) ? (n === 'Melee' ? 'White hits' : n) : n, icon: icon(n), value: 1, na: true, text: `${part(av[n])}${of >= lost && !WHITE.has(n) ? ` of ${of} presses` : ''}` };
       });
+      if (procLost) items.push({ label: 'Procs from items, enchants and auras', value: 1, na: true, text: `${procLost} did not land · not your attacks, listed so the totals add up` });
       rules.push({ id: 'landed', name: 'Attacks that did not land', target: 1, value: 1, items, info: true,
-        why: 'Counted from every attack the log marks as missed, dodged, parried or fully resisted. Parries only happen from the front, so they point at positioning. Misses and resists come down to hit on gear, and dodges can not be avoided. Shown for information: it is not part of the score.' });
+        why: 'Counted from every attack by this player on an enemy that the log marks as missed, dodged, parried or fully resisted. Only white hits and buttons the player pressed are listed by name; procs from items, enchants and auras are grouped on one line. Parries only happen from the front, so they point at positioning. Misses and resists come down to hit on gear, and dodges can not be avoided. Shown for information: it is not part of the score.' });
       // parries: only attacks from the front can be parried
       if (row.role === 'Melee' && tot[2] >= 4) sug.push({ severity: tot[2] >= 12 ? 'medium' : 'minor', icon: icon('Melee'), what: 'Attack from behind the boss',
         why: `${tot[2]} attacks were parried. Enemies can only parry attacks from the front, so standing behind removes them where the fight allows it.` });
       // specials and spells that missed or were resisted often enough to point at hit on gear
-      const special = names.filter(n => n !== 'Melee' && presses(n) >= 8);
+      const special = names.filter(n => !WHITE.has(n) && presses(n) >= 8);
       const lostS = special.reduce((n, k) => n + av[k][0] + av[k][3], 0), ofS = special.reduce((n, k) => n + presses(k), 0);
       const caster = row.role === 'Ranged' && row.cls !== 'Hunter';
       if (dps && lostS >= 5 && ofS && lostS / ofS >= 0.08) sug.push({ severity: 'minor', what: caster ? 'Look for more spell hit' : 'Look for more hit',

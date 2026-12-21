@@ -77,7 +77,7 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
       const col: Record<number, number> = { 0: 0, 7: 1, 8: 2, 14: 3 };
       f.missed.forEach((m: any) => {
         const row = rowOf[`${r.index}|${f.id}|${r.id2name[m.sourceID]}`], a = m.ability?.name, c = col[m.hitType];
-        if (!row || !a || c === undefined) return;
+        if (!row || !a || c === undefined || m.targetIsFriendly === true) return;
         ((row.avoided ||= {})[a] ||= [0, 0, 0, 0])[c]++;
       });
     }

@@ -121,7 +121,7 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
     wcl.events('damage-done', code, whole.start, whole.end, { filter: 'hitType = 0 or hitType = 7 or hitType = 8 or hitType = 14' }, false).catch(() => null),
   ]);
   const beginBy = byFight((beginAll || []).map((e: any) => ({ timestamp: e.timestamp, sourceID: e.sourceID, fight: e.fight, ability: { name: e.ability?.name } })));
-  const missBy = byFight((missAll || []).filter((e: any) => e.sourceIsFriendly !== false).map((e: any) => ({ sourceID: e.sourceID, fight: e.fight, hitType: e.hitType, ability: { name: e.ability?.name } })));
+  const missBy = byFight((missAll || []).filter((e: any) => e.sourceIsFriendly === true && e.targetIsFriendly === false).map((e: any) => ({ sourceID: e.sourceID, fight: e.fight, hitType: e.hitType, ability: { name: e.ability?.name } })));
   const selfBy = byFight(selfAll.filter((e: any) => e.sourceID !== undefined).map((e: any) => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, fight: e.fight, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } })));
   const ciBy = byFight(summary), ecBy = byFight(enemyCasts), edBy = byFight(enemyDebuffs);
   const tracked = buffEv.filter(e => trackedNames.has(e.ability?.name));

@@ -327,3 +327,19 @@ test('cancelled casts and attacks that did not land are counted per attempt', as
   assert.deepEqual(war.avoided, { Melee: [1, 0, 2, 0], 'Mortal Strike': [0, 1, 0, 0] });   // immune and a pet's miss are left out
   assert.deepEqual(mage.avoided, { Fireball: [0, 0, 0, 1] });
 });
+
+test('attacks that did not land: only white hits and pressed buttons are the player\'s own, item procs are grouped apart', () => {
+  // index 0 is the first ability of the test night (pressed six times); "Shadow Bolt" is a weapon proc the player never pressed
+  const r = row({ dur: 400, casts: casts([[3, 0], [8, 0], [12, 0], [16, 0], [20, 0], [24, 0]]), avoided: { Melee: [1, 0, 5, 0], 'Shadow Bolt': [3, 0, 0, 0] } });
+  const a = night([r], [pull({ dur: 400 })], [player({})]);
+  const pressed = a.abil![0];
+  r.avoided![pressed] = [0, 1, 0, 0];
+  const v = reviewKill(a, a.players[0], r, {});
+  const rule = v.rules.find(x => x.id === 'landed')!;
+  assert.equal(rule.info, true);
+  const labels = rule.items.map(i => i.label);
+  assert.ok(labels.includes('White hits') && labels.includes(pressed));
+  assert.ok(!labels.includes('Shadow Bolt'));
+  assert.match(rule.items.find(i => i.label.startsWith('Procs'))!.text, /^3 did not land/);
+  assert.ok(v.suggestions.some(s => s.what === 'Attack from behind the boss' && /^5 attacks were parried/.test(s.why)));
+});
