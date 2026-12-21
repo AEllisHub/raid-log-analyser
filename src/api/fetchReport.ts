@@ -37,6 +37,10 @@ export interface RawFight extends FightInfo {
   enemyDebuffs: any[];
   /** Buffs each player put on themselves in this fight (gains and losses). Missing on nights fetched before this was tracked. */
   selfBuffs?: any[];
+  /** Every spell a player started to cast in this fight (to find cancelled casts). Missing on nights fetched before this was tracked. */
+  begins?: any[];
+  /** Attacks that missed, were dodged, parried or fully resisted (hitType 0, 7, 8, 14). Missing on nights fetched before this was tracked. */
+  missed?: any[];
   /** Debuffs players put on enemies, with who applied them (kills only; absent in nights fetched before DoT uptime existed). */
   playerDebuffs?: any[];
   /** The same two streams for wipes of 30 seconds or more (absent in nights fetched before attempt breakdowns existed). */
@@ -102,7 +106,7 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
   // so the cooldown names ride along on the same whole-night buff request.
   const cdNames = new Set(Object.values(COOLDOWNS).flat());
   const buffNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE, ...trackedNames, ...cdNames]);
-  const [buffEv, summary, enemyCasts, enemyDebuffs, deathsAll, buffTable, selfAll] = await Promise.all([
+  const [buffEv, summary, enemyCasts, enemyDebuffs, deathsAll, buffTable, selfAll, beginAll, missAll] = await Promise.all([
     wcl.events('buffs', code, whole.start, whole.end, { filter: `ability.name in ${quote(buffNames)}` }, cacheable),
     wcl.events('summary', code, whole.start, whole.end, { filter: 'type = "combatantinfo"' }, cacheable),
     wcl.events('casts', code, whole.start, whole.end, { hostility: 1, filter: 'type = "cast"' }, cacheable),
@@ -111,7 +115,13 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
     wcl.get(`report/tables/buffs/${code}`, whole, cacheable),
     // every buff a player put on themselves: finds cooldowns and procs that log no button press (not kept in the cache: it is large)
     wcl.events('buffs', code, whole.start, whole.end, { filter: 'type in ("applybuff","removebuff") and source.id = target.id and source.type = "player"' }, false).catch(() => [] as any[]),
+    // every spell a player started to cast, to find the ones that were cancelled (large, so not kept in the cache)
+    wcl.events('casts', code, whole.start, whole.end, { filter: 'type = "begincast"' }, false).catch(() => null),
+    // every attack that missed, was dodged, parried or resisted (the filter's own numbering; checked against Warcraft Logs' hit tables)
+    wcl.events('damage-done', code, whole.start, whole.end, { filter: 'hitType = 0 or hitType = 7 or hitType = 8 or hitType = 14' }, false).catch(() => null),
   ]);
+  const beginBy = byFight((beginAll || []).map((e: any) => ({ timestamp: e.timestamp, sourceID: e.sourceID, fight: e.fight, ability: { name: e.ability?.name } })));
+  const missBy = byFight((missAll || []).filter((e: any) => e.sourceIsFriendly !== false).map((e: any) => ({ sourceID: e.sourceID, fight: e.fight, hitType: e.hitType, ability: { name: e.ability?.name } })));
   const selfBy = byFight(selfAll.filter((e: any) => e.sourceID !== undefined).map((e: any) => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, fight: e.fight, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } })));
   const ciBy = byFight(summary), ecBy = byFight(enemyCasts), edBy = byFight(enemyDebuffs);
   const tracked = buffEv.filter(e => trackedNames.has(e.ability?.name));
@@ -141,6 +151,7 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
       ci: (ciBy[f.id] || []).filter(e => e.timestamp <= f.start_time + 5000),
       buffEvents: tracked.filter(e => e.timestamp >= f.start_time && e.timestamp <= f.end_time),
       enemyCasts: ecBy[f.id] || [], enemyDebuffs: edBy[f.id] || [], selfBuffs: selfAll.length ? selfBy[f.id] || [] : undefined,
+      begins: beginAll ? beginBy[f.id] || [] : undefined, missed: missAll ? missBy[f.id] || [] : undefined,
     } as RawFight;
   }));
 

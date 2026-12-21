@@ -11,7 +11,7 @@ export interface PrepItem { kind: 'Prepare' | 'Play' | 'Survive'; icon?: string;
 const SEV: Record<Severity, number> = { major: 3, medium: 2, minor: 1 };
 /** Suggestions the dedicated lines below already cover, so they aren't said twice. */
 /** Suggestions that are about what to bring, not how to play. */
-const PREPARE = new Set(['Add a damage potion', 'Reach for a healthstone or healing potion']);
+const PREPARE = new Set(['Add a damage potion', 'Reach for a healthstone or healing potion', 'Look for more hit', 'Look for more spell hit']);
 const COVERED = new Set(['Top up consumables before the pull', 'Survive the whole fight']);
 
 export function prepList(p: PlayerSummary, reviews: KillReview[], pulls: Pull[], gear: GearAudit | undefined, max = 5): PrepItem[] {

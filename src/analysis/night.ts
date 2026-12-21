@@ -22,6 +22,12 @@ export interface AnalyseInput { raw: RawReport; label?: string }
 
 /** Things a player presses to save themselves, as they appear in the healing received before a death. */
 const SELF_SAVE = /Healthstone|Healing Potion|Mender's Potion|Lifestone|Whipper Root|Rejuvenation Potion/;
+/** An ability's ranks and its direct and periodic parts share a name: they are added together, then the top eight are kept. */
+function byName(list: any[], icon: (n: string, f?: string) => void): [string, number][] {
+  const m: Record<string, number> = {};
+  list.forEach(x => { if (x.total > 0 && x.name) { m[x.name] = (m[x.name] || 0) + x.total; icon(x.name, x.icon); } });
+  return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8);
+}
 const MANA_CLASSES = new Set(['Mage', 'Warlock', 'Priest', 'Druid', 'Shaman', 'Paladin', 'Hunter']);
 
 export function defaultLabels(raws: RawReport[]): { mode: 'teams' | 'nights'; labels: string[] } {
@@ -217,7 +223,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
           flask: has(FLASK), battle: has(BATTLE_ELIXIR), guardian: has(GUARDIAN_ELIXIR), food: has(FOOD),
           weapon: mh ? TEMP_ENCHANT[mh] || 'Enchant ' + mh : imb.join(', '), potions: pots[p] || 0,
           buffs, taken: tk, takenTotal: taken[p] ? taken[p].total : 0, debuffsGot: debuffGot[p] || {}, ilvl: dmg[p]?.itemLevel || heal[p]?.itemLevel || 0,
-          by: (((role === 'Healer' ? heal[p] : dmg[p])?.abilities || []) as any[]).filter(x => x.total > 0).sort((x, y) => y.total - x.total).slice(0, 8).map(x => { icon(x.name, x.icon); return [x.name, x.total] as [string, number]; }),
+          by: byName(((role === 'Healer' ? heal[p] : dmg[p])?.abilities || []) as any[], icon),
           wfDmg: sum(((dmg[p] && dmg[p].abilities) || []).filter((x: any) => WINDFURY_PROC.has(x.name)).map((x: any) => x.total)),
           whiteDmg: sum(((dmg[p] && dmg[p].abilities) || []).filter((x: any) => x.name === 'Melee').map((x: any) => x.total)),
         });
@@ -375,7 +381,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const buffsSeen = TRACKED_BUFFS.map(b => b.label).filter(l => rows.some(r => (r.buffs[l] || 0) > 0));
   if (windfuryEstimate(players, rows)) buffsSeen.unshift('Windfury');
   const bosses = bossOrder.map(b => bossKnowledge(b, pulls, rows));
-  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, hasCasts: cast.hasCasts, hasWipeCasts: cast.hasWipeCasts, hasSelfBuffs: self.has, abil: cast.abil, cdGap: cast.cdGap, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
+  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, hasCasts: cast.hasCasts, hasWipeCasts: cast.hasWipeCasts, hasSelfBuffs: self.has, hasHits: cast.hasHits, abil: cast.abil, cdGap: cast.cdGap, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
 }
 
 /**

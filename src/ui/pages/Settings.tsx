@@ -24,7 +24,7 @@ export function SettingsPage() {
     try {
       const r = await fetch(`${GUILD.apiBase}/zones?api_key=${encodeURIComponent(s.apiKey || GUILD.defaultApiKey)}`);
       if (r.ok) ok(`The key works${s.apiKey ? '' : ' (guild key)'}.`);
-      else if (r.status === 429) bad('The key is fine but has used its 800 requests for this hour. Try again later, or use your own key.');
+      else if (r.status === 429) bad('The key is fine but has used all its requests for this hour. Try again later, or use your own key.');
       else bad(`Warcraft Logs refused the key (${r.status}).`);
     } catch { bad("Couldn't reach Warcraft Logs. Check your internet connection."); } finally { setTesting(false); }
   }
@@ -59,7 +59,7 @@ export function SettingsPage() {
       <OfficerLockCard />
       {msg.text && <p className={`notice ${msg.tone}`} role="status">{msg.text}</p>}
       <div className="grid two">
-        <Card title="Warcraft Logs key" fold="settings:warcraft logs key" sub="Leave empty to use the guild key built into this file. Each key allows 800 requests an hour, shared by everyone using it, and a full two-log night uses about 250. Officers who analyse often should use their own free key.">
+        <Card title="Warcraft Logs key" fold="settings:warcraft logs key" sub="Leave empty to use the guild key built into this file. The guild key allows 3,000 requests an hour and a free key 800, shared by everyone using it, and a full two-log night uses about 250. Officers who analyse often should use their own free key.">
           <div className="stack">
             <label className="field"><span>Your v1 API key</span>
               <input className="input" type="password" autoComplete="off" value={s.apiKey} placeholder="Using the guild key" onChange={e => set({ apiKey: e.target.value.trim() })} /></label>

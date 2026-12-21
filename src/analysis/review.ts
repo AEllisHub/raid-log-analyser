@@ -350,6 +350,42 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
     if (healer.overheal >= 0.55 && healer.topSpell) sug.push({ severity: 'minor', icon: icon(healer.topSpell), what: 'Trim the overhealing', why: `${pc(healer.overheal)} of the healing landed on full health bars, most of it from ${healer.topSpell}.` });
   }
 
+  // ---- cancelled casts: spells that were started and never finished
+  if (row.cancel && row.cancel.of >= 8 && alive >= 30) {
+    const c = row.cancel, share = c.n / c.of, healerRow = row.role === 'Healer';
+    rules.push({ id: 'cancel', name: 'Finish the casts you start', target: 0.92, value: 1 - share, info: healerRow || !dps,
+      why: healerRow ? 'Spells with a cast time that were started but never finished. Healers often cancel on purpose so a heal does not land on a full health bar, so this is shown for information and is not part of the score.'
+        : 'Spells with a cast time that were started but never finished: cancelled by moving, by pressing something else, or interrupted. Each one is casting time with nothing to show for it. Moving for a mechanic is a good reason, so a few are normal.',
+      items: [{ label: 'Casts finished', value: 1 - share, text: `${c.of - c.n} of ${c.of} started` }, ...(c.top && c.n ? [{ label: `Cancelled most: ${c.top}`, icon: icon(c.top), value: 1, na: true, text: `${c.n} cancelled in all` }] : [])] });
+    if (dps && c.n >= 4 && share >= 0.1) sug.push({ severity: share >= 0.25 ? 'medium' : 'minor', icon: c.top ? icon(c.top) : undefined, what: 'Cancel fewer casts',
+      why: `${c.n} of ${c.of} spells that were started never finished${c.top ? `, most often ${c.top}` : ''}. Moving for a mechanic is fine; plan the rest of the movement between casts.` });
+  }
+
+  // ---- attacks that did not land: misses, dodges, parries and full resists
+  if (row.avoided && row.role !== 'Healer' && alive >= 30) {
+    const av = row.avoided, names = Object.keys(av), tot = [0, 1, 2, 3].map(i => names.reduce((n, k) => n + av[k][i], 0));
+    const all = tot[0] + tot[1] + tot[2] + tot[3];
+    if (all) {
+      const presses = (n: string) => mine[n]?.length || 0;
+      const part = (v: number[]) => [v[0] && `${v[0]} missed`, v[1] && `${v[1]} dodged`, v[2] && `${v[2]} parried`, v[3] && `${v[3]} resisted`].filter(Boolean).join(', ');
+      const items: RuleItem[] = names.sort((x, y) => av[y].reduce((n, v) => n + v, 0) - av[x].reduce((n, v) => n + v, 0)).slice(0, 6).map(n => {
+        const lost = av[n].reduce((x, v) => x + v, 0), of = presses(n);
+        return { label: n === 'Melee' ? 'White hits' : n, icon: icon(n), value: 1, na: true, text: `${part(av[n])}${of >= lost && n !== 'Melee' ? ` of ${of} presses` : ''}` };
+      });
+      rules.push({ id: 'landed', name: 'Attacks that did not land', target: 1, value: 1, items, info: true,
+        why: 'Counted from every attack the log marks as missed, dodged, parried or fully resisted. Parries only happen from the front, so they point at positioning. Misses and resists come down to hit on gear, and dodges can not be avoided. Shown for information: it is not part of the score.' });
+      // parries: only attacks from the front can be parried
+      if (row.role === 'Melee' && tot[2] >= 4) sug.push({ severity: tot[2] >= 12 ? 'medium' : 'minor', icon: icon('Melee'), what: 'Attack from behind the boss',
+        why: `${tot[2]} attacks were parried. Enemies can only parry attacks from the front, so standing behind removes them where the fight allows it.` });
+      // specials and spells that missed or were resisted often enough to point at hit on gear
+      const special = names.filter(n => n !== 'Melee' && presses(n) >= 8);
+      const lostS = special.reduce((n, k) => n + av[k][0] + av[k][3], 0), ofS = special.reduce((n, k) => n + presses(k), 0);
+      const caster = row.role === 'Ranged' && row.cls !== 'Hunter';
+      if (dps && lostS >= 5 && ofS && lostS / ofS >= 0.08) sug.push({ severity: 'minor', what: caster ? 'Look for more spell hit' : 'Look for more hit',
+        why: `${lostS} of ${ofS} ${caster ? 'spells missed or were fully resisted' : 'special attacks missed'} (${pc(lostS / ofS)}). That is a gear matter, not a rotation one.` });
+    }
+  }
+
   // ---- potions and other combat items: what was pressed and how much of the potion cooldown was used
   const pot = potionsOf(a, row), pots: Lane[] = [];
   if (pot && alive >= 30) {

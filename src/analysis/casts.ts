@@ -8,16 +8,20 @@ import { COOLDOWNS } from '../config/game';
 import { union } from './rotation';
 import type { Row } from './types';
 
+/** Started casts that are never paired with a finish in the log: wand and bow auto-attacks. */
+const NO_CANCEL = new Set(['Shoot', 'Auto Shot', 'Shoot Bow', 'Shoot Gun', 'Shoot Crossbow']);
+
 interface Rep { fights: RawReport['fights']; index: number; id2name: Record<number, string> }
 
-export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?: string) => void, isDot: (cls: string, ability: string) => boolean): { abil: string[]; cdGap: Record<string, number>; hasCasts: boolean; hasWipeCasts: boolean } {
+export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?: string) => void, isDot: (cls: string, ability: string) => boolean): { abil: string[]; cdGap: Record<string, number>; hasCasts: boolean; hasWipeCasts: boolean; hasHits: boolean } {
   const abil: string[] = [], idx: Record<string, number> = {};
   const id = (n: string) => (idx[n] ??= abil.push(n) - 1);
   const cdNames = new Set(Object.values(COOLDOWNS).flat());
   const gaps: Record<string, number[]> = {}, own: Record<string, number[]> = {};
   const rowOf: Record<string, Row> = {};
   rows.forEach(r => { rowOf[`${r.report}|${r.fightId}|${r.player}`] = r; });
-  let hasCasts = false, hasWipeCasts = false;
+  let hasCasts = false, hasWipeCasts = false, hasHits = false;
+  const started: { row: Row; a: string; ok: boolean }[] = [];
   reps.forEach(r => r.fights.forEach(f => {
     const evs = f.casts || f.wipeCasts;
     if (!evs) return;
@@ -48,6 +52,35 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
       if (rr) (res[`${r.index}|${f.id}|${n}`] = res[`${r.index}|${f.id}|${n}`] || []).push([c.timestamp / 1000, rr[0], rr[1], rr[2], rr[3]]);
     });
     Object.entries(res).forEach(([k, list]) => { const cap = capOf(list); if (cap) rowOf[k].cap = cap; });
+    // cancelled casts: a spell that was started and never finished before the same player started the next one
+    if (f.begins) {
+      hasHits = true;
+      const done: Record<string, number[]> = {};
+      evs.forEach((c: any) => { if (c.type === 'cast' && !c.fromBuff) (done[`${c.sourceID}|${c.ability?.name}`] ||= []).push(c.timestamp); });
+      const bySrc: Record<number, any[]> = {};
+      f.begins.forEach((b: any) => { (bySrc[b.sourceID] ||= []).push(b); });
+      Object.entries(bySrc).forEach(([sid, list]) => {
+        const row = rowOf[`${r.index}|${f.id}|${r.id2name[Number(sid)]}`]; if (!row) return;
+        list.sort((a: any, b: any) => a.timestamp - b.timestamp);
+        if (row.cls === 'Hunter') return;                                    // shots log their start and finish in a way that can't be paired
+        list.forEach((b: any, i: number) => {
+          const a = b.ability?.name;
+          if (!a || NO_CANCEL.has(a) || b.timestamp > f.end_time - 3500) return; // the fight ended before it could finish
+          const until = Math.min(list[i + 1]?.timestamp ?? Infinity, b.timestamp + 12000);
+          const ok = (done[`${sid}|${a}`] || []).some(t => t >= b.timestamp && t <= until);
+          started.push({ row, a, ok });
+        });
+      });
+    }
+    if (f.missed) {
+      hasHits = true;
+      const col: Record<number, number> = { 0: 0, 7: 1, 8: 2, 14: 3 };
+      f.missed.forEach((m: any) => {
+        const row = rowOf[`${r.index}|${f.id}|${r.id2name[m.sourceID]}`], a = m.ability?.name, c = col[m.hitType];
+        if (!row || !a || c === undefined) return;
+        ((row.avoided ||= {})[a] ||= [0, 0, 0, 0])[c]++;
+      });
+    }
     // DoT bands on wipes (kills get theirs from the rotation pass): on any enemy, joined up
     if (f.wipeDebuffs) {
       const open: Record<string, number> = {}, iv: Record<string, [number, number][]> = {};
@@ -73,7 +106,18 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
   const snap = (m: number) => { const grid = Math.round(m / 30) * 30; return Math.abs(grid - m) <= 8 ? grid : Math.round(m); };
   // per player and per spec: the shortest gap seen can only be as long as the real cooldown or longer, so one gap is safe to use
   Object.entries(own).forEach(([k, g]) => { const m = Math.min(...g); if (m >= 20) cdGap[k] = snap(m); });
-  return { abil, cdGap, hasCasts, hasWipeCasts };
+  // A spell that "never finishes" for most people who start it is one whose finish the log doesn't write down, so it is left out.
+  const seen: Record<string, [number, number]> = {};
+  started.forEach(x => { const v = (seen[x.a] ||= [0, 0]); v[1]++; if (!x.ok) v[0]++; });
+  const unpaired = new Set(Object.keys(seen).filter(k => seen[k][1] >= 20 && seen[k][0] / seen[k][1] >= 0.5));
+  const per = new Map<Row, { n: number; of: number; which: Record<string, number> }>();
+  started.forEach(x => {
+    if (unpaired.has(x.a)) return;
+    const v = per.get(x.row) || { n: 0, of: 0, which: {} }; per.set(x.row, v);
+    v.of++; if (!x.ok) { v.n++; v.which[x.a] = (v.which[x.a] || 0) + 1; }
+  });
+  per.forEach((v, row) => { row.cancel = { n: v.n, of: v.of, top: Object.entries(v.which).sort((a, b) => b[1] - a[1])[0]?.[0] }; });
+  return { abil, cdGap, hasCasts, hasWipeCasts, hasHits };
 }
 
 /**

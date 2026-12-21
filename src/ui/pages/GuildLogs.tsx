@@ -121,7 +121,7 @@ export function OwnKey() {
     <details className="small">
       <summary style={{ cursor: 'pointer' }}>{has ? 'Using your own Warcraft Logs key' : 'Use your own key (if the shared one has hit its hourly limit)'}</summary>
       <div className="stack" style={{ gap: 6, marginTop: 8, maxWidth: 520 }}>
-        <span className="muted">Everyone shares one guild key, which allows 800 requests an hour (a full night uses about 250). A free key of your own gives you your own 800. Get it at <a href="https://www.warcraftlogs.com/profile" target="_blank" rel="noreferrer">warcraftlogs.com › Settings › Web API</a>: copy the "V1 Client Key" at the bottom of the page. It is read-only and stays in this browser.</span>
+        <span className="muted">Everyone shares one guild key, which allows 3,000 requests an hour (a full night uses about 250). A free key of your own gives you 800 more. Get it at <a href="https://www.warcraftlogs.com/profile" target="_blank" rel="noreferrer">warcraftlogs.com › Settings › Web API</a>: copy the "V1 Client Key" at the bottom of the page. It is read-only and stays in this browser.</span>
         <input className="input" type="password" autoComplete="off" aria-label="Your Warcraft Logs v1 key" placeholder="Paste your V1 Client Key (leave empty for the guild key)" value={app.settings.apiKey} onChange={e => app.setSettings({ ...app.settings, apiKey: e.target.value.trim() })} />
       </div>
     </details>

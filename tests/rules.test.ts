@@ -306,3 +306,24 @@ test('before your next raid: repeated suggestions, preparation gaps and repeated
   // a clean night gives an empty list
   assert.deepEqual(prepList(player({ consScore: 1, consMissing: '' }), [v([])], [], { missing: [] } as any), []);
 });
+
+test('cancelled casts and attacks that did not land are counted per attempt', async () => {
+  const { attachCasts } = await import('../src/analysis/casts');
+  const mage = row({ player: 'M', cls: 'Mage', role: 'Ranged', report: 0, fightId: 1 }), hunter = row({ player: 'H', cls: 'Hunter', role: 'Ranged', report: 0, fightId: 1 }), war = row({ player: 'W', cls: 'Warrior', role: 'Melee', report: 0, fightId: 1 });
+  const cast = (t: number, sourceID: number, name: string) => ({ timestamp: t, type: 'cast', sourceID, ability: { name } });
+  const begin = (t: number, sourceID: number, name: string) => ({ timestamp: t, sourceID, ability: { name } });
+  const miss = (sourceID: number, hitType: number, name: string) => ({ sourceID, hitType, ability: { name } });
+  const fight: any = {
+    id: 1, start_time: 0, end_time: 100000, kill: true,
+    // the mage starts four Fireballs and finishes two; a wand shot and a cast started as the fight ends don't count
+    casts: [cast(3000, 1, 'Fireball'), cast(13000, 1, 'Fireball'), cast(1000, 3, 'Mortal Strike')],
+    begins: [begin(0, 1, 'Fireball'), begin(4000, 1, 'Fireball'), begin(6000, 1, 'Fireball'), begin(10000, 1, 'Fireball'), begin(20000, 1, 'Shoot'), begin(99000, 1, 'Fireball'), begin(0, 2, 'Aimed Shot'), begin(5000, 2, 'Aimed Shot')],
+    missed: [miss(3, 8, 'Melee'), miss(3, 8, 'Melee'), miss(3, 7, 'Mortal Strike'), miss(3, 0, 'Melee'), miss(1, 14, 'Fireball'), miss(3, 10, 'Charge Stun'), miss(99, 0, 'Bite')],
+  };
+  const out = attachCasts([{ fights: [fight], index: 0, id2name: { 1: 'M', 2: 'H', 3: 'W' } }], [mage, hunter, war], () => {}, () => false);
+  assert.equal(out.hasHits, true);
+  assert.deepEqual(mage.cancel, { n: 2, of: 4, top: 'Fireball' });
+  assert.equal(hunter.cancel, undefined);                                      // hunter shots can't be paired, so nothing is claimed
+  assert.deepEqual(war.avoided, { Melee: [1, 0, 2, 0], 'Mortal Strike': [0, 1, 0, 0] });   // immune and a pet's miss are left out
+  assert.deepEqual(mage.avoided, { Fireball: [0, 0, 0, 1] });
+});

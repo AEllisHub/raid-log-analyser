@@ -60,6 +60,10 @@ export interface Row {
   ilvl: number;
   /** Damage done (healing done, for healers) by ability in this attempt, largest first, top eight. Missing on nights analysed before this existed. */
   by?: [string, number][];
+  /** Spells with a cast time: `of` were started and `n` of those never finished (cancelled or interrupted); `top` is the spell cancelled most. */
+  cancel?: { n: number; of: number; top?: string };
+  /** Attacks that did not land, by ability ("Melee" is white hits): [missed, dodged, parried, resisted]. */
+  avoided?: Record<string, [number, number, number, number]>;
   /** Every cast as [tenths of a second from the pull, index into Analysis.abil], flattened. */
   casts?: number[];
   /**
@@ -137,6 +141,8 @@ export interface Analysis {
   hasWipeCasts?: boolean;
   /** True when the night carries each player's self-buffs, so buff-only cooldowns and procs are covered. */
   hasSelfBuffs?: boolean;
+  /** True when the night carries cancelled casts and missed attacks. */
+  hasHits?: boolean;
   /** Ability names that Row.casts points into. */
   abil?: string[];
   /** Cooldown -> its length in seconds, learnt from the shortest gap between two uses in one fight. */

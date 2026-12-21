@@ -98,7 +98,7 @@ export class Wcl {
           if (/point limit/i.test(body)) throw new WclError('Warcraft Logs is limiting percentile look-ups right now (database point limit). Try again in a few minutes.', 429);
           if (ra > 90 || (!(ra > 0) && attempt >= 1)) {
             const at = ra > 0 ? `at about ${new Date(Date.now() + ra * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'within the hour';
-            throw new WclError(`The shared Warcraft Logs key has used its 800 requests for this hour. It resets ${at}. Nights already analysed in this browser still open. To carry on now, use your own free key (Analyse page, "Use your own key").`, 429);
+            throw new WclError(`The shared Warcraft Logs key has used all its requests for this hour. It resets ${at}. Nights already analysed in this browser still open. To carry on now, use your own free key (Analyse page, "Use your own key").`, 429);
           }
           last = 'rate limit';
           await sleep(ra > 0 ? ra * 1000 : 5000);
