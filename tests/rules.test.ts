@@ -166,26 +166,27 @@ test('raid comp: reads the rota layout, honours statuses and fixed players, and 
   const cols = ['5', '', '', '', 'TANKS', '', '', 'LV', '', 'Main', 'Role', 'Class', 'Off_R', 'Offspec', 'Alt', 'Role', 'Class', 'Joined', '40', '40'].join('\t');
   const p = (nick: string, role: string, cls: string, off: string, st: string, alt = '', altRole = '', altCls = '') => ['New', '0', '0', '0', '', '', '', '60', nick, nick + ' Char', role, cls, off, cls, alt, altRole, altCls, 'Day1', 'IN', st].join('\t');
   const text = [head, dates, conf, cols,
-    p('T1', 'Tank', 'Warrior', 'Melee', 'IN'), p('T2', 'Tank', 'Paladin', 'Melee', ''), p('T3', 'Tank', 'Druid', 'Melee', 'IN'),
+    p('T1', 'Tank', 'Warrior', 'Melee', 'IN'), p('T2', 'Tank', 'Paladin', 'Melee', 'IN'), p('B1', 'Melee', 'Rogue', 'Tank', ''), p('T3', 'Tank', 'Druid', 'Melee', 'IN'),
     p('H1', 'Healer', 'Priest', 'Ranged', 'IN'), p('H2', 'Healer', 'Shaman', 'Ranged', 'OUT'),
     p('M1', 'Melee', 'Warrior', 'Tank', 'IN'), p('M2', 'Melee', 'Rogue', 'Healer', 'IN'), p('R1', 'Ranged', 'Priest', 'Healer', 'OFFSPEC'), p('R2', 'Ranged', 'Mage', 'Ranged', 'ALT', 'Altlock', 'Ranged', 'Warlock'),
     ['6', '', '', '', 'CASUALS'].join('\t'), p('C1', 'Ranged', 'Warlock', 'Ranged', ''), 'Roster (In)'].join('\n');
   const rota = parseRota(text);
   assert.deepEqual(rota.dates, [{ key: '23-12', confirmed: true }, { key: '27-12', confirmed: false }]);
-  assert.equal(rota.players.length, 10);
-  const c = buildComp(rota, { date: '27-12', healers: 4, pins: { T3: 1, M1: 1 }, hint: () => undefined, teamNames: ['Blind', 'Behind'] });
+  assert.equal(rota.players.length, 11);
+  const c = buildComp(rota, { date: '27-12', healers: 4, teams: 2, pins: { T3: 1, M1: 1 }, hint: () => undefined, teamNames: ['Blind', 'Behind'] });
   const all = [...c.teams[0].slots, ...c.teams[1].slots], of = (n: string) => all.find(s => s.nick === n)!;
-  assert.deepEqual(c.out.map(o => o.nick), ['H2']);                      // OUT is out; a casual with no status isn't listed
+  assert.deepEqual(c.out.map(o => `${o.nick}:${o.status}`), ['B1:no answer', 'H2:OUT']);   // a blank is no answer, OUT is out; a casual with no status isn't listed
   assert.equal(all.some(s => s.nick === 'C1'), false);
   assert.equal(of('R1').role, 'Healer'); assert.equal(of('R1').how, 'offspec');
   assert.equal(of('R2').cls, 'Warlock'); assert.equal(of('R2').char, 'Altlock');
   assert.ok(c.teams[1].slots.some(s => s.nick === 'T3' && s.pinned) && c.teams[1].slots.some(s => s.nick === 'M1' && s.pinned));
-  assert.equal(of('M2').how, 'suggested offspec');                       // healers are short, and the rogue's rota offspec is healer
+  assert.equal(of('M2').role, 'Melee');                                  // nobody is switched to an offspec by the app
+  assert.ok(c.notes.some(n => /healers are in/.test(n) && n.includes('M2')));   // the short role says who could cover it
   assert.equal(all.filter(s => s.role === 'Tank').length, 3);            // a fixed player is never moved to an offspec by the app
   assert.ok(c.teams[0].buffs.find(b => b.name === 'Curses')!.have + c.teams[1].buffs.find(b => b.name === 'Curses')!.have === 1);
   // a role set by an officer wins over the rota, and a friendship group stays in one team
   const hint = (_c: string, n: string) => ({ team: n === 'T1' ? 0 : n === 'R2' ? 1 : null, perf: n === 'M1' ? 1.2 : null, heal: n === 'H1' ? 0.9 : null, survive: 0.8 });
-  const d = buildComp(rota, { date: '27-12', healers: 4, pins: { T3: 1 }, roles: { T1: 'Melee' }, groups: [['T1', 'R2'], ['H1', 'M2']], hint, teamNames: ['Blind', 'Behind'] });
+  const d = buildComp(rota, { date: '27-12', healers: 4, teams: 2, pins: { T3: 1 }, roles: { T1: 'Melee' }, groups: [['T1', 'R2'], ['H1', 'M2']], hint, teamNames: ['Blind', 'Behind'] });
   const both = [...d.teams[0].slots, ...d.teams[1].slots], at = (n: string) => d.teams.findIndex(t => t.slots.some(x => x.nick === n));
   assert.equal(both.find(x => x.nick === 'T1')!.role, 'Melee'); assert.equal(both.find(x => x.nick === 'T1')!.how, 'set');
   assert.equal(at('T1'), at('R2')); assert.equal(at('H1'), at('M2'));
@@ -196,11 +197,15 @@ test('raid comp: reads the rota layout, honours statuses and fixed players, and 
   assert.equal(d.teams[at('M1')].flex.Tank, m1.role === 'Melee' ? 'M1' : d.teams[at('M1')].flex.Tank);
   // teams arranged by hand stay exactly as placed: nothing is swapped back, and a fixed player still wins
   const lay: Record<string, number> = {}; both.forEach(x => { lay[x.nick] = at(x.nick); }); lay.R2 = 1 - at('R2'); lay.T3 = 0;
-  const e = buildComp(rota, { date: '27-12', healers: 4, pins: { T3: 1 }, roles: { T1: 'Melee' }, groups: [['T1', 'R2']], layout: lay, hint, teamNames: ['Blind', 'Behind'] });
+  const e = buildComp(rota, { date: '27-12', healers: 4, teams: 2, pins: { T3: 1 }, roles: { T1: 'Melee' }, groups: [['T1', 'R2']], layout: lay, hint, teamNames: ['Blind', 'Behind'] });
   const at2 = (n: string) => e.teams.findIndex(t => t.slots.some(x => x.nick === n));
   both.filter(x => x.nick !== 'T3').forEach(x => assert.equal(at2(x.nick), lay[x.nick], x.nick));
   assert.equal(at2('T3'), 1);
   assert.ok(e.notes.some(n => n.startsWith('Friendship group split')));   // moving R2 away from T1 is allowed, and said
+  // few people in is one raid, shown under the first name of the character; an officer's stand-by pick wins
+  const one = buildComp(rota, { date: '27-12', healers: 4, pins: {}, flex: { 0: { Tank: 'R2' } }, hint, teamNames: ['Blind', 'Behind'] });
+  assert.equal(one.teams.length, 1); assert.equal(one.teams[0].flex.Tank, 'R2'); assert.equal(one.teams[0].flexSet.Tank, true);
+  assert.equal(one.teams[0].slots.find(x => x.nick === 'T1')!.name, 'T1'); assert.equal(one.teams[0].slots.find(x => x.nick === 'R2')!.name, 'Altlock');
   // scores: an empty slot counts as nothing, an unlogged player as average, and only a log in that role counts
   const sc = scoreOf([{ ...m1, role: 'Melee', perf: 1.2 }, { ...m1, nick: 'x', role: 'Ranged', perf: null }, { ...m1, nick: 'h', role: 'Healer', heal: 0.9, perf: null }], 4);
   assert.equal(sc.damage, Math.round(100 * 2.2 / 14)); assert.deepEqual(sc.damageFrom, [1, 2]);
