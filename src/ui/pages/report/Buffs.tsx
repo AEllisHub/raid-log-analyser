@@ -28,7 +28,7 @@ export function BuffsTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: strin
           return (
             <Card key={t} title={<span className="row" style={{ gap: 10 }}>Debuffs on the boss <TeamTag team={t} index={teamIndex(a, t)} /></span>} sub="Uptime on each kill, in percent. Green 85 or more, yellow 60 to 85, red below, grey not applied. Hover or tap a square for the boss.">
               <div className="table-wrap">
-                <div className="heat" role="table" aria-label={`Debuff uptime on each kill for ${t}`} style={{ gridTemplateColumns: `minmax(140px, 210px) repeat(${ks.length + 1}, 40px)` }}>
+                <div className="heat heat-fit" role="table" aria-label={`Debuff uptime on each kill for ${t}`} style={{ gridTemplateColumns: `minmax(130px, 210px) repeat(${ks.length + 1}, minmax(32px, 40px))` }}>
                   <div className="heat-h" role="columnheader" style={{ textAlign: 'left' }}>Debuff</div>
                   <div className="heat-h" role="columnheader">Avg</div>
                   {ks.map(k => <div key={k.pullKey} className="heat-h" role="columnheader" title={k.boss}>{short(k.boss)}</div>)}
@@ -54,7 +54,7 @@ export function BuffsTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: strin
           return (
             <Card key={t} title={<span className="row" style={{ gap: 10 }}>Class buffs on players <TeamTag team={t} index={teamIndex(a, t)} /></span>} sub="Uptime over boss pulls, in percent. Same colours as above; blank means the buff isn't expected for that player. Hover or tap a square for details, or a name for the report card.">
               <div className="table-wrap">
-                <div className="heat" role="table" aria-label={`Class buff uptime for ${t}`} style={{ gridTemplateColumns: `minmax(120px, 160px) repeat(${a.buffsSeen.length}, 52px)` }}>
+                <div className="heat heat-fit" role="table" aria-label={`Class buff uptime for ${t}`} style={{ gridTemplateColumns: `minmax(116px, 1fr) repeat(${a.buffsSeen.length}, minmax(38px, 54px))` }}>
                   <div className="heat-h" role="columnheader" style={{ textAlign: 'left', alignSelf: 'end' }}>Player</div>
                   {a.buffsSeen.map(b => <div key={b} className="heat-h heat-hb" role="columnheader" title={b}><Icon file={a.icons[b] || BUFF_ICON[b]} size={24} alt="" /><span>{b}</span></div>)}
                   {ps.map(p => (

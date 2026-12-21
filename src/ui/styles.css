@@ -269,3 +269,7 @@ select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
 .heat-hb span { display: block; max-width: 100%; }
 .heat-c.none { background: transparent; }
 .heat-l .who { min-width: 0; }
+.heat.heat-fit { min-width: 0; width: 100%; }
+.heat-fit .heat-hb { font-size: 9px; letter-spacing: 0; overflow: visible; }
+.heat-fit .heat-l { padding-right: 2px; }
+.heat.heat-fit { justify-content: start; }
