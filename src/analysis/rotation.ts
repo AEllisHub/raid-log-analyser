@@ -7,9 +7,17 @@
  * comparison is against the best player of the same spec in the same logs.
  */
 import type { RawReport } from '../api/fetchReport';
-import { COOLDOWNS, DUTY, NOT_A_DOT } from '../config/game';
+import { CLEAVE_ONLY, COOLDOWNS, DUTY, MULTI_TARGET_SHARE, NOT_A_DOT } from '../config/game';
 import type { Row } from './types';
 import { mean, median, topKey } from './util';
+
+/** Share of the raid's damage in a fight that went to anything other than the most-damaged enemy. */
+export function addShareOf(f: any): number | undefined {
+  const by: Record<string, number> = {};
+  for (const e of f.damage?.entries || []) for (const t of e.targets || []) by[t.name] = (by[t.name] || 0) + (t.total || 0);
+  const v = Object.values(by), tot = v.reduce((a, b) => a + b, 0);
+  return v.length && tot > 0 ? Math.round((1 - Math.max(...v) / tot) * 1000) / 1000 : undefined;
+}
 
 export interface DotStat { ability: string; icon?: string; uptime: number; kills: number; ofKills: number; peer?: { member: string; uptime: number } }
 export interface CdStat { ability: string; kills: number; ofKills: number; uses: number; peer?: { member: string; kills: number; ofKills: number } }
@@ -50,7 +58,7 @@ export function rotationByPlayer(reps: Rep[], rows: Row[], nick: (p: string) => 
       const row = rowOf[`${r.index}|${f.id}|${n}`], k = `${row.team}|${n}`;
       kills[k] = (kills[k] || 0) + 1; cls[k] = row.cls;
       (specN[k] = specN[k] || {})[row.spec] = (specN[k][row.spec] || 0) + 1; (roleN[k] = roleN[k] || {})[row.role] = (roleN[k][row.role] || 0) + 1;
-      if (row.role === 'Melee' || row.role === 'Ranged') (COOLDOWNS[row.cls] || []).forEach(a => { const c = casts[n]?.[a] || 0; if (c) { const u = ((cdUse[k] = cdUse[k] || {})[a] = cdUse[k][a] || { kills: 0, uses: 0 }); u.kills++; u.uses += c; } });
+      if (row.role === 'Melee' || row.role === 'Ranged') (COOLDOWNS[row.cls] || []).forEach(a => { if (CLEAVE_ONLY.has(a) && !((addShareOf(f) ?? 0) >= MULTI_TARGET_SHARE)) return; const c = casts[n]?.[a] || 0; if (c) { const u = ((cdUse[k] = cdUse[k] || {})[a] = cdUse[k][a] || { kills: 0, uses: 0 }); u.kills++; u.uses += c; } });
     });
     // intervals per source|ability|target
     const open: Record<string, number> = {}, iv: Record<string, [number, number][]> = {};
@@ -141,6 +149,7 @@ export function rotationByPlayer(reps: Rep[], rows: Row[], nick: (p: string) => 
       return { ability: a, kills: u.kills, ofKills: kills[k], uses: u.uses, peer };
     }).sort((a, b) => b.kills - a.kills);
     cds.forEach(c => {
+      if (CLEAVE_ONLY.has(c.ability)) return;   // how often it fits depends on the fight, not the player
       const rate = c.kills / c.ofKills;
       if (c.ofKills >= 3 && rate >= 0.9) notes.push({ tone: 'good', fact: `Used ${c.ability} on ${c.kills} of ${c.ofKills} kills.` });
       else if (c.ofKills >= 3 && rate <= 0.6 && c.peer && c.peer.kills / c.peer.ofKills >= 0.75)

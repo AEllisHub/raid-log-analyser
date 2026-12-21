@@ -191,5 +191,20 @@ export const COOLDOWNS: Record<string, string[]> = {
   Paladin: ['Avenging Wrath'],
 };
 
+/** Cooldowns and buttons that only pay with two or more enemies: never counted or suggested on a single-target fight. */
+export const CLEAVE_ONLY = new Set(['Sweeping Strikes', 'Blade Flurry', 'Cleave', 'Thunder Clap', 'Arcane Explosion', 'Blizzard', 'Flamestrike', 'Cone of Cold', 'Rain of Fire', 'Hellfire', 'Volley', 'Hurricane', 'Swipe', 'Holy Nova']);
+/** A fight counts as multi-target when at least this share of the raid's damage went to something other than the main target. */
+export const MULTI_TARGET_SHARE = 0.05;
+/**
+ * The button each spec presses whenever it is ready. Its cooldown is read from the logs (the shortest gap
+ * anyone left between two uses), so a Forever change to it is picked up without editing this list.
+ */
+export const CORE_ABILITIES: Record<string, string[]> = {
+  Warrior: ['Mortal Strike', 'Bloodthirst'],
+  Priest: ['Mind Blast'],
+  Shaman: ['Stormstrike'],
+  Paladin: ['Crusader Strike'],
+};
+
 /** Debuffs left out of DoT uptime: ground effects and anything that isn't one player's job to keep on one target. */
 export const NOT_A_DOT = new Set(['Pyroblast', 'Fireball', 'Frostbolt', 'Ignite', 'Mortal Strike', 'Hemorrhage', 'Consecration', 'Hunter\'s Mark', 'Explosive Trap', 'Immolation Trap', 'Rain of Fire', 'Hurricane', 'Blizzard', 'Flamestrike', 'Volley']);

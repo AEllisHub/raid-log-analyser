@@ -94,3 +94,14 @@ test('mechanic verdicts: perfect, clean, slipped, failed, and tanks are left out
   assert.deepEqual(m.teams[0].pulls.map(p => p.verdict), ['perfect', 'clean', 'slipped', 'failed', 'failed']);
   assert.equal(m.teams[0].pulls[1].present, 18);
 });
+
+test('rage and energy capping is read from the value logged at each press', async () => {
+  const { capOf } = await import('../src/analysis/casts');
+  // energy: 100 max, spends 40 at t=0 (60 left); back to full after 4 s; next press at 10 s was capped for 6 s = 60 energy lost
+  const e = capOf([[0, 100, 100, 3, 40], [10, 100, 100, 3, 40], [12, 80, 100, 3, 40], [14, 60, 100, 3, 40], [16, 40, 100, 3, 40]])!;
+  assert.equal(e.kind, 'energy'); assert.equal(e.n, 2); assert.equal(e.sec, 6); assert.equal(e.wasted, 60);
+  // rage (logged x10): one press at full rage after a 4 s gap counts half the gap
+  const r = capOf([[0, 300, 1000, 1, 250], [4, 1000, 1000, 1, 300], [6, 500, 1000, 1, 300], [8, 400, 1000, 1, 0], [10, 300, 1000, 1, 0]])!;
+  assert.equal(r.kind, 'rage'); assert.equal(r.n, 1); assert.equal(r.sec, 2); assert.equal(r.wasted, undefined);
+  assert.equal(capOf([[0, 100, 100, 3, 0]]), undefined);
+});

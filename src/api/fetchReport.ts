@@ -141,7 +141,11 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
 }
 
 /** Keeps only what DoT uptime needs from each debuff event, so a saved night stays small. */
-const slimCasts = (evs: any[]) => evs.map(e => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } }));
+/** Casts kept small; `r` is the caster's rage or energy as the button was pressed: [amount, max, type (1 rage, 3 energy), cost]. */
+const slimCasts = (evs: any[]) => evs.map(e => {
+  const cr = e.resourceActor === 1 ? (e.classResources || []).find((c: any) => c.type === 1 || c.type === 3) : undefined;
+  return { timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon }, ...(cr ? { r: [cr.amount, cr.max, cr.type, cr.cost || 0] } : {}) };
+});
 const slimDebuffs = (evs: any[]) => evs.map(e => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, targetID: e.targetID, targetInstance: e.targetInstance, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } }));
 
 /** The deaths table returns at most 200 deaths, so a long night is read in parts. */

@@ -1,4 +1,5 @@
 /** DoT uptime, cooldown use and rotation notes: a tab for the raid, and a card for one player. */
+import { CLEAVE_ONLY } from '../../../config/game';
 import { useState } from 'react';
 import type { Analysis, PlayerSummary } from '../../../analysis/types';
 import type { RotationNote } from '../../../analysis/rotation';
@@ -49,7 +50,7 @@ export function RotationCard({ a, p }: { a: Analysis; p: PlayerSummary }) {
           <div>
             <div className="area" style={{ marginBottom: 6 }}>Cooldowns used</div>
             <div className="row" style={{ gap: 8 }}>
-              {r.cds.map(c => <span key={c.ability} className="tag" title={`${c.uses} uses in total${c.peer ? `. ${c.peer.member} (same spec): ${c.peer.kills} of ${c.peer.ofKills} kills` : ''}`}>{c.ability} · {c.kills} of {c.ofKills} kills</span>)}
+              {r.cds.map(c => <span key={c.ability} className="tag" title={`${c.uses} uses in total${c.peer ? `. ${c.peer.member} (same spec): ${c.peer.kills} of ${c.peer.ofKills} kills` : ''}`}>{c.ability} · {CLEAVE_ONLY.has(c.ability) ? `${c.kills} kill${c.kills === 1 ? '' : 's'} with adds` : `${c.kills} of ${c.ofKills} kills`}</span>)}
             </div>
           </div>
         )}
@@ -87,7 +88,7 @@ export function RotationTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: st
         <DataTable rowKey={p => p.key} rows={ps.filter(p => p.rotation!.cds.length)} initialSort="spec" initialDir="asc" onRow={p => openPlayer(p.key)} columns={[
           { key: 'p', label: 'Player', value: p => p.member, render: p => <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={p.spec} /> },
           { key: 'spec', label: 'Team', value: p => p.spec + p.member, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
-          { key: 'cds', label: 'Used on', wrap: true, render: p => <span className="row" style={{ gap: 6 }}>{p.rotation!.cds.map(c => <span key={c.ability} className="tag" title={`${c.uses} uses in total`}>{c.ability} <b>{c.kills}/{c.ofKills}</b></span>)}</span> },
+          { key: 'cds', label: 'Used on', wrap: true, render: p => <span className="row" style={{ gap: 6 }}>{p.rotation!.cds.map(c => <span key={c.ability} className="tag" title={`${c.uses} uses in total`}>{c.ability} <b>{CLEAVE_ONLY.has(c.ability) ? `${c.kills} with adds` : `${c.kills}/${c.ofKills}`}</b></span>)}</span> },
         ]} />
       </Card>
       {officer && (

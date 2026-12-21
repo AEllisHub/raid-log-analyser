@@ -4,7 +4,7 @@
  * and the data for a cast timeline. Everything comes from the saved night (no extra look-ups),
  * and every comparison is with the best player of the same spec on the same boss.
  */
-import { COOLDOWNS, DUTY } from '../config/game';
+import { CLEAVE_ONLY, COOLDOWNS, CORE_ABILITIES, DUTY, MULTI_TARGET_SHARE } from '../config/game';
 import { avoidableOf } from './avoidable';
 import type { Analysis, HealerKill, PlayerSummary, Pull, Row } from './types';
 import { median, mmss } from './util';
@@ -31,6 +31,22 @@ export interface KillReview {
 const NOT_ROTATION = /^(Auto Shot|Shoot|Attack|Blessed Water|Boiling Water|Trail Snack|Restore Mana|Replenish Mana|Healthstone|Battle Stance|Berserker Stance|Defensive Stance|Cat Form|Bear Form|Dire Bear Form|Maelstrom Ready!|Analyzing Weaknesses|.* Potion|.* Rune|Bandage.*|Totemic Call|Sprint|Vanish|Life Tap|Bloodrage|Feign Death)$/;
 const AUTO = new Set(['Auto Shot', 'Shoot', 'Attack']);
 const RACIAL = new Set(['Blood Fury', 'Berserking']);
+
+/** Buttons that are right to press ahead of the core ability, or that don't share its global cooldown. */
+const NOT_A_DELAY = new Set(['Execute', 'Heroic Strike', 'Cleave', 'Bloodrage', 'Berserker Rage', 'Pummel', 'Shield Block', 'Taunt', 'Kick', 'Counterspell', 'Earth Shock']);
+
+/** How long each core ability takes to come back, read from this night: the shortest gap anyone left between two uses. */
+const coreGaps = new WeakMap<Analysis, Record<string, number>>();
+function coreGapOf(a: Analysis): Record<string, number> {
+  let out = coreGaps.get(a);
+  if (out) return out;
+  const names = new Set(Object.values(CORE_ABILITIES).flat()), gaps: Record<string, number[]> = {};
+  a.rows.forEach(r => { if (!r.casts) return; Object.entries(castTimes(a, r)).forEach(([n, t]) => { if (!names.has(n)) return; for (let i = 1; i < t.length; i++) (gaps[n] = gaps[n] || []).push(t[i] - t[i - 1]); }); });
+  out = {};
+  for (const [n, g] of Object.entries(gaps)) { g.sort((x, y) => x - y); const m = g[Math.min(g.length - 1, 2)]; if (g.length >= 8 && m >= 3 && m <= 30) out[n] = Math.round(m * 2) / 2; }   // third-shortest: one odd log line can't set it
+  coreGaps.set(a, out);
+  return out;
+}
 
 const pc = (x: number) => `${Math.round(100 * x)}%`;
 const perMin = (n: number, s: number) => (s > 0 ? (n * 60) / s : 0);
@@ -113,7 +129,9 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
   // ---- cooldowns
   const cds: Lane[] = [];
   if (dps && hasCasts) {
-    const known = COOLDOWNS[row.cls] || [];
+    // cleave cooldowns only make sense with a second target, so they are left out unless this fight clearly had one
+    const multi = (pull?.addShare ?? 0) >= MULTI_TARGET_SHARE;
+    const known = (COOLDOWNS[row.cls] || []).filter(n => multi || !CLEAVE_ONLY.has(n));
     const regular = (n: string) => a.players.some(o => o.key !== p.key && o.spec === p.spec && (o.rotation?.cds || []).some(c => c.ability === n && c.ofKills >= 3 && c.kills / c.ofKills >= 0.75));
     // only cooldowns this player pressed at least once this night count: racials and talents differ from player to player
     const has = new Set((p.rotation?.cds || []).map(c => c.ability));
@@ -123,10 +141,11 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
       const u = count(mine, n), gap = a.cdGap?.[n];
       if (u) cds.push({ ability: n, icon: icon(n), times: mine[n] });
       if (!has.has(n)) {
-        if (!RACIAL.has(n) && regular(n) && row.kill) sug.push({ severity: 'minor', icon: icon(n), what: `${n} wasn't used all night`, why: `Others playing ${p.spec} press it on most kills. Worth checking whether your build has it.` });
+        if (!RACIAL.has(n) && !CLEAVE_ONLY.has(n) && regular(n) && row.kill) sug.push({ severity: 'minor', icon: icon(n), what: `${n} wasn't used all night`, why: `Others playing ${p.spec} press it on most kills. Worth checking whether your build has it.` });
         return;
       }
       if (!u && !gap && !(p.rotation?.cds || []).some(c => c.ability === n && c.kills / c.ofKills >= 0.75)) return;   // a long cooldown that can't be pressed every fight
+      if (CLEAVE_ONLY.has(n)) { items.push({ label: n, icon: icon(n), value: 1, text: `${u} use${u === 1 ? '' : 's'} · only pays while a second target is in reach, so it isn't scored`, na: true }); return; }
       const possible = Math.max(u, gap ? 1 + Math.floor(Math.max(0, alive - 20) / gap) : 1);
       used += u; could += possible;
       items.push({ label: n, icon: icon(n), value: Math.min(1, u / possible), text: `${u} of ${possible}${gap ? ` · ${gap >= 60 ? `${Math.round(gap / 60)} min` : `${gap}s`} cooldown` : ''}${u ? ` · first at ${mmss(mine[n][0])}` : ''}` });
@@ -138,14 +157,62 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
         sug.push({ severity: 'minor', icon: icon(n), what: `Press ${n} earlier`, why: `First used at ${mmss(mine[n][0])}. Starting it in the opening seconds leaves room for one more before the kill.` });
       }
     });
-    if (items.length) rules.push({ id: 'cds', name: 'Use your cooldowns', target: 1, value: could ? used / could : 1, items,
+    if (items.some(i => !i.na)) rules.push({ id: 'cds', name: 'Use your cooldowns', target: 1, value: could ? used / could : 1, items,
       why: 'A cooldown left unpressed is damage that never comes back. How many uses fit is worked out from how long each one takes to return in these logs.' });
+  }
+
+  // ---- the core button: used as often as its cooldown allowed, and not passed over for something else.
+  // A perfect score is out of reach in a real fight (movement, rage, range), so the target is what the best
+  // player of the same spec managed on this boss, capped at 85%.
+  if (dps && hasCasts && alive >= 30) {
+    const gapsBy = coreGapOf(a);
+    const stat = (times: number[] | undefined, cd: number, end: number) => {
+      const ts = (times || []).filter(t => t <= end);
+      if (ts.length < 3) return null;
+      const possible = Math.max(ts.length, 1 + Math.floor((end - ts[0]) / cd));
+      return { ts, possible, ratio: ts.length / possible };
+    };
+    const items: RuleItem[] = []; let used = 0, could = 0, target = 0.85, benched = false;
+    (CORE_ABILITIES[row.cls] || []).forEach(n => {
+      const cd = gapsBy[n], me = cd ? stat(mine[n], cd, alive) : null;
+      if (!cd || !me) return;
+      // the best anyone of this spec did with it on this boss
+      let bench: { member: string; n: number; of: number; ratio: number } | undefined;
+      others.forEach(o => { const st = stat(castTimes(a, o)[n], cd, o.dur); if (st && (!bench || st.ratio > bench.ratio)) bench = { member: o.member, n: st.ts.length, of: st.possible, ratio: st.ratio }; });
+      if (bench) { target = Math.min(target, Math.max(0.5, bench.ratio)); benched = true; }
+      // other buttons pressed after it had come back and before it was pressed again
+      const other: Record<string, number> = {};
+      const skip = new Set([...(COOLDOWNS[row.cls] || []), n]);
+      const rest = Object.entries(mine).filter(([o]) => !skip.has(o) && !AUTO.has(o) && !NOT_ROTATION.test(o) && !NOT_A_DELAY.has(o) && !DUTY.has(o));
+      me.ts.forEach((t, i) => { const ready = t + cd + 0.4, until = i + 1 < me.ts.length ? me.ts[i + 1] - 0.1 : alive; rest.forEach(([o, ot]) => ot.forEach(x => { if (x > ready && x < until) other[o] = (other[o] || 0) + 1; })); });
+      const passed = Object.values(other).reduce((x, y) => x + y, 0), worst = Object.entries(other).sort((x, y) => y[1] - x[1])[0];
+      used += me.ts.length; could += me.possible;
+      items.push({ label: n, icon: icon(n), value: me.ratio, text: `${me.ts.length} of ${me.possible} possible · ${cd}s cooldown${passed ? ` · ${passed} other button${passed === 1 ? '' : 's'} pressed while it was ready${worst ? ` (mostly ${worst[0]})` : ''}` : ''}` });
+      if (bench) items.push({ label: `Best ${p.spec} on this boss: ${bench.member}`, value: bench.ratio, text: `${bench.n} of ${bench.of}`, na: true });
+      const missed = me.possible - me.ts.length, behind = bench ? bench.ratio - me.ratio : 0.7 - me.ratio;   // nobody to compare with: only a clear shortfall is raised
+      if (missed >= 2 && behind >= 0.1) sug.push({ severity: behind >= 0.3 ? 'major' : behind >= 0.2 ? 'medium' : 'minor', icon: icon(n), what: `Press ${n} every time it is ready`,
+        why: `${me.ts.length} of a possible ${me.possible} in ${mmss(alive)} (it comes back every ${cd}s).${bench ? ` ${bench.member}, same spec, managed ${bench.n} of ${bench.of} on this boss.` : ''}${passed && worst ? ` Something else was pressed ${passed} time${passed === 1 ? '' : 's'} while it was ready, most often ${worst[0]} (${worst[1]}).` : ''}` });
+    });
+    if (items.length) rules.push({ id: 'core', name: 'Core ability on cooldown', target: benched ? target : 0.75, value: could ? used / could : 1, items,
+      why: 'The main button of the spec should go out every time it comes back. Possible uses are counted from the first press to the end, using the cooldown seen in these logs. Nobody reaches every one in a real fight, so the target is what the best player of the same spec managed on this boss.' });
+  }
+
+  // ---- rage and energy sitting at the cap
+  if (dps && row.cap && alive >= 30) {
+    const c = row.cap, share = Math.min(1, c.sec / alive);
+    rules.push({ id: 'cap', name: `Don't sit at full ${c.kind}`, target: 0.95, value: 1 - share,
+      why: c.kind === 'energy' ? 'Energy that arrives while the bar is full is lost. The loss is worked out from the energy logged at each button press and its steady regeneration.'
+        : 'Rage that arrives while the bar is full is lost. The logs give rage at each button press but not the rage from white hits, so the time at the cap is an estimate and the exact rage lost can not be measured.',
+      items: [{ label: `Presses made at full ${c.kind}`, value: 1 - c.n / c.of, text: `${c.n} of ${c.of}` },
+        { label: `Time at the cap`, value: 1 - share, text: `about ${Math.round(c.sec)}s (${pc(share)})${c.wasted ? ` · about ${c.wasted} energy lost` : ''}` }] });
+    if (share >= 0.05 && c.n >= 3) sug.push({ severity: share >= 0.2 ? 'major' : share >= 0.1 ? 'medium' : 'minor', what: `Spend ${c.kind} before it caps`,
+      why: `${c.n} of ${c.of} buttons were pressed at full ${c.kind}, about ${Math.round(c.sec)}s of the fight${c.wasted ? ` and roughly ${c.wasted} energy lost` : ''}. ${c.kind === 'rage' ? 'Heroic Strike or an extra Hamstring is better than a full bar.' : 'Pool only as far as the next finisher needs.'}` });
   }
 
   // ---- how often each button was pressed, against the best of the spec
   if (dps && peer && alive >= 30) {
     const skip = new Set([...(COOLDOWNS[row.cls] || []), ...dots.map(d => d.ability)]);
-    const picks = Object.entries(theirs).filter(([n, t]) => t.length >= 4 && perMin(t.length, peerAlive) >= 1.5 && !NOT_ROTATION.test(n) && !skip.has(n) && !DUTY.has(n))
+    const picks = Object.entries(theirs).filter(([n, t]) => t.length >= 4 && perMin(t.length, peerAlive) >= 1.5 && !NOT_ROTATION.test(n) && !skip.has(n) && !DUTY.has(n) && !(CLEAVE_ONLY.has(n) && (pull?.addShare ?? 0) < MULTI_TARGET_SHARE))
       .map(([n, t]) => ({ n, theirs: perMin(t.length, peerAlive), mine: perMin(count(mine, n), alive), raw: count(mine, n) }))
       .filter(x => x.mine < 0.6 * x.theirs).sort((x, y) => (y.theirs - y.mine) - (x.theirs - x.mine)).slice(0, 2);
     picks.filter(x => x.raw > 0).forEach(x => sug.push(x.raw === 0

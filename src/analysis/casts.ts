@@ -23,6 +23,7 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
     if (!evs) return;
     if (f.wipeCasts) hasWipeCasts = true;
     const last: Record<string, number> = {};
+    const res: Record<string, number[][]> = {};
     [...evs].sort((a: any, b: any) => a.timestamp - b.timestamp).forEach((c: any) => {
       const n = r.id2name[c.sourceID], a = c.ability?.name;
       if (!n || !a || c.type !== 'cast') return;
@@ -32,7 +33,12 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
       hasCasts = true;
       icon(a, c.ability.abilityIcon);
       (row.casts = row.casts || []).push(Math.max(0, Math.round((c.timestamp - f.start_time) / 100)), id(a));
+      // wipes carry a slimmed reading (`r`); kills still have the full event
+      const full = c.resourceActor === 1 ? (c.classResources || []).find((x: any) => x.type === 1 || x.type === 3) : undefined;
+      const rr: number[] | undefined = c.r || (full ? [full.amount, full.max, full.type, full.cost || 0] : undefined);
+      if (rr) (res[`${r.index}|${f.id}|${n}`] = res[`${r.index}|${f.id}|${n}`] || []).push([c.timestamp / 1000, rr[0], rr[1], rr[2], rr[3]]);
     });
+    Object.entries(res).forEach(([k, list]) => { const cap = capOf(list); if (cap) rowOf[k].cap = cap; });
     // DoT bands on wipes (kills get theirs from the rotation pass): on any enemy, joined up
     if (f.wipeDebuffs) {
       const open: Record<string, number> = {}, iv: Record<string, [number, number][]> = {};
@@ -56,4 +62,29 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
   // two or more gaps seen, and at least 20 seconds: shorter than that is a rotation button, not a cooldown
   Object.entries(gaps).forEach(([a, g]) => { const m = Math.min(...g); if (g.length >= 2 && m >= 20) { const grid = Math.round(m / 30) * 30; cdGap[a] = Math.abs(grid - m) <= 8 ? grid : Math.round(m); } });
   return { abil, cdGap, hasCasts, hasWipeCasts };
+}
+
+/**
+ * Time spent with rage or energy at its cap, from the reading logged with each button press
+ * ([seconds, amount, max, type, cost]). Energy comes back at a steady 10 a second, so the moment it
+ * capped between two presses can be worked out and the loss counted. Rage has no steady income, so when
+ * a press is made at full rage the time capped is taken as half the gap since the previous press
+ * (all of it when the previous press left it full too).
+ */
+export function capOf(list: number[][]): Row['cap'] | undefined {
+  const energy = list.filter(x => x[3] === 3).length > list.length / 2;
+  const use = list.filter(x => x[3] === (energy ? 3 : 1) && x[2] > 0);
+  if (use.length < 5) return undefined;
+  const full = (amount: number, max: number) => (energy ? amount >= max - 2 : amount >= max * 0.95);
+  let n = 0, sec = 0, wasted = 0;
+  use.forEach((x, i) => {
+    if (!full(x[1], x[2])) return;
+    n++;
+    if (!i) return;
+    const p = use[i - 1], g = Math.min(15, x[0] - p[0]), after = p[1] - p[4];
+    if (g <= 0) return;
+    if (energy) { const t = Math.max(0, g - Math.max(0, x[2] - after) / 10); sec += t; wasted += t * 10; }
+    else sec += full(after, p[2]) ? g : g / 2;
+  });
+  return { kind: energy ? 'energy' : 'rage', n, of: use.length, sec: Math.round(sec * 10) / 10, ...(energy ? { wasted: Math.round(wasted) } : {}) };
 }

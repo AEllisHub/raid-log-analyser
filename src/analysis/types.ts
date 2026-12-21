@@ -26,6 +26,8 @@ export interface Pull {
   hpLeft: number | null; gapBefore: number | null; players: number; phase: string | null;
   /** Boss casts in this pull: ability -> seconds from the pull. */
   bossCasts: Record<string, number[]>;
+  /** Share of the raid's damage that went to anything other than the main target (0 = pure single target). Missing on nights saved before this was tracked. */
+  addShare?: number;
 }
 
 export interface TimelineItem { report: number; start: number; end: number; boss: boolean; name: string; kill: boolean; size: number }
@@ -51,6 +53,12 @@ export interface Row {
   ilvl: number;
   /** Every cast as [tenths of a second from the pull, index into Analysis.abil], flattened. */
   casts?: number[];
+  /**
+   * Rage or energy sitting at its cap, read from the value logged with each button press: `n` of `of` presses were made
+   * at the cap and about `sec` seconds were spent there. Energy lost is worked out from its steady regeneration;
+   * rage lost can't be, because rage from white hits isn't logged.
+   */
+  cap?: { kind: 'rage' | 'energy'; n: number; of: number; sec: number; wasted?: number };
   /** When each of this player's DoTs was ticking on any enemy, as [start, end] in tenths of a second, flattened. */
   dotBands?: Record<string, number[]>;
 }

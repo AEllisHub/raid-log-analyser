@@ -123,7 +123,7 @@ function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: Boss
         </Card>
       </div>
 
-      <Card className="flush" title="Pulls" sub="Press Replay to watch a pull from above: where everyone stood, health, deaths and boss casts.">
+      <Card className="flush" title="Pulls" sub="Press Replay to see a pull from above: where everyone stood, health, deaths and boss casts.">
         <DataTable rowKey={p => p.key} rows={pulls} columns={[
           { key: 't', label: 'Team', value: p => p.team, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
           { key: 'pull', label: 'Pull', num: true, value: p => p.pull },

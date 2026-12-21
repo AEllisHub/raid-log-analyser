@@ -9,7 +9,7 @@ import { NEVER_AVOIDABLE } from '../config/mechanics';
 import { duplicateFortyMan, type RawFight, type RawReport } from '../api/fetchReport';
 import { consumableIntervals, fightBuffIntervals, indexTracked, snapshotMissesNewConsumables, trackedFightIntervals } from './consumables';
 import { explainDps } from './explain';
-import { rotationByPlayer } from './rotation';
+import { addShareOf, rotationByPlayer } from './rotation';
 import { attachCasts } from './casts';
 import { gearAudit } from './gear';
 import { healerKills, healerTiming, topSpell } from './healers';
@@ -163,7 +163,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
         raidDps: Math.round(sum(players.map(p => (dmg[p] ? dmg[p].total : 0))) / dur), raidHps: Math.round(sum(players.map(p => (heal[p] ? heal[p].total : 0))) / dur),
         deaths: counted, wipeDeaths, firstDeath: counted.length ? Math.min(...counted.map(d => d.t)) : null,
         hpLeft: f.kill ? 0 : typeof f.fightPercentage === 'number' ? f.fightPercentage / 10000 : null,
-        gapBefore: prevEnd !== null ? rnd((s - prevEnd) / 60e3, 1) : null, players: players.length, phase, bossCasts,
+        gapBefore: prevEnd !== null ? rnd((s - prevEnd) / 60e3, 1) : null, players: players.length, phase, bossCasts, addShare: addShareOf(f),
       });
       prevEnd = e;
       if (f.kill) {
