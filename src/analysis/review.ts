@@ -4,7 +4,7 @@
  * and the data for a cast timeline. Everything comes from the saved night (no extra look-ups),
  * and every comparison is with the best player of the same spec on the same boss.
  */
-import { CLEAVE_ONLY, COOLDOWNS, CORE_ABILITIES, DUTY, MULTI_TARGET_SHARE } from '../config/game';
+import { CLEAVE_ONLY, COOLDOWNS, CORE_ABILITIES, DUTY, MULTI_TARGET_SHARE, NOT_A_COOLDOWN } from '../config/game';
 import { avoidableOf } from './avoidable';
 import type { Analysis, HealerKill, PlayerSummary, Pull, Row } from './types';
 import { median, mmss } from './util';
@@ -45,6 +45,36 @@ function coreGapOf(a: Analysis): Record<string, number> {
   out = {};
   for (const [n, g] of Object.entries(gaps)) { g.sort((x, y) => x - y); const m = g[Math.min(g.length - 1, 2)]; if (g.length >= 8 && m >= 3 && m <= 30) out[n] = Math.round(m * 2) / 2; }   // third-shortest: one odd log line can't set it
   coreGaps.set(a, out);
+  return out;
+}
+
+/**
+ * Long-cooldown buttons found in this night's logs, per class: ability -> seconds to come back (0 when nobody
+ * pressed it twice in one fight). Only damage dealers' casts count, and only buttons that take 45 s or more.
+ */
+const seenCds = new WeakMap<Analysis, Record<string, Record<string, number>>>();
+function seenCooldowns(a: Analysis): Record<string, Record<string, number>> {
+  let out = seenCds.get(a);
+  if (out) return out;
+  const st: Record<string, { gaps: number[]; fights: number; casts: number }> = {};
+  a.rows.forEach(r => {
+    if (!r.casts || (r.role !== 'Melee' && r.role !== 'Ranged')) return;
+    Object.entries(castTimes(a, r)).forEach(([n, t]) => {
+      const x = (st[`${r.cls}\t${n}`] ||= { gaps: [], fights: 0, casts: 0 });
+      x.fights++; x.casts += t.length;
+      for (let i = 1; i < t.length; i++) x.gaps.push(t[i] - t[i - 1]);
+    });
+  });
+  out = {};
+  for (const [k, x] of Object.entries(st)) {
+    const [cls, n] = k.split('\t');
+    if (NOT_A_COOLDOWN.test(n) || NOT_ROTATION.test(n) || AUTO.has(n) || DUTY.has(n) || CLEAVE_ONLY.has(n) || (COOLDOWNS[cls] || []).includes(n)) continue;
+    const min = x.gaps.length ? Math.min(...x.gaps) : 0;
+    // pressed twice in a fight at least twice, never closer than 45 s; or only ever once a fight, in three fights or more
+    const twice = x.gaps.length >= 2 && min >= 45, once = !x.gaps.length && x.fights >= 3;
+    if ((twice || once) && x.casts / x.fights <= 3) (out[cls] ||= {})[n] = twice ? Math.round(min / 5) * 5 : 0;
+  }
+  seenCds.set(a, out);
   return out;
 }
 
@@ -157,6 +187,16 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
         sug.push({ severity: 'minor', icon: icon(n), what: `Press ${n} earlier`, why: `First used at ${mmss(mine[n][0])}. Starting it in the opening seconds leaves room for one more before the kill.` });
       }
     });
+    // every other long-cooldown button this player pressed this night (talents, trinkets, Forever's own): shown, not scored
+    const extra = seenCooldowns(a)[row.cls] || {};
+    const pressed = new Set(a.rows.filter(r => r.team === row.team && r.player === row.player && r.casts).flatMap(r => Object.keys(castTimes(a, r))));
+    Object.entries(extra).filter(([n]) => pressed.has(n)).sort((x, y) => x[0].localeCompare(y[0])).forEach(([n, gap]) => {
+      const u = count(mine, n);
+      if (u) cds.push({ ability: n, icon: icon(n), times: mine[n] });
+      items.push({ label: n, icon: icon(n), value: 1, na: true, text: `${u} use${u === 1 ? '' : 's'}${gap ? ` · about ${gap >= 60 ? `${Math.round(gap / 60)} min` : `${gap}s`} cooldown` : ''}${u ? ` · first at ${mmss(mine[n][0])}` : ' · not pressed this attempt'}` });
+    });
+    if (items.length && !items.some(i => !i.na)) rules.push({ id: 'cdsinfo', name: 'Cooldowns pressed', target: 1, value: 1, items,
+      why: 'Long-cooldown buttons found in the logs for this class, shown for reference. They are not scored, because how often each fits depends on the item or talent.' });
     if (items.some(i => !i.na)) rules.push({ id: 'cds', name: 'Use your cooldowns', target: 1, value: could ? used / could : 1, items,
       why: 'A cooldown left unpressed is damage that never comes back. How many uses fit is worked out from how long each one takes to return in these logs.' });
   }

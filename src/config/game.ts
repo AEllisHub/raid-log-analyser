@@ -184,12 +184,20 @@ export const COOLDOWNS: Record<string, string[]> = {
   Rogue: ['Adrenaline Rush', 'Blade Flurry', 'Cold Blood', 'Blood Fury', 'Berserking'],
   Mage: ['Arcane Power', 'Combustion', 'Presence of Mind', 'Icy Veins', 'Berserking'],
   Hunter: ['Rapid Fire', 'Bestial Wrath', 'Blood Fury', 'Berserking'],
-  Shaman: ['Elemental Mastery', 'Bloodlust', 'Blood Fury', 'Berserking'],
+  Shaman: ['Elemental Mastery', 'Lightning Mastery', 'Rage of the Farseer', 'Bloodlust', 'Blood Fury', 'Berserking'],
   Priest: ['Inner Focus', 'Power Infusion', 'Shadowfiend', 'Berserking'],
   Warlock: ['Amplify Curse', 'Blood Fury', 'Demonic Sacrifice'],
   Druid: ['Berserk', "Tiger's Fury", "Nature's Swiftness"],
   Paladin: ['Avenging Wrath'],
 };
+
+/**
+ * Long-cooldown buttons outside the list above are found in the logs themselves (anything a damage dealer
+ * presses that takes 45 seconds or more to come back), so talents, trinkets and Forever's own abilities are
+ * tracked without naming them here. These are the ones left out: consumables, defensives, movement, crowd
+ * control, utility and buffs, which say nothing about damage cooldown use.
+ */
+export const NOT_A_COOLDOWN = /Potion|Rune$|Healthstone|Water$|Bandage|First Aid|^Track |^Aspect of|Form$|Form \(|Totem|Rebirth|Resurrection|Redemption|Ancestral Spirit|Innervate|Tranquility|Evocation|Restore |Replenish|Shield|Ice Block|Divine (Shield|Intervention|Protection)|Lay on Hands|Blessing of|Aura$|Ward$|^Fade$|Sprint|^Dash$|Blink|Charge|Intercept|Vanish|Evasion|Feint|War Stomp|Cannibalize|Will of the Forsaken|Hammer of Justice|Kidney Shot|^Kick$|^Bash$|Death Coil|Nova$|Nature's Grasp|Taunt|Shout$|Mocking Blow|Last Stand|Retaliation|Revive|^Flare$|Dynamite|Sapper|Bomb$|Elixir|Rum |Snack|Noggenfogger|Protection$|Purging|Shatter Curse|Barkskin|Righteous Fury|Fortitude|Call of the Elements|Totemic|Second Wind|Stabilized|Drain Soul|Concussion Blow|Cold Snap|Holy Wrath|^Volley$|^Hurricane$|^Blizzard$|Bane of Doom|Mighty Rage|Bloodrage|Berserker Rage|Analyzing Weaknesses|Mana Tide|Stance$|Stealth|Ghost Wolf|Soulstone|Ritual of|Summon|Dismiss|Feign Death|Scare Beast|Freezing Trap|Frost Trap|Distracting Shot|Disarm|Challenging|Fear$|Howl of Terror|Hibernate|Entangling|Polymorph|Counterspell|Pummel|Earth Shock|Silence|Blind$|Gouge|Sap$|Tremor|Grounding/;
 
 /** Cooldowns and buttons that only pay with two or more enemies: never counted or suggested on a single-target fight. */
 export const CLEAVE_ONLY = new Set(['Sweeping Strikes', 'Blade Flurry', 'Cleave', 'Thunder Clap', 'Arcane Explosion', 'Blizzard', 'Flamestrike', 'Cone of Cold', 'Rain of Fire', 'Hellfire', 'Volley', 'Hurricane', 'Swipe', 'Holy Nova']);
