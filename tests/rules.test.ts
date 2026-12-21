@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addBuffCasts } from '../src/api/fetchReport';
+import { applySelfBuffs, classifySelfBuffs } from '../src/analysis/selfbuffs';
 import { mechanicsFor } from '../src/analysis/mechanics';
 import { reviewKill } from '../src/analysis/review';
 import { union } from '../src/analysis/rotation';
@@ -120,4 +121,21 @@ test('a cooldown seen only as a self-buff counts as a press, once per gain, and 
   ];
   const out = addBuffCasts(casts, buffs, 0, 10000);
   assert.deepEqual(out.map(c => `${c.sourceID}:${c.ability.name}@${c.timestamp}`), ['1:Fireball@1000', '1:Combustion@1500', '2:Berserking@2000', '1:Combustion@9000']);
+});
+
+test('self-buffs with no button press: a rare long one is a cooldown, a frequent one is a proc, a pressed one is neither', () => {
+  const ab = (name: string) => ({ name });
+  const fight = (id: number) => {
+    const t0 = id * 1e6, ev: any[] = [];
+    // Combustion: once at 15 s and again at 215 s, 12 s long. Heating Up: every 20 s, 5 s long. Berserking: pressed.
+    [15, 215].forEach(s => ev.push({ timestamp: t0 + s * 1000, type: 'applybuff', sourceID: 1, ability: ab('Hidden Burn') }, { timestamp: t0 + (s + 12) * 1000, type: 'removebuff', sourceID: 1, ability: ab('Hidden Burn') }));
+    for (let s = 5; s < 240; s += 20) ev.push({ timestamp: t0 + s * 1000, type: 'applybuff', sourceID: 1, ability: ab('Hot Streak') }, { timestamp: t0 + (s + 5) * 1000, type: 'removebuff', sourceID: 1, ability: ab('Hot Streak') });
+    ev.push({ timestamp: t0 + 16000, type: 'applybuff', sourceID: 1, ability: ab('Berserking') }, { timestamp: t0 + 26000, type: 'removebuff', sourceID: 1, ability: ab('Berserking') });
+    return { id, start_time: t0, end_time: t0 + 240000, selfBuffs: ev, casts: [{ timestamp: t0 + 16000, type: 'cast', sourceID: 1, ability: ab('Berserking') }] };
+  };
+  const reps: any[] = [{ index: 0, id2name: { 1: 'Mage A' }, raw: { fj: { friendlies: [{ id: 1, type: 'Mage', name: 'Mage A' }] } }, fights: [fight(1), fight(2)] }];
+  assert.deepEqual(classifySelfBuffs(reps), { 'Mage\tHidden Burn': 'cd', 'Mage\tHot Streak': 'proc' });
+  const out = applySelfBuffs(reps, () => {});
+  assert.equal(reps[0].fights[0].casts.filter((c: any) => c.ability.name === 'Hidden Burn' && c.fromBuff).length, 2);
+  assert.equal(out.procs['0|1|Mage A']['Hot Streak'].length, 12);
 });

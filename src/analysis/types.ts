@@ -59,6 +59,8 @@ export interface Row {
    * rage lost can't be, because rage from white hits isn't logged.
    */
   cap?: { kind: 'rage' | 'energy'; n: number; of: number; sec: number; wasted?: number };
+  /** Procs gained in this attempt: name -> times in tenths of a second. Only on nights analysed since procs were tracked. */
+  procs?: Record<string, number[]>;
   /** When each of this player's DoTs was ticking on any enemy, as [start, end] in tenths of a second, flattened. */
   dotBands?: Record<string, number[]>;
 }
@@ -124,6 +126,8 @@ export interface Analysis {
   hasCasts?: boolean;
   /** True when wipes carry casts too (nights fetched after attempt breakdowns were added). */
   hasWipeCasts?: boolean;
+  /** True when the night carries each player's self-buffs, so buff-only cooldowns and procs are covered. */
+  hasSelfBuffs?: boolean;
   /** Ability names that Row.casts points into. */
   abil?: string[];
   /** Cooldown -> its length in seconds, learnt from the shortest gap between two uses in one fight. */

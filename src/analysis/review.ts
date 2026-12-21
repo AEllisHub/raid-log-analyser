@@ -23,7 +23,7 @@ export interface KillReview {
   score: number | null;
   hasCasts: boolean;
   rules: Rule[]; suggestions: Suggestion[];
-  cds: Lane[]; lanes: Lane[]; dots: DotLane[]; gaps: [number, number][]; boss: Lane[];
+  cds: Lane[]; lanes: Lane[]; procs: Lane[]; dots: DotLane[]; gaps: [number, number][]; boss: Lane[];
   castsPerMin: number; avoidable: number; avoidableMedian: number; healer?: HealerKill;
 }
 
@@ -33,6 +33,8 @@ const AUTO = new Set(['Auto Shot', 'Shoot', 'Attack']);
 const RACIAL = new Set(['Blood Fury', 'Berserking']);
 
 /** Buttons that are right to press ahead of the core ability, or that don't share its global cooldown. */
+/** Procs that the log records as a button press. They are shown with the procs, never as buttons. */
+const PROC_CAST = /^(Missile Barrage|Maelstrom Ready!|Heating Up|Clearcasting)$/;
 const NOT_A_DELAY = new Set(['Execute', 'Heroic Strike', 'Cleave', 'Bloodrage', 'Berserker Rage', 'Pummel', 'Shield Block', 'Taunt', 'Kick', 'Counterspell', 'Earth Shock']);
 
 /** How long each core ability takes to come back, read from this night: the shortest gap anyone left between two uses. */
@@ -324,7 +326,12 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
 
   // ---- lanes for the timeline
   const cdSet = new Set(cds.map(c => c.ability)), dotSet = new Set(dots.map(d => d.ability));
-  const lanes: Lane[] = Object.entries(mine).filter(([n]) => !AUTO.has(n) && !cdSet.has(n)).sort((x, y) => y[1].length - x[1].length).slice(0, 9)
+  // procs: buffs that came up on their own, plus the few the log writes down as a "cast" (Missile Barrage)
+  const procBy: Record<string, number[]> = {};
+  Object.entries(row.procs || {}).forEach(([n, t]) => { procBy[n] = t.map(x => x / 10); });
+  Object.entries(mine).forEach(([n, t]) => { if (PROC_CAST.test(n) && !procBy[n]) procBy[n] = t; });
+  const procs: Lane[] = Object.entries(procBy).sort((x, y) => y[1].length - x[1].length).slice(0, 6).map(([n, t]) => ({ ability: n, icon: icon(n), times: t }));
+  const lanes: Lane[] = Object.entries(mine).filter(([n]) => !AUTO.has(n) && !cdSet.has(n) && !PROC_CAST.test(n)).sort((x, y) => y[1].length - x[1].length).slice(0, 9)
     .map(([n, t]) => ({ ability: n, icon: icon(n), times: t }));
   // DoT casts sit with their bands, so drop a lane that only repeats one
   const boss: Lane[] = Object.entries(pull?.bossCasts || {}).filter(([, t]) => t.length >= 1).sort((x, y) => y[1].length - x[1].length).slice(0, 4).map(([n, t]) => ({ ability: n, icon: icon(n), times: t }));
@@ -332,5 +339,5 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
   sug.sort((x, y) => order[x.severity] - order[y.severity]);
   void dotSet;
   const score = dur >= 30 && rules.length ? Math.round(100 * rules.reduce((t, r) => t + Math.min(1, r.target ? r.value / r.target : 1), 0) / rules.length) : null;
-  return { row, pull, dur, alive, dps, peer, top, score, hasCasts, rules, suggestions: sug, cds, lanes, dots, gaps, boss, castsPerMin: perMin(allTimes.length, alive), avoidable, avoidableMedian, healer };
+  return { row, pull, dur, alive, dps, peer, top, score, hasCasts, rules, suggestions: sug, cds, lanes, procs, dots, gaps, boss, castsPerMin: perMin(allTimes.length, alive), avoidable, avoidableMedian, healer };
 }

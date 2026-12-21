@@ -35,6 +35,8 @@ export interface RawFight extends FightInfo {
   enemyCasts: any[];
   /** Debuffs that enemies put on players. */
   enemyDebuffs: any[];
+  /** Buffs each player put on themselves in this fight (gains and losses). Missing on nights fetched before this was tracked. */
+  selfBuffs?: any[];
   /** Debuffs players put on enemies, with who applied them (kills only; absent in nights fetched before DoT uptime existed). */
   playerDebuffs?: any[];
   /** The same two streams for wipes of 30 seconds or more (absent in nights fetched before attempt breakdowns existed). */
@@ -100,14 +102,17 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
   // so the cooldown names ride along on the same whole-night buff request.
   const cdNames = new Set(Object.values(COOLDOWNS).flat());
   const buffNames = new Set([...CONSUMABLES, ...POTION, ...IMBUE, ...trackedNames, ...cdNames]);
-  const [buffEv, summary, enemyCasts, enemyDebuffs, deathsAll, buffTable] = await Promise.all([
+  const [buffEv, summary, enemyCasts, enemyDebuffs, deathsAll, buffTable, selfAll] = await Promise.all([
     wcl.events('buffs', code, whole.start, whole.end, { filter: `ability.name in ${quote(buffNames)}` }, cacheable),
     wcl.events('summary', code, whole.start, whole.end, { filter: 'type = "combatantinfo"' }, cacheable),
     wcl.events('casts', code, whole.start, whole.end, { hostility: 1, filter: 'type = "cast"' }, cacheable),
     wcl.events('debuffs', code, whole.start, whole.end, { filter: 'source.disposition = "enemy"' }, cacheable),
     allDeaths(wcl, code, whole.start, whole.end, cacheable),
     wcl.get(`report/tables/buffs/${code}`, whole, cacheable),
+    // every buff a player put on themselves: finds cooldowns and procs that log no button press (not kept in the cache: it is large)
+    wcl.events('buffs', code, whole.start, whole.end, { filter: 'type in ("applybuff","removebuff") and source.id = target.id and source.type = "player"' }, false).catch(() => [] as any[]),
   ]);
+  const selfBy = byFight(selfAll.filter((e: any) => e.sourceID !== undefined).map((e: any) => ({ timestamp: e.timestamp, type: e.type, sourceID: e.sourceID, fight: e.fight, ability: { name: e.ability?.name, abilityIcon: e.ability?.abilityIcon } })));
   const ciBy = byFight(summary), ecBy = byFight(enemyCasts), edBy = byFight(enemyDebuffs);
   const tracked = buffEv.filter(e => trackedNames.has(e.ability?.name));
   const cdBuffs = buffEv.filter(e => e.type === 'applybuff' && e.sourceID === e.targetID && cdNames.has(e.ability?.name));
@@ -135,7 +140,7 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
       ...f, damage, healing, taken, debuffs, casts: withBuffCasts(casts), playerDebuffs, wipeCasts: withBuffCasts(wipeCasts), wipeDebuffs, deaths: { entries: deathBy[f.id] || [] },
       ci: (ciBy[f.id] || []).filter(e => e.timestamp <= f.start_time + 5000),
       buffEvents: tracked.filter(e => e.timestamp >= f.start_time && e.timestamp <= f.end_time),
-      enemyCasts: ecBy[f.id] || [], enemyDebuffs: edBy[f.id] || [],
+      enemyCasts: ecBy[f.id] || [], enemyDebuffs: edBy[f.id] || [], selfBuffs: selfAll.length ? selfBy[f.id] || [] : undefined,
     } as RawFight;
   }));
 

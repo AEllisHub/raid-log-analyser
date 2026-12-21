@@ -65,10 +65,10 @@ function Checklist({ rules, officer }: { rules: Rule[]; officer: boolean }) {
               <div className="rule-body">
                 <div className="muted small" style={{ marginBottom: 4 }}>{r.why} Target: {fmtPct(r.target)}.</div>
                 {r.items.map((it, i) => (
-                  <div key={i} className="row" style={{ gap: 8, padding: '2px 0', flexWrap: 'nowrap' }}>
+                  <div key={i} className="row" style={{ gap: 8, padding: '2px 0', flexWrap: 'wrap' }}>
                     {it.icon !== undefined && <Icon file={it.icon} size={16} />}
-                    <span style={{ flex: 1, minWidth: 0 }}>{it.label}</span>
-                    <span className={it.na ? 'faint' : it.value >= r.target - 0.005 ? 'cell-yes' : 'muted'} style={{ textAlign: 'right' }}>{it.text}</span>
+                    <span style={{ flex: '1 0 auto' }}>{it.label}</span>
+                    <span className={it.na ? 'faint' : it.value >= r.target - 0.005 ? 'cell-yes' : 'muted'} style={{ textAlign: 'right', marginLeft: 'auto' }}>{it.text}</span>
                   </div>
                 ))}
               </div>
@@ -84,10 +84,11 @@ function Checklist({ rules, officer }: { rules: Rule[]; officer: boolean }) {
 function CastTimeline({ v }: { v: KillReview }) {
   const tip = useTip();
   const colour = CLASS_COLOUR[v.row.cls] || '#ccc';
-  const rows: { kind: 'head' | 'boss' | 'cd' | 'dot' | 'cast'; label: string; icon?: string; times?: number[]; bands?: [number, number][] }[] = [];
+  const rows: { kind: 'head' | 'boss' | 'cd' | 'dot' | 'cast' | 'proc'; label: string; icon?: string; times?: number[]; bands?: [number, number][] }[] = [];
   if (v.boss.length) { rows.push({ kind: 'head', label: 'Boss' }); v.boss.forEach(l => rows.push({ kind: 'boss', label: l.ability, icon: l.icon, times: l.times })); }
   if (v.cds.length) { rows.push({ kind: 'head', label: 'Cooldowns' }); v.cds.forEach(l => rows.push({ kind: 'cd', label: l.ability, icon: l.icon, times: l.times })); }
   if (v.dots.length) { rows.push({ kind: 'head', label: 'DoTs ticking' }); v.dots.forEach(l => rows.push({ kind: 'dot', label: l.ability, icon: l.icon, bands: l.bands })); }
+  if (v.procs?.length) { rows.push({ kind: 'head', label: 'Procs' }); v.procs.forEach(l => rows.push({ kind: 'proc', label: `${l.ability} ×${l.times.length}`, icon: l.icon, times: l.times })); }
   if (v.lanes.length) { rows.push({ kind: 'head', label: 'Casts' }); v.lanes.forEach(l => rows.push({ kind: 'cast', label: l.ability, icon: l.icon, times: l.times })); }
   const H = 22, AX = 20, pps = Math.max(3.2, Math.min(8, 900 / Math.max(30, v.dur)));
   const W = Math.ceil(v.dur * pps) + 16, x = (t: number) => 4 + t * pps;
@@ -121,6 +122,9 @@ function CastTimeline({ v }: { v: KillReview }) {
                 {...on(<><b>{r.label}</b> ticking<br />{mmss(s)} to {mmss(e)} ({Math.round(e - s)}s)</>)} />
             ));
             const c = r.kind === 'boss' ? '#f2555a' : r.kind === 'cd' ? '#ff9900' : colour;
+            if (r.kind === 'proc') return (r.times || []).map((t, k) => (
+              <circle key={`${i}-${k}`} cx={x(t)} cy={y(i) + H / 2} r={3.5} fill="#5fd0c5" {...on(<><b>{r.label.replace(/ ×\d+$/, '')}</b> came up at {mmss(t)}<br />A proc, not a button</>)} />
+            ));
             return (r.times || []).map((t, k) => r.kind === 'cd'
               ? <path key={`${i}-${k}`} d={`M${x(t)} ${y(i) + 4} l6 ${H / 2 - 4} l-6 ${H / 2 - 4} l-6 -${H / 2 - 4} z`} fill={c} {...on(<><b>{r.label}</b> pressed at {mmss(t)}</>)} />
               : <rect key={`${i}-${k}`} x={x(t) - 1.5} y={y(i) + 5} width={3} height={H - 10} rx={1.5} fill={c} {...on(<><b>{r.label}</b> at {mmss(t)}{r.kind === 'boss' ? ' (boss)' : ''}</>)} />);

@@ -11,6 +11,7 @@ import { consumableIntervals, fightBuffIntervals, indexTracked, snapshotMissesNe
 import { explainDps } from './explain';
 import { addShareOf, rotationByPlayer } from './rotation';
 import { attachCasts } from './casts';
+import { applySelfBuffs } from './selfbuffs';
 import { gearAudit } from './gear';
 import { healerKills, healerTiming, topSpell } from './healers';
 import { bossKnowledge } from './boss';
@@ -54,6 +55,8 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   // The 40-man (Onyxia) is run with both teams and logged in both reports: count it once.
   duplicateFortyMan(raws.map(r => r.fj)).forEach((skip, i) => skip.forEach(id => reps[i].skipped.add(id)));
   reps.forEach(r => { r.fights = r.raw.fights.filter(f => !r.skipped.has(f.id) && (f.size || 0) >= MIN_RAID_SIZE); });
+  // cooldowns that only show as a buff become presses before anything reads the casts; procs are kept per attempt
+  const self = applySelfBuffs(reps, icon);
 
   // Team of each character from the 20-man fights (teams mode); 40-man raiders who weren't in either smaller raid are "40-man only".
   const TEAM_OF: Record<string, string> = {};
@@ -276,6 +279,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const rot = rotationByPlayer(reps.map(r => ({ raw: r.raw, fights: r.fights, index: r.index, id2name: r.id2name })), rows, nickOf);
   rot.bands.forEach(b => { (b.row.dotBands = b.row.dotBands || {})[b.ability] = b.list; });
   const cast = attachCasts(reps, rows, icon, rot.isDot);
+  rows.forEach(r => { const pr = self.procs[`${r.report}|${r.fightId}|${r.player}`]; if (pr) r.procs = pr; });
 
   // ---------------------------------------------------------------- per player per team
   const byPlayer: Record<string, Row[]> = {};
@@ -364,7 +368,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   const buffsSeen = TRACKED_BUFFS.map(b => b.label).filter(l => rows.some(r => (r.buffs[l] || 0) > 0));
   if (windfuryEstimate(players, rows)) buffsSeen.unshift('Windfury');
   const bosses = bossOrder.map(b => bossKnowledge(b, pulls, rows));
-  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, hasCasts: cast.hasCasts, hasWipeCasts: cast.hasWipeCasts, abil: cast.abil, cdGap: cast.cdGap, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
+  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, hasCasts: cast.hasCasts, hasWipeCasts: cast.hasWipeCasts, hasSelfBuffs: self.has, abil: cast.abil, cdGap: cast.cdGap, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
 }
 
 /**
