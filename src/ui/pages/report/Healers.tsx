@@ -8,7 +8,7 @@ export function HealersTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
   const timingTone = (t: string) => (t.startsWith('Well') ? 'good' : t.startsWith('Out') || t.startsWith('Died') ? 'improve' : t.includes('unused') ? 'watch' : 'neutral');
   return (
     <div className="stack">
-      <Card className="flush" title="Healers" sub="Kills only. vs average is against the median healer of the same team. Healing per mana = effective healing ÷ mana spent. MT healers and druids naturally differ, so compare within class where you can.">
+      <Card className="flush" title="Healers" fold="healers:healers" sub="Kills only. vs average is against the median healer of the same team. Healing per mana = effective healing ÷ mana spent. MT healers and druids naturally differ, so compare within class where you can.">
         <DataTable rowKey={p => p.key} rows={ps} onRow={p => openPlayer(p.key)} initialSort="perf" columns={[
           { key: 'w', label: 'Healer', value: p => p.member, render: p => <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={p.spec} /> },
           { key: 't', label: 'Team', value: p => p.team, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
@@ -24,7 +24,7 @@ export function HealersTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
           { key: 'tim', label: 'Mana timing', wrap: true, value: p => p.healer?.timing, render: p => <span className="small">{p.healer?.timing}</span> },
         ]} />
       </Card>
-      <Card className="flush" title="Every kill" sub="Ideal: 0–15% mana as the boss dies without having run dry. Died = shown with the mana left at death.">
+      <Card className="flush" title="Every kill" fold="healers:every kill" sub="Ideal: 0–15% mana as the boss dies without having run dry. Died = shown with the mana left at death.">
         <DataTable rowKey={h => h.pullKey + h.player} rows={a.healers} columns={[
           { key: 'b', label: 'Kill', value: h => h.boss },
           { key: 'w', label: 'Healer', value: h => h.member, render: h => <Who member={h.member} cls={h.cls} sub={h.team} /> },

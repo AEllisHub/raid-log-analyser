@@ -305,3 +305,14 @@ select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
 .comp-tags { display: flex; gap: 6px; align-items: center; flex: none; }
 .comp-open { color: var(--warn); font-size: 13px; border: 1px dashed var(--border); border-radius: 6px; padding: 3px 8px; }
 .comp-buffs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+
+/* foldable cards */
+.fold-toggle { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.fold-toggle h2 { margin: 0; }
+.fold-toggle .chev { color: var(--muted); width: 12px; flex: none; font-size: 12px; }
+.fold-toggle:hover .chev { color: var(--accent); }
+.fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.card.card-folded .card-head { margin-bottom: 0; }
+.card.card-folded.flush .card-head { padding-bottom: 14px; }
+@media print { .card.card-folded { display: none; } }
+.card.card-folded { align-self: start; }

@@ -80,12 +80,20 @@ export const BUFF_RULES: { name: string; need: number; gives: (cls: string, role
 
 export interface Slot {
   nick: string; char: string; cls: string; role: CompRole; mainRole: CompRole;
-  how: 'main' | 'offspec' | 'alt' | 'suggested offspec'; pinned: boolean; last: number | null; perf: number | null; moved: boolean;
+  how: 'main' | 'offspec' | 'alt' | 'suggested offspec' | 'set'; pinned: boolean; last: number | null; perf: number | null; moved: boolean;
+  /** Healing against the median healer, and share of pulls survived, on the night that is open. */
+  heal: number | null; survive: number | null; group?: number;
+  /** The other role this player can cover, from the rota (their offspec, or their main spec when they are in on offspec). */ off: CompRole | null;
+  /** Named as the team's stand-by 5th healer or 3rd tank. */ flex?: 'Healer' | 'Tank';
 }
-export interface CompTeam { slots: Slot[]; buffs: { name: string; have: number; need: number }[]; perf: number | null; short: Partial<Record<'Tank' | 'Healer' | 'DPS', number>> }
+/** A team's predicted scores. 100 = a full team where everyone plays to the average of the open night. */
+export interface TeamScore { damage: number | null; healing: number | null; survive: number | null; damageFrom: [number, number]; healingFrom: [number, number]; surviveFrom: [number, number] }
+export interface CompTeam { /** Who steps in as the 5th healer or 3rd tank when a fight needs one (rota nickname), if anyone in the team can. */ flex: { Healer: string | null; Tank: string | null }; score: TeamScore; slots: Slot[]; buffs: { name: string; have: number; need: number }[]; perf: number | null; short: Partial<Record<'Tank' | 'Healer' | 'DPS', number>> }
 export interface Comp { teams: CompTeam[]; healers: number; spare: Slot[]; out: { nick: string; status: string }[]; couldOffspec: Record<CompRole, string[]>; notes: string[]; available: number }
-export interface Hint { team: number | null; perf: number | null }
-export interface CompOptions { date: string; healers: number; pins: Record<string, number>; hint: (char: string, nick: string) => Hint | undefined; teamNames: string[] }
+export interface Hint { team: number | null; perf: number | null; heal?: number | null; survive?: number | null }
+export interface CompOptions { date: string; healers: number; pins: Record<string, number>; hint: (char: string, nick: string) => Hint | undefined; teamNames: string[];
+  /** Roles an officer set by hand, by rota nickname. */ roles?: Record<string, CompRole>;
+  /** Friendship groups (rota nicknames): kept in the same team wherever the roles allow it. */ groups?: string[][] }
 
 const OUT = /^(OUT|X|-|BENCH|NO|N)$/i;
 const group = (r: CompRole) => (r === 'Tank' || r === 'Healer' ? r : 'DPS');
@@ -95,8 +103,41 @@ function buffsOf(slots: Slot[]) { return BUFF_RULES.map(b => ({ name: b.name, ne
 const gaps = (slots: Slot[]) => buffsOf(slots).reduce((t, b) => t + Math.max(0, b.need - b.have), 0);
 const dpsPerf = (slots: Slot[]) => avg(slots.filter(s => group(s.role) === 'DPS' && s.perf !== null).map(s => s.perf!));
 
+/**
+ * Predicted scores for a team, from the night that is open. Damage and healing: each player's figure against the
+ * average (1 = average) added up over the planned slots, so an empty slot counts as nothing and a player with no log
+ * in that role counts as average. Survivability: the share of pulls the team's players lived through.
+ */
+/**
+ * The stand-by 5th healer and 3rd tank: damage dealers in the team whose other role on the rota covers it.
+ * Where there is a choice, the one whose damage the team would miss least. Two different people.
+ */
+export function flexOf(slots: Slot[]): { Healer: Slot | null; Tank: Slot | null } {
+  const can = (r: 'Healer' | 'Tank') => slots.filter(s => group(s.role) === 'DPS' && s.off === r).sort((a, b) => (a.perf ?? 1) - (b.perf ?? 1) || a.nick.localeCompare(b.nick));
+  const h = can('Healer'), t = can('Tank');
+  // tanks first when the only healer candidate is also the only tank candidate: a third tank is the rarer cover
+  const tank = t.find(s => h.length > 1 || s !== h[0]) || t[0] || null;
+  return { Tank: tank, Healer: h.find(s => s !== tank) || null };
+}
+const flexGaps = (slots: Slot[]) => { const f = flexOf(slots); return +!f.Healer + +!f.Tank; };
+
+export function scoreOf(slots: Slot[], healers: number): TeamScore {
+  const part = (list: Slot[], f: (s: Slot) => number | null, planned: number): [number | null, [number, number]] => {
+    const known = list.filter(s => f(s) !== null);
+    if (!list.length || !known.length) return [null, [known.length, list.length]];
+    const total = list.reduce((t, s) => t + (f(s) ?? 1), 0);
+    return [Math.round(100 * total / Math.max(planned, list.length)), [known.length, list.length]];
+  };
+  const [damage, damageFrom] = part(slots.filter(s => group(s.role) === 'DPS'), s => s.perf, 18 - healers);
+  const [healing, healingFrom] = part(slots.filter(s => s.role === 'Healer'), s => s.heal, healers);
+  const lived = slots.filter(s => s.survive !== null);
+  return { damage, healing, survive: lived.length ? Math.round(100 * lived.reduce((t, s) => t + s.survive!, 0) / lived.length) : null, damageFrom, healingFrom, surviveFrom: [lived.length, slots.length] };
+}
+
 export function buildComp(rota: Rota, o: CompOptions): Comp {
   const notes: string[] = [], out: Comp['out'] = [], pool: Slot[] = [];
+  const groupOf: Record<string, number> = {};
+  (o.groups || []).forEach((g, i) => g.forEach(n => { groupOf[n] ??= i; }));
   rota.players.forEach(p => {
     const raw = (p.status[o.date] || '').trim(), s = raw.toUpperCase();
     if (OUT.test(s) || (p.casual && s === '')) { if (!p.casual) out.push({ nick: p.nick, status: raw || 'not in' }); return; }
@@ -104,8 +145,11 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
     if (s === 'OFFSPEC') { if (p.offRole) { role = p.offRole; how = 'offspec'; } else notes.push(`${p.nick} is marked OFFSPEC but has no offspec role on the rota, so they are placed on their main spec.`); }
     else if (s === 'ALT') { if (p.alt && p.altRole) { role = p.altRole; cls = p.altCls || p.cls; char = p.alt; how = 'alt'; } else notes.push(`${p.nick} is marked ALT but has no alt with a role on the rota, so they are placed on their main.`); }
     else if (s !== '' && s !== 'IN' && s !== 'YES' && s !== 'Y') { notes.push(`${p.nick} has "${raw}" for this date, which isn't a status this reads, so they are left out.`); out.push({ nick: p.nick, status: raw }); return; }
-    const h = o.hint(char, p.nick);
-    pool.push({ nick: p.nick, char, cls, role, mainRole: p.role, how, pinned: o.pins[p.nick] !== undefined, last: h?.team ?? null, perf: h?.perf ?? null, moved: false });
+    const set = o.roles?.[p.nick];
+    if (set && set !== role) { role = set; how = 'set'; }
+    const h = o.hint(char, p.nick), dps = role === 'Melee' || role === 'Ranged';
+    // a figure only counts in the role it was logged in: a healer set to melee has no damage log to go on
+    pool.push({ nick: p.nick, char, cls, role, mainRole: p.role, how, pinned: o.pins[p.nick] !== undefined, last: h?.team ?? null, perf: dps ? h?.perf ?? null : null, heal: role === 'Healer' ? h?.heal ?? null : null, survive: h?.survive ?? null, group: groupOf[p.nick], off: role === p.role ? (p.offRole && p.offRole !== role ? p.offRole : null) : p.role, moved: false });
   });
   const need = { Tank: 4, Healer: o.healers * 2, DPS: 40 - 4 - o.healers * 2 };
   const count = (g: string) => pool.filter(s => group(s.role) === g).length;
@@ -136,28 +180,39 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
   const teams: Slot[][] = [[], []], cap = { Tank: 2, Healer: o.healers, DPS: 18 - o.healers };
   const room = (t: number, g: string) => teams[t].filter(s => group(s.role) === g).length < cap[g as 'Tank' | 'Healer' | 'DPS'];
   const put = (s: Slot, t: number) => { teams[t].push(s); };
-  const order = [...pool].sort((a, b) => +b.pinned - +a.pinned || +(b.last !== null) - +(a.last !== null) || a.cls.localeCompare(b.cls) || (b.perf ?? 1) - (a.perf ?? 1) || a.nick.localeCompare(b.nick));
+  // a friendship group goes where its fixed member is, else where most of it raided last, else wherever its first member lands
+  const gTeam: Record<number, number> = {};
+  (o.groups || []).forEach((_g, i) => {
+    const mem = pool.filter(s => s.group === i), fixed = [...new Set(mem.filter(s => s.pinned).map(s => o.pins[s.nick]))];
+    if (fixed.length > 1) notes.push(`${mem.map(s => s.nick).join(', ')} are a friendship group, but its fixed players are in different teams, so it can't all stay together.`);
+    if (fixed.length) { gTeam[i] = fixed[0]; return; }
+    const n = [0, 1].map(t => mem.filter(s => s.last === t).length);
+    if (n[0] !== n[1]) gTeam[i] = n[0] > n[1] ? 0 : 1;
+  });
+  const order = [...pool].sort((a, b) => +b.pinned - +a.pinned || +(b.group !== undefined) - +(a.group !== undefined) || +(b.last !== null) - +(a.last !== null) || a.cls.localeCompare(b.cls) || (b.perf ?? 1) - (a.perf ?? 1) || a.nick.localeCompare(b.nick));
   order.forEach(s => {
-    const g = group(s.role), want = s.pinned ? o.pins[s.nick] : s.last;
-    if (s.pinned && (want === 0 || want === 1)) { put(s, want); return; }   // a fixed player goes in even if it overfills the role
-    if ((want === 0 || want === 1) && room(want, g)) { put(s, want); return; }
+    const g = group(s.role), want = s.pinned ? o.pins[s.nick] : s.group !== undefined && gTeam[s.group] !== undefined ? gTeam[s.group] : s.last;
+    const placed = (t: number) => { put(s, t); if (s.group !== undefined) gTeam[s.group] ??= t; };
+    if (s.pinned && (want === 0 || want === 1)) { placed(want); return; }   // a fixed player goes in even if it overfills the role
+    if ((want === 0 || want === 1) && room(want, g)) { placed(want); return; }
     let open = [0, 1].filter(t => room(t, g));
     if (!open.length) open = [0, 1].filter(t => teams[t].length < 20);   // the role is full but the raid isn't: an extra healer beats an empty slot
     if (!open.length) { spare.push(s); return; }
     const sc = (t: number) => teams[t].filter(x => x.cls === s.cls).length * 10 + teams[t].filter(x => group(x.role) === g).length;
-    put(s, open.sort((a, b) => sc(a) - sc(b) || a - b)[0]);
+    placed(open.sort((a, b) => sc(a) - sc(b) || a - b)[0]);
   });
   // even out the head count when the raid is short: move a damage dealer who isn't fixed from the bigger team
   for (let n = 0; n < 6 && Math.abs(teams[0].length - teams[1].length) >= 2; n++) {
-    const big = teams[0].length > teams[1].length ? 0 : 1, c = teams[big].filter(s => !s.pinned && group(s.role) === 'DPS' && s.last !== big)[0] || teams[big].filter(s => !s.pinned && group(s.role) === 'DPS').pop();
+    const big = teams[0].length > teams[1].length ? 0 : 1, free = teams[big].filter(s => !s.pinned && s.group === undefined && group(s.role) === 'DPS'), c = free.filter(s => s.last !== big)[0] || free.pop();
     if (!c) break;
     teams[big].splice(teams[big].indexOf(c), 1); teams[1 - big].push(c);
   }
   // then swap like-for-like between the teams while it closes a buff gap or evens out the damage
+  const split = () => (o.groups || []).reduce((t, _g, i) => { const n = [0, 1].map(k => teams[k].filter(s => s.group === i).length); return t + Math.min(n[0], n[1]); }, 0);
   const cost = () => {
     const p0 = dpsPerf(teams[0]), p1 = dpsPerf(teams[1]);
     const mel = Math.abs(teams[0].filter(s => s.role === 'Melee').length - teams[1].filter(s => s.role === 'Melee').length);
-    return 1000 * (gaps(teams[0]) + gaps(teams[1])) + (p0 !== null && p1 !== null ? 400 * Math.abs(p0 - p1) : 0) + 4 * Math.max(0, mel - 2)
+    return 5000 * split() + 1000 * (gaps(teams[0]) + gaps(teams[1])) + 800 * (flexGaps(teams[0]) + flexGaps(teams[1])) + (p0 !== null && p1 !== null ? 400 * Math.abs(p0 - p1) : 0) + 4 * Math.max(0, mel - 2)
       + 3 * [0, 1].reduce((t, i) => t + teams[i].filter(s => s.last !== null && s.last !== i).length, 0);
   };
   for (let pass = 0; pass < 6; pass++) {
@@ -178,12 +233,22 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
     (['Tank', 'Healer'] as const).forEach(g => { const n = cap[g] - v.filter(s => group(s.role) === g).length; if (n > 0) short[g] = n; });
     const open = 20 - v.length - (short.Tank || 0) - (short.Healer || 0);
     if (open > 0) short.DPS = open;
-    return { slots: sortTeam(v), buffs: buffsOf(v), perf: dpsPerf(v), short };
+    const fx = flexOf(v);
+    if (fx.Healer) fx.Healer.flex = 'Healer';
+    if (fx.Tank) fx.Tank.flex = 'Tank';
+    return { flex: { Healer: fx.Healer?.nick ?? null, Tank: fx.Tank?.nick ?? null }, score: scoreOf(v, o.healers), slots: sortTeam(v), buffs: buffsOf(v), perf: dpsPerf(v), short };
   });
   built.forEach((t, i) => (['Tank', 'Healer'] as const).forEach(g => {
     const n = t.slots.filter(s => group(s.role) === g).length;
     if (n > cap[g]) notes.push(`${o.teamNames[i] || `Team ${i + 1}`} has ${n} ${g.toLowerCase()}s, not ${cap[g]}: there are open slots, so the extra one plays instead of sitting out.`);
   }));
+  built.forEach((t, i) => (['Healer', 'Tank'] as const).forEach(r => {
+    if (!t.flex[r]) notes.push(`${o.teamNames[i] || `Team ${i + 1}`} has nobody to step in as ${r === 'Healer' ? 'a 5th healer' : 'a 3rd tank'}: no damage dealer in the team has ${r === 'Healer' ? 'a healer' : 'a tank'} offspec on the rota.`);
+  }));
+  (o.groups || []).forEach((_g, i) => {
+    const n = [0, 1].map(k => built[k].slots.filter(s => s.group === i).map(s => s.nick));
+    if (n[0].length && n[1].length) notes.push(`Friendship group split: ${n[0].join(', ')} in ${o.teamNames[0] || 'Team 1'} and ${n[1].join(', ')} in ${o.teamNames[1] || 'Team 2'}. Their roles or fixed players left no room to keep them together.`);
+  });
   built.forEach((t, i) => t.buffs.filter(b => b.have < b.need).forEach(b => {
     const all = built[0].buffs.find(x => x.name === b.name)!.have + built[1].buffs.find(x => x.name === b.name)!.have;
     notes.push(`${o.teamNames[i] || `Team ${i + 1}`} is short on ${b.name} (${b.have} of ${b.need}).${all < b.need * 2 ? ` Only ${all} who can give it ${all === 1 ? 'is' : 'are'} in for this date, so both teams can't be covered.` : ''}`);

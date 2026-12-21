@@ -41,7 +41,7 @@ function SlotRow({ s, team, pin }: { s: Slot; team: number | null; pin: (nick: s
 function CompView({ c, names, pin }: { c: Comp; names: string[]; pin: (nick: string, team: number | null) => void }) {
   const diff = c.teams[0].perf !== null && c.teams[1].perf !== null ? Math.abs(c.teams[0].perf - c.teams[1].perf) : null;
   return (
-    <Card title={`${c.healers} healers a team`} sub={`2 tanks, ${c.healers} healers and ${18 - c.healers} damage dealers in each 20.${diff !== null ? ` Damage balance: the teams are ${Math.round(diff * 100)} points apart on "vs class average".` : ''}`}>
+    <Card title={`${c.healers} healers a team`} fold={`comp:${c.healers} healers`} sub={`2 tanks, ${c.healers} healers and ${18 - c.healers} damage dealers in each 20.${diff !== null ? ` Damage balance: the teams are ${Math.round(diff * 100)} points apart on "vs class average".` : ''}`}>
       <div className="grid two">
         {c.teams.map((t, i) => (
           <div key={i} className="comp-team" style={{ borderTopColor: teamColourOf(names[i], i) }}>
@@ -130,7 +130,7 @@ export function CompPage() {
       </Card>
       {rota && c0 && (
         <>
-          <Card title="Fixed players" sub="Players who always stay in one team. They are placed first, and nothing swaps them. Use the Fix button beside any name below to add one, or release one here.">
+          <Card title="Fixed players" fold="comp:fixed players" sub="Players who always stay in one team. They are placed first, and nothing swaps them. Use the Fix button beside any name below to add one, or release one here.">
             {[0, 1].map(i => (
               <p key={i} className="small" style={{ margin: '2px 0' }}><TeamTag team={names[i]} index={i} /> {fixed.filter(([, t]) => t === i).length ? fixed.filter(([, t]) => t === i).map(([n]) => (
                 <button key={n} className="btn small" style={{ marginLeft: 6 }} title="Release this player" onClick={() => pin(n, null)}>{n} ✕</button>
@@ -139,7 +139,7 @@ export function CompPage() {
             {fixed.filter(([n]) => !rota.players.some(p => p.nick === n)).length > 0 && <p className="small muted" style={{ marginBottom: 0 }}>Not on this rota: {fixed.filter(([n]) => !rota.players.some(p => p.nick === n)).map(([n]) => n).join(', ')}.</p>}
           </Card>
           {comps.map(c => <CompView key={c.healers} c={c} names={names} pin={pin} />)}
-          <Card title="Offspecs, absences and notes">
+          <Card title="Offspecs, absences and notes" fold="comp:offspecs, absences and notes">
             <p className="small" style={{ marginTop: 0 }}><b>Who could offspec</b> (in on main spec, with that role as their rota offspec):</p>
             {(['Tank', 'Healer', 'Melee', 'Ranged'] as CompRole[]).map(r => <p key={r} className="small" style={{ margin: '2px 0' }}><span className="muted">{ROLE_LABEL[r]}:</span> {c0.couldOffspec[r].join(', ') || 'nobody'}</p>)}
             <p className="small"><b>Not available on {date}:</b> {c0.out.map(o => `${o.nick} (${o.status})`).join(', ') || 'nobody'}</p>

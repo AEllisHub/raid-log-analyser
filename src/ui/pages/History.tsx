@@ -54,7 +54,7 @@ export function HistoryPage() {
   return (
     <div className="stack">
       {sel && member && <MemberDetail member={member} list={sel} close={() => setMember(null)} />}
-      <Card title="Members across nights" sub="Every rostered member, whichever team they raided with. Alts count towards their main. Click a member for their trend.">
+      <Card title="Members across nights" fold="history:members across nights" sub="Every rostered member, whichever team they raided with. Alts count towards their main. Click a member for their trend.">
         <div className="row small" style={{ marginBottom: 10 }}>
           <span className="muted">Role:</span>
           {roles.map(r => <button key={r} className={`btn small ${role === r ? 'primary' : ''}`} onClick={() => setRole(r)}>{r}</button>)}
@@ -76,7 +76,7 @@ export function HistoryPage() {
           ]} />
       </Card>
 
-      <Card title="Nights saved" sub="One line per team per night. Remove a line to leave it out of trends.">
+      <Card title="Nights saved" fold="history:nights saved" sub="One line per team per night. Remove a line to leave it out of trends.">
         <DataTable rowKey={e => e.code + e.team} rows={nights} initialSort="date"
           columns={[
             { key: 'date', label: 'Date', value: e => e.start, render: e => e.date },
@@ -111,10 +111,10 @@ function NightTrend({ nights }: { nights: HistoryEntry[] }) {
   }));
   return (
     <div className="grid two">
-      <Card title="Downtime by night" sub="Share of the raid spent out of combat between the first and last pull. Lower is better.">
+      <Card title="Downtime by night" fold="history:downtime by night" sub="Share of the raid spent out of combat between the first and last pull. Lower is better.">
         <Trend series={series(n => n.downtimePct)} yDomain={[0, 0.7]} yFormat={v => `${Math.round(v * 100)}%`} xLabels={xs.map(x => ({ x, label: labelOf(x) }))} />
       </Card>
-      <Card title="Deaths per pull by night" sub="Unique deaths per 20-man pull. Lower is better.">
+      <Card title="Deaths per pull by night" fold="history:deaths per pull by night" sub="Unique deaths per 20-man pull. Lower is better.">
         <Trend series={series(n => n.deathsPerPull)} yDomain={[0, Math.max(12, ...nights.map(n => Math.ceil(n.deathsPerPull)))]} yFormat={v => v.toFixed(0)} xLabels={xs.map(x => ({ x, label: labelOf(x) }))} />
       </Card>
     </div>

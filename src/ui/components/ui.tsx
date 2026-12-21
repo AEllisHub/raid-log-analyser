@@ -13,16 +13,34 @@ export function teamColourOf(team: string, index?: number) {
   return '#8a8a8a';
 }
 
-export function Card({ title, sub, actions, children, className = '', id }: { title?: ReactNode; sub?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
+/** Open or closed state of a foldable card, remembered in this browser. */
+function useFold(fold: string | undefined, startOpen: boolean): [boolean, () => void] {
+  const key = fold ? 'fold:' + fold : '';
+  const [open, setOpen] = useState(() => {
+    if (!key) return true;
+    try { const v = localStorage.getItem(key); return v === null ? startOpen : v === '1'; } catch { return startOpen; }
+  });
+  return [open, () => { const next = !open; setOpen(next); try { localStorage.setItem(key, next ? '1' : '0'); } catch { /* private mode: just not remembered */ } }];
+}
+
+/**
+ * A panel. With `fold` (a name that stays the same between visits) the heading becomes a button that folds the
+ * panel away; the choice is remembered in this browser. `closed` starts it folded for sections that are reference only.
+ */
+export function Card({ title, sub, actions, children, className = '', id, fold, closed }: { title?: ReactNode; sub?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string; fold?: string; closed?: boolean }) {
+  const [open, toggle] = useFold(fold, !closed);
+  const head = fold
+    ? <button type="button" className="fold-toggle" aria-expanded={open} onClick={toggle}><span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span><h2>{title}</h2></button>
+    : title && <h2>{title}</h2>;
   return (
-    <section className={`card ${className}`} id={id}>
+    <section className={`card ${className} ${fold && !open ? 'card-folded' : ''}`} id={id}>
       {(title || actions) && (
         <div className="card-head">
-          <div>{title && <h2>{title}</h2>}{sub && <p className="muted small">{sub}</p>}</div>
-          {actions && <div className="row no-print">{actions}</div>}
+          <div>{head}{sub && open && <p className="muted small">{sub}</p>}</div>
+          {actions && open && <div className="row no-print">{actions}</div>}
         </div>
       )}
-      <Safe label={typeof title === 'string' ? title : undefined}>{children}</Safe>
+      {open && <Safe label={typeof title === 'string' ? title : undefined}>{children}</Safe>}
     </section>
   );
 }

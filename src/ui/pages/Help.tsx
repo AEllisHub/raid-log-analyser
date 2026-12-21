@@ -11,7 +11,7 @@ export function HelpPage() {
   const { officer } = useApp();
   return (
     <div className="stack">
-      <Card title="How to use it" sub="Two links in, everything out. No AI and no spreadsheets: every number comes from your Warcraft Logs reports.">
+      <Card title="How to use it" fold="help:how to use it" sub="Two links in, everything out. No AI and no spreadsheets: every number comes from your Warcraft Logs reports.">
         <ol style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
           <li>On <b>Analyse</b>, paste the Team Blind link first and the Team Behind link second, then press Analyse. A full night takes a minute or two.</li>
           {officer ? <li>Start on <b>Overview</b>, then <b>Talking points</b> for who to praise and who to talk to. Click any player for their report card.</li> : <li>Start on <b>Overview</b>, then click any player (yourself included) for their report card.</li>}
@@ -22,7 +22,7 @@ export function HelpPage() {
         </ol>
       </Card>
 
-      <Card title="How players are compared" sub="Two scores for every DPS and healer. Use them together to see what a number is really telling you.">
+      <Card title="How players are compared" fold="help:how players are compared" sub="Two scores for every DPS and healer. Use them together to see what a number is really telling you.">
         <Item t="Finding your own report card">On any night, pick your name in "Which one is you?" at the top right of the report. This browser remembers it, so every night after that has a My report card button. Your card holds your numbers, highlights, the fight-by-fight breakdown with a score for every boss attempt, your rotation and your gear.</Item>
         <Item t="1. WCL percentile (the main measure)">Straight from Warcraft Logs. Each kill is ranked against <b>every logged kill of that boss by the same class and spec on Forever</b>, from every guild. A percentile of 80 means that kill's DPS (or HPS for healers) beat 80% of them. 50 is the middle; 75+ is strong; under 25 has the most room to grow. The app shows the average over a player's kills and their best. Kill time isn't adjusted separately: DPS already includes it, so a slow, messy kill pulls everyone's percentile down.</Item>
         <Item t="2. vs class average (our own raid)">A player's DPS on a kill against the middle (median) of <b>our</b> players of the same class on the same boss that night, across both teams. 100% is the middle of our rogues, our warlocks and so on. If fewer than 3 of that class killed the boss, they are compared with all our melee or all our ranged instead (hover the number to see which). Healers are compared with their own team's healers, because healing depends on the damage the team takes.</Item>
@@ -42,7 +42,7 @@ export function HelpPage() {
         <Item t="Good to know">Only kills that Warcraft Logs ranks have a percentile, and ranking can take a little while after upload. Tanks are left out of both scores. Warcraft Logs allows only a small number of percentile look-ups an hour, so on a busy night some fill in later with the "Fill in percentiles" button on the report.</Item>
       </Card>
 
-      <Card title="How the numbers work">
+      <Card title="How the numbers work" fold="help:how the numbers work">
         <Item t="vs class average">See How players are compared above. The median DPS of the same class and role on that boss across both teams, averaged over a player's kills; fewer than 3 of the class falls back to melee or ranged. Healers: their own team's healers. Tanks are left out.</Item>
         <Item t="WCL percentile">See How players are compared above. Warcraft Logs' own ranking of each kill against every player of the same spec on Forever, averaged over kills.</Item>
         <Item t="Avg − pct">vs class average as points above or below 100%, minus how far the percentile is from 50. Positive means stronger inside our raid than against other guilds, which usually points to raid-wide limits (kill speed, buffs, debuffs). Negative means the reverse.</Item>
@@ -68,19 +68,19 @@ export function HelpPage() {
         <Item t="Why this DPS">Each DPS is compared with the best player of the same spec on the same kills: time dead, active time, duty casts (Sunder, curses and so on), item level, Windfury, the biggest ability gaps and abilities they never use.</Item>
       </Card>
 
-      <Card title="Boss knowledge and avoidable damage">
+      <Card title="Boss knowledge and avoidable damage" fold="help:boss knowledge and avoidable damage">
         <Item t="What hurts">For every boss the app learns from your own logs which abilities do damage, how many players each hits and who takes it. An ability that hits most of the raid is <b>Raid-wide</b>, one that mostly hits tanks is <b>Tank</b>, and one that only some players take is <b>Likely avoidable</b>.</Item>
         <Item t="Avoidable">Damage counts as avoidable when the guild list marks it, an officer ticks it on the Bosses screen, or it is "likely avoidable" and at least 0.5% of the damage taken. Melee hits and self-damage (runes, Life Tap and so on) never count. A player is flagged when they take at least twice the raid median per pull.</Item>
         <Item t="Casts">What the boss casts on most pulls, when it first casts it and how often after that, plus the debuffs it puts on players and what kills people on wipes and kills.</Item>
       </Card>
 
       {officer && <>
-      <Card title="Talking points">
+      <Card title="Talking points" fold="help:talking points">
         <Item t="How they're picked">Each player gets facts that went well and facts to work on, each with a weight. Players with a clear positive balance become <b>Shout outs</b> (up to 5), players with the most to work on become <b>Conversations</b> (up to 9), and the rest are <b>Watch next week</b> or <b>On track</b>. Anything flagged on their previous night is marked "Also flagged last time".</Item>
         <Item t="Tone">The wording is factual and neutral so officers can quote it directly. Give context first: curse, interrupt or main-tank healing duties lower raw numbers, and one kill is a small sample.</Item>
         <Item t="Discord">Shout outs name players. Key takeaways and improvements never name or single out anyone.</Item>
       </Card>
-      <Card title="Officer and raider views">
+      <Card title="Officer and raider views" fold="help:officer and raider views">
         <Item t="Two views">Without the officer password the app shows the raider view: the night, bosses, pulls, consumables, buffs, gear, healers, history and everyone's report card. Talking points, the Discord post, loot order, roster and settings only show after an officer signs in (the "Officer sign-in" link at the bottom of the page).</Item>
         <Item t="Report cards for raiders">In the raider view a report card lists what went well and "quick wins for next raid". It has no shout-out, conversation or watch labels, and nothing is coloured as a failing.</Item>
         <Item t="The password">Set or change it in Settings › Officer password. Only a scrambled fingerprint of it is stored in the app, never the password. Use Settings › Preview the raider view to check what raiders see.</Item>
@@ -88,7 +88,7 @@ export function HelpPage() {
       </Card>
       </>}
 
-      <Card title="Limits and privacy">
+      <Card title="Limits and privacy" fold="help:limits and privacy">
         <Item t="Requests">Warcraft Logs allows 800 requests an hour per key, shared by everyone using that key (the officer sheet uses the same guild key). A two-log night uses about 250. Answers are saved on this computer, so opening or re-running a finished night costs nothing. Officers who analyse often should add their own free key in Settings.</Item>
         <Item t="Live logs">A log that ended under 30 minutes ago isn't saved, in case more pulls are still being uploaded.</Item>
         <Item t="Your data">Everything stays in this browser. The app only talks to Warcraft Logs, its picture server for icons, and Discord when you press Post.</Item>

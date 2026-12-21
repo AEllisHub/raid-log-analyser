@@ -104,7 +104,7 @@ export function LootTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string
         <input className="input" style={{ maxWidth: 240 }} placeholder="Find an item, slot or player" aria-label="Find an item, slot or player" value={q} onChange={e => setQ(e.target.value)} />
       </div>
 
-      <Card title="How the order is worked out" sub="A starting point for loot council, from what each character wore in these logs.">
+      <Card title="How the order is worked out" fold="loot:how the order is worked out" closed sub="A starting point for loot council, from what each character wore in these logs.">
         <ol className="loot-rule">
           <li><b>Wowhead rank for their spec.</b> Each spec's Wowhead best-in-slot guide rates items <TierBadgeText tier={4} /> <TierBadgeText tier={3} /> <TierBadgeText tier={2} /> <TierBadgeText tier={1} />. A player is only in line if the item beats what Wowhead says they already wear in that slot.</li>
           <li><b>Biggest gain.</b> Within the same rank, the larger item-level step over the weakest item in that slot goes first.</li>
@@ -119,7 +119,7 @@ export function LootTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: string
         </p>
       </Card>
 
-      <Card className="flush" title="Attendance and drops received" sub={nightsSaved < 2 ? 'Only this night is saved in this browser so far. Analyse more nights (or import a backup in Settings) and this fills in.' : `From the ${nightsSaved} raid nights saved in this browser. A drop counts as received on the first night a character is seen wearing it, so a piece kept in bags doesn't show. Nights saved before 20 Dec need analysing once more to be counted.`}>
+      <Card className="flush" title="Attendance and drops received" fold="loot:attendance and drops received" sub={nightsSaved < 2 ? 'Only this night is saved in this browser so far. Analyse more nights (or import a backup in Settings) and this fills in.' : `From the ${nightsSaved} raid nights saved in this browser. A drop counts as received on the first night a character is seen wearing it, so a piece kept in bags doesn't show. Nights saved before 20 Dec need analysing once more to be counted.`}>
         <DataTable rowKey={l => l.member} rows={ledgerRows} initialSort="g" maxHeight={420} columns={[
           { key: 'm', label: 'Member', value: l => l.member, render: l => <span style={{ color: CLASS_COLOUR[l.cls] || 'inherit', fontWeight: 600 }}>{l.member}</span> },
           { key: 'n', label: 'Nights', num: true, value: l => l.nights, render: l => `${l.nights}/${l.ofNights}` },
@@ -164,7 +164,7 @@ export function LootWishlist({ p, all }: { p: PlayerSummary; all: PlayerSummary[
   const list = specList(p.spec), key = specKey(p.spec);
   const shown = more ? ups : ups.slice(0, 8);
   return (
-    <Card title="Loot to look out for" sub={list && !list.preraid
+    <Card title="Loot to look out for" fold="loot:loot to look out for" sub={list && !list.preraid
       ? <>Raid drops that beat what they wear now, by <a href={list.url} target="_blank" rel="noreferrer">Wowhead's {p.spec} list</a> ({day(list.updated)}).</>
       : `Wowhead has no raid list for ${BIS[key] ? p.spec : 'this spec'} yet, so these are matched on armour, weapon type and role.`}>
       <div className="grid two" style={{ gap: 6 }}>

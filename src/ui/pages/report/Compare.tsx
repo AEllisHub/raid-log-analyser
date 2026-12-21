@@ -59,7 +59,7 @@ export function CompareTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
         </Card>
       )}
       {groups.length === 2 && shared.length > 0 && (
-        <Card className="flush" title="Same bosses" sub="Bosses both logs fought.">
+        <Card className="flush" title="Same bosses" fold="compare:same bosses" sub="Bosses both logs fought.">
           <DataTable rowKey={b => b} rows={shared} columns={[
             { key: 'b', label: 'Boss', value: b => a.bossOrder.indexOf(b), render: b => b },
             ...groups.flatMap(g => [
@@ -71,7 +71,7 @@ export function CompareTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
         </Card>
       )}
       {both.length > 0 && (
-        <Card className="flush" title="Members in both logs" sub="Whichever team they raided with.">
+        <Card className="flush" title="Members in both logs" fold="compare:members in both logs" sub="Whichever team they raided with.">
           <DataTable rowKey={([m]) => m} rows={both} initialSort="dperf" columns={[
             { key: 'm', label: 'Member', value: ([m]) => m, render: ([m, l]) => <Who member={m} cls={l[0].cls} spec={l[0].spec} sub={l.map(x => `${x.team}: ${x.player}`).join(' · ')} /> },
             { key: 'p0', label: `vs avg ${groups[0]?.team}`, num: true, value: ([, l]) => l[0].perf, render: ([, l]) => fmtPct(l[0].perf) },
@@ -83,7 +83,7 @@ export function CompareTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
           ]} />
         </Card>
       )}
-      <Card className="flush" title="Against their last night" sub={prevRows.length ? 'Each member against the last night analysed on this computer before this one, whichever team they were in. vs average is relative to that night\'s raid; the WCL percentile is against every guild, so both together show whether a change was personal or raid-wide.' : 'No earlier nights saved on this computer yet. Analyse earlier logs (or import history in Settings) to compare members over time.'}>
+      <Card className="flush" title="Against their last night" fold="compare:against their last night" sub={prevRows.length ? 'Each member against the last night analysed on this computer before this one, whichever team they were in. vs average is relative to that night\'s raid; the WCL percentile is against every guild, so both together show whether a change was personal or raid-wide.' : 'No earlier nights saved on this computer yet. Analyse earlier logs (or import history in Settings) to compare members over time.'}>
         {prevRows.length > 0 && (
           <DataTable rowKey={x => x.p.key} rows={prevRows} initialSort="dperf" onRow={x => openPlayer(x.p.key)} columns={[
             { key: 'm', label: 'Member', value: x => x.p.member, render: x => <Who member={x.p.member} player={x.p.player} cls={x.p.cls} spec={x.p.spec} sub={`${x.last!.entry.team} ${x.last!.entry.date} → ${x.p.team}`} /> },
@@ -100,7 +100,7 @@ export function CompareTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
         )}
       </Card>
       {a.mode === 'teams' && groups.length === 2 && (
-        <Card className="flush" title="Same spec, both teams" sub="Every spec that both teams brought, side by side.">
+        <Card className="flush" title="Same spec, both teams" fold="compare:same spec, both teams" sub="Every spec that both teams brought, side by side.">
           <DataTable rowKey={x => x.spec} rows={[...new Set(a.players.filter(p => p.role !== 'Tank' && p.perf !== null).map(p => p.spec))].map(spec => ({ spec, l: a.players.filter(p => p.spec === spec && p.perf !== null && p.team !== '40-man only') })).filter(x => new Set(x.l.map(p => p.team)).size >= 2)} columns={[
             { key: 's', label: 'Spec', value: x => x.spec },
             ...groups.map(g => ({ key: g.team, label: g.team, render: (x: { spec: string; l: PlayerSummary[] }) => <span className="small">{x.l.filter(p => p.team === g.team).sort((p, q) => q.perf! - p.perf!).map(p => `${p.member} ${fmtPct(p.perf)}${p.pct !== null ? ` (${Math.round(p.pct)})` : ''}`).join(' · ')}</span> })),

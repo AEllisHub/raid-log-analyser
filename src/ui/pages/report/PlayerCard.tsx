@@ -80,18 +80,18 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
             </div>
           </Card>
           {rows.some(r => r.kill) && p.role !== 'Tank' && (
-            <Card title="Kill by kill" sub={rows.some(r => r.kill && r.pct !== null) ? 'Warcraft Logs percentile on each kill, in Warcraft Logs colours. Hover a bar for DPS and the class comparison.' : 'Against our class average on each kill (percentiles not in yet). Hover a bar for details.'}>
+            <Card title="Kill by kill" fold="playercard:kill by kill" sub={rows.some(r => r.kill && r.pct !== null) ? 'Warcraft Logs percentile on each kill, in Warcraft Logs colours. Hover a bar for DPS and the class comparison.' : 'Against our class average on each kill (percentiles not in yet). Hover a bar for details.'}>
               <KillBars rows={rows} />
             </Card>
           )}
           <FightBreakdown a={a} p={p} rows={rows} sets={d.sets} openBoss={b => { close(); openBoss(b); }} openReplay={openReplay ? k => openReplay(k, p.key) : undefined} />
           <div className="grid two">
             {officer ? (
-              <Card title="Talking points" sub="From this night's logs.">
+              <Card title="Talking points" fold="playercard:talking points" sub="From this night's logs.">
                 <InsightList items={tp.insights} />
               </Card>
             ) : (
-              <Card title="Highlights and quick wins" sub="From this night's logs.">
+              <Card title="Highlights and quick wins" fold="playercard:highlights and quick wins" sub="From this night's logs.">
                 <Highlights items={tp.insights} />
               </Card>
             )}
@@ -102,7 +102,7 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
                 </Card>
               )}
               {p.healer && (
-                <Card title="Mana on kills" sub="Ideal: 0–15% mana as the boss dies, without running dry.">
+                <Card title="Mana on kills" fold="playercard:mana on kills" sub="Ideal: 0–15% mana as the boss dies, without running dry.">
                   <p style={{ marginTop: 0 }}>{p.healer.timing}</p>
                   <p className="muted small">Mana potions {p.healer.pots} · Runes {p.healer.runes} · Average mana left {fmtPct(p.healer.end)}{p.healer.top ? ` · Most overheal: ${p.healer.top}` : ''}</p>
                   <DataTable rowKey={h => h.pullKey} rows={hs} columns={[
@@ -116,7 +116,7 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
                 </Card>
               )}
               {xs.length > 1 && (
-                <Card title="Over recent nights" sub="From nights analysed on this computer, whichever team they played in.">
+                <Card title="Over recent nights" fold="playercard:over recent nights" sub="From nights analysed on this computer, whichever team they played in.">
                   <Trend xLabels={xs.map(x => ({ x: x.x, label: x.label }))} yDomain={[0, 1.6]} refY={1} yFormat={v => `${Math.round(v * 100)}%`}
                     series={[{ label: 'vs average', colour: 'var(--accent)', points: xs.map(x => ({ x: x.x, y: x.perf, tip: `${x.label} (${x.team}): ${fmtPct(x.perf)} vs average` })) },
                       { label: 'Consumables', colour: '#4cc38a', points: xs.map(x => ({ x: x.x, y: x.cons, tip: `${x.label}: consumables ${fmtPct(x.cons)}` })) }]} />
@@ -125,7 +125,7 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
               )}
             </div>
           </div>
-          <Card title="Boss by boss" className="flush">
+          <Card title="Boss by boss" fold="playercard:boss by boss" className="flush">
             <DataTable rowKey={r => r.pullKey} rows={rows} onRow={r => { close(); openBoss(r.boss); }} columns={[
               { key: 'boss', label: 'Boss', value: r => r.boss, render: r => <>{r.boss} <span className="faint">#{r.pull}</span></> },
               { key: 'kill', label: '', value: r => (r.kill ? 1 : 0), render: r => (r.kill ? <span className="cell-yes">kill</span> : <span className="cell-no">wipe</span>) },
@@ -143,7 +143,7 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
             ]} />
           </Card>
           {g && (
-            <Card title="Gear" sub={g.fix}>
+            <Card title="Gear" fold="playercard:gear" sub={g.fix}>
               <div className="grid three">
                 {g.items.sort((x, y) => x.slot - y.slot).map(it => (
                   <div key={it.slot + it.name} className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
@@ -161,7 +161,7 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
           <RotationCard a={a} p={p} />
           <LootWishlist p={p} all={a.players} />
           {Object.keys(p.buffs).some(b => a.buffsSeen.includes(b)) && (
-            <Card title="Buff uptime" sub="Class buffs Forever logs, on all pulls. Low uptime is usually about group placement.">
+            <Card title="Buff uptime" fold="playercard:buff uptime" sub="Class buffs Forever logs, on all pulls. Low uptime is usually about group placement.">
               <div className="grid three">
                 {Object.entries(p.buffs).filter(([b]) => a.buffsSeen.includes(b)).map(([b, v]) => (
                   <div key={b} className="row" style={{ justifyContent: 'space-between' }}><span>{b}</span><b className="num">{fmtPct(v)}</b></div>

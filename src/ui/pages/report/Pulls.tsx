@@ -15,7 +15,7 @@ export function PullsTab({ a, openBoss, openReplay }: { a: Analysis; openBoss: (
           <NightTimeline items={a.timeline.filter(t => t.report === s.report)} pulls={a.pulls.filter(p => p.report === s.report)} section={s} colour={teamColourOf(s.team, teamIndex(a, s.team))} />
         </Card>
       ))}
-      <Card className="flush" title="Every pull" sub="Click a row for the deaths in that pull, or Replay to see it from above. Gap before = minutes since the previous fight (trash or boss) ended.">
+      <Card className="flush" title="Every pull" fold="pulls:every pull" sub="Click a row for the deaths in that pull, or Replay to see it from above. Gap before = minutes since the previous fight (trash or boss) ended.">
         <DataTable rowKey={p => p.key} rows={a.pulls} onRow={p => setOpen(open === p.key ? null : p.key)} columns={[
           { key: 'team', label: 'Team', value: p => p.team, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
           { key: 'boss', label: 'Boss', value: p => p.boss, render: p => <button className="btn small" onClick={e => { e.stopPropagation(); openBoss(p.boss); }}>{p.boss}</button> },

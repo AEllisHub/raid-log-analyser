@@ -22,7 +22,7 @@ export function PlayersTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
         <span className="muted" style={{ marginLeft: 12 }}>Team:</span>
         {teams.map(t => <button key={t} className={`btn small ${team === t ? 'primary' : ''}`} onClick={() => setTeam(t)}>{t}</button>)}
       </div>
-      <Card className="flush" title="Players" sub="Click a player for their report card. vs class avg = DPS against the median of the same class on each kill, both teams together (fewer than 3 of the class: against all melee or ranged). Healers are against their own team's healers. WCL = Warcraft Logs percentile on kills, against every player of the same spec on Forever who killed that boss.">
+      <Card className="flush" title="Players" fold="players:players" sub="Click a player for their report card. vs class avg = DPS against the median of the same class on each kill, both teams together (fewer than 3 of the class: against all melee or ranged). Healers are against their own team's healers. WCL = Warcraft Logs percentile on kills, against every player of the same spec on Forever who killed that boss.">
         <DataTable rowKey={p => p.key} rows={rows} onRow={p => openPlayer(p.key)} initialSort={a.players.some(p => p.pct !== null) ? 'pct' : 'perf'} columns={[
           { key: 'who', label: 'Player', value: p => p.member, render: p => <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={`${p.spec} · ${p.player}`} /> },
           { key: 'team', label: 'Team', value: p => p.team, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
@@ -40,7 +40,7 @@ export function PlayersTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
           ...(!officer ? [] : [{ key: 'point', label: 'Talking point', value: (p: any) => typeOf(p), render: (p: any) => { const t = typeOf(p); return t === 'Shout out' ? <Tone tone="good">Shout out</Tone> : t === 'Conversation' ? <Tone tone="improve">Talk</Tone> : t === 'Watch next week' ? <Tone tone="watch">Watch</Tone> : <Tone tone="neutral">On track</Tone>; } }]),
         ]} />
       </Card>
-      <Card title="Average against percentile" sub="Right = above our own players of the same class. Up = high against every guild on Forever (WCL percentile). Bottom-right means strong for the raid but the raid as a whole has room to grow; top-left means strong globally on fewer kills or with weaker raid support.">
+      <Card title="Average against percentile" fold="players:average against percentile" sub="Right = above our own players of the same class. Up = high against every guild on Forever (WCL percentile). Bottom-right means strong for the raid but the raid as a whole has room to grow; top-left means strong globally on fewer kills or with weaker raid support.">
         <Scatter xLabel="vs our class average" yLabel="WCL percentile" xDomain={[0.4, 1.6]} yDomain={[0, 100]} xRef={1} yRef={50}
           points={pts.map(p => ({ x: p.perf!, y: p.pct!, label: p.member, colour: teamColourOf(p.team, teamIndex(a, p.team)), detail: <><b>{p.member}</b> ({p.team}, {p.spec})<br />vs {p.perfVs || 'raid'} average {fmtPct(p.perf)} · WCL {Math.round(p.pct!)}<br />{p.kills} kills</> }))} />
         <div className="legend">{[...new Set(pts.map(p => p.team))].map(t => <span key={t}><i style={{ background: teamColourOf(t, teamIndex(a, t)) }} />{t}</span>)}</div>

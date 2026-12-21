@@ -72,7 +72,7 @@ export function RotationTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: st
   return (
     <div className="stack">
       <div className="row"><span className="muted">Team:</span>{teams.map(t => <button key={t} className={`btn small ${team === t ? 'primary' : ''}`} aria-pressed={team === t} onClick={() => setTeam(t)}>{t}</button>)}</div>
-      <Card className="flush" title="DoT uptime" sub="How much of each boss kill (while alive) a player's damage-over-time effects were ticking on an enemy. Which effects count is learnt from the logs: they deal damage, are applied by a cast, and one cast lasts 8 seconds or more. Fights with target swaps lower everyone's number, so compare players of the same spec.">
+      <Card className="flush" title="DoT uptime" fold="rotation:dot uptime" sub="How much of each boss kill (while alive) a player's damage-over-time effects were ticking on an enemy. Which effects count is learnt from the logs: they deal damage, are applied by a cast, and one cast lasts 8 seconds or more. Fights with target swaps lower everyone's number, so compare players of the same spec.">
         <DataTable rowKey={p => p.key} rows={dotters} initialSort="spec" initialDir="asc" onRow={p => openPlayer(p.key)} columns={[
           { key: 'p', label: 'Player', value: p => p.member, render: p => <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={p.spec} /> },
           { key: 'spec', label: 'Team', value: p => p.spec + p.member, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
@@ -84,7 +84,7 @@ export function RotationTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: st
         ]} />
         {!dotters.length && <p className="muted" style={{ padding: '0 18px 14px' }}>Nobody here kept a damage-over-time effect up on kills.</p>}
       </Card>
-      <Card className="flush" title="Cooldowns" sub="Damage cooldowns and how many boss kills each was used on. A player is only compared with someone of the same spec who managed it on most kills, so long cooldowns that nobody can use every fight aren't held against anyone.">
+      <Card className="flush" title="Cooldowns" fold="rotation:cooldowns" sub="Damage cooldowns and how many boss kills each was used on. A player is only compared with someone of the same spec who managed it on most kills, so long cooldowns that nobody can use every fight aren't held against anyone.">
         <DataTable rowKey={p => p.key} rows={ps.filter(p => p.rotation!.cds.length)} initialSort="spec" initialDir="asc" onRow={p => openPlayer(p.key)} columns={[
           { key: 'p', label: 'Player', value: p => p.member, render: p => <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={p.spec} /> },
           { key: 'spec', label: 'Team', value: p => p.spec + p.member, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
@@ -92,7 +92,7 @@ export function RotationTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: st
         ]} />
       </Card>
       {officer && (
-      <Card title="Things to try" sub="Only where the logs show a clear gap against someone of the same spec, or a DoT that was up well under the whole fight.">
+      <Card title="Things to try" fold="rotation:things to try" sub="Only where the logs show a clear gap against someone of the same spec, or a DoT that was up well under the whole fight.">
         {ps.filter(p => p.rotation!.notes.some(n => n.tone !== 'good')).map(p => (
           <div key={p.key} className="insight">
             <div className="area"><button className="linklike" onClick={() => openPlayer(p.key)}>{p.member}</button></div>

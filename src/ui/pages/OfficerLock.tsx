@@ -51,7 +51,7 @@ export function OfficerLockCard() {
     try { setLine(await makeLock(a)); setA(''); setB(''); } catch (err: any) { setMsg(err?.message || String(err)); }
   }
   return (
-    <Card title="Officer password and raider view"
+    <Card title="Officer password and raider view" fold="officerlock:officer password and raider view"
       sub={locked ? 'An officer password is set. Anyone without it gets the raider view: no talking points, Discord post, loot order, roster or settings.' : 'No officer password is set yet, so everyone who opens the app sees the officer screens. Create one below to switch the raider view on.'}>
       <div className="stack" style={{ gap: 12 }}>
         <div className="row" style={{ gap: 8 }}>

@@ -41,7 +41,7 @@ export function TalkingTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
         {teams.map(t => <button key={t} className={`btn small ${team === t ? 'primary' : ''}`} onClick={() => setTeam(t)}>{t}</button>)}
         <span className="muted small grow" style={{ textAlign: 'right' }}>Points are factual and neutral, so they can be quoted. Context first: curse, interrupt or main-tank healer duties lower raw numbers.</span>
       </div>
-      <Card title="Raid-wide" sub="For the whole team: what went well and what to work on.">
+      <Card title="Raid-wide" fold="talking:raid-wide" sub="For the whole team: what went well and what to work on.">
         <div className="grid two">
           {raidTeams.map(t => (
             <div key={t}>
@@ -57,7 +57,7 @@ export function TalkingTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
         const list = pts.filter(p => p.type === type);
         if (!list.length) return null;
         return (
-          <Card key={type} title={`${type} (${list.length})`} sub={type === 'Shout out' ? 'Strong nights worth calling out.' : type === 'Conversation' ? 'The clearest things to work on, most important first.' : type === 'Watch next week' ? 'Smaller points: check again next raid.' : 'Nothing stood out.'}>
+          <Card key={type} fold={`talking:${type.toLowerCase()}`} title={`${type} (${list.length})`} sub={type === 'Shout out' ? 'Strong nights worth calling out.' : type === 'Conversation' ? 'The clearest things to work on, most important first.' : type === 'Watch next week' ? 'Smaller points: check again next raid.' : 'Nothing stood out.'}>
             <div className="grid two">
               {list.map(p => {
                 const s = a.players.find(x => x.key === p.key)!;

@@ -29,7 +29,7 @@ export function ConsumablesTab({ a, openPlayer }: { a: Analysis; openPlayer: (k:
           <b>Flasks can't be fully checked on {blind.length === a.reports.length ? 'this night' : `${blind.map(r => r.label).join(' and ')}'s log`}.</b> Warcraft Logs' start-of-pull snapshot for {blind.length === 1 ? 'this log' : 'these logs'} leaves out the new Natural flasks (logs before about 18 Dec did), so one drunk before the raid and never lost doesn't show at all. Where no flask shows for a player it reads "can't tell" and isn't counted against them. The older flasks (Titans, Supreme Power, Distilled Wisdom) are seen as normal.
         </p>
       )}
-      <Card className="flush" title="Consumables by player" sub="A consumable counts on a pull if it was up in the first 20 seconds. Forever misses many 'drank it' events, so each one is rebuilt from the whole night: a buff that drops (for example on death) proves it was up before. Hunters aren't expected to flask; healers' elixirs are optional; hunters' and feral druids' weapons aren't counted.">
+      <Card className="flush" title="Consumables by player" fold="consumables:consumables by player" sub="A consumable counts on a pull if it was up in the first 20 seconds. Forever misses many 'drank it' events, so each one is rebuilt from the whole night: a buff that drops (for example on death) proves it was up before. Hunters aren't expected to flask; healers' elixirs are optional; hunters' and feral druids' weapons aren't counted.">
         <DataTable rowKey={p => p.key} rows={ps} onRow={p => openPlayer(p.key)} initialSort="score" initialDir="asc" columns={[
           { key: 'w', label: 'Player', value: p => p.member, render: p => <Who member={p.member} player={p.player} cls={p.cls} spec={p.spec} sub={p.role} /> },
           { key: 'score', label: 'Score', num: true, value: p => p.consScore, render: p => <Meter value={p.consScore} colour={scoreColour(p.consScore, 0.99, 0.9)} /> },
@@ -42,7 +42,7 @@ export function ConsumablesTab({ a, openPlayer }: { a: Analysis; openPlayer: (k:
           { key: 'up', label: 'Upgrade', wrap: true, value: p => p.consUpgrade, render: p => <span className="small muted">{p.consUpgrade}</span> },
         ]} />
       </Card>
-      <Card className="flush" title="Potions and combat items" sub="Counted from button presses on every boss attempt (kills and wipes of 30 seconds or more). All potions share one two-minute cooldown, so each attempt has room for one at the pull and one more for every two minutes alive: the bar is potions drunk against that, on kills. Runes, mana gems, healthstones and explosives have their own cooldowns.">
+      <Card className="flush" title="Potions and combat items" fold="consumables:potions and combat items" sub="Counted from button presses on every boss attempt (kills and wipes of 30 seconds or more). All potions share one two-minute cooldown, so each attempt has room for one at the pull and one more for every two minutes alive: the bar is potions drunk against that, on kills. Runes, mana gems, healthstones and explosives have their own cooldowns.">
         {pots.length ? (
           <DataTable rowKey={x => x.p.key} rows={pots} onRow={x => openPlayer(x.p.key)} initialSort="use" initialDir="desc" columns={[
             { key: 'w', label: 'Player', value: x => x.p.member, render: x => <Who member={x.p.member} player={x.p.player} cls={x.p.cls} spec={x.p.spec} sub={x.p.role} /> },
@@ -59,7 +59,7 @@ export function ConsumablesTab({ a, openPlayer }: { a: Analysis; openPlayer: (k:
           ]} />
         ) : <p className="muted small" style={{ padding: '0 16px 14px' }}>This night was saved before button presses were kept. Paste the same links and press Analyse again to fill this in.</p>}
       </Card>
-      <Card className="flush" title="Pull by pull" sub="● had it · ○ missing · in the order Flask, Elixir, Food, Weapon. Hover a cell for the names.">
+      <Card className="flush" title="Pull by pull" fold="consumables:pull by pull" closed sub="● had it · ○ missing · in the order Flask, Elixir, Food, Weapon. Hover a cell for the names.">
         <div className="table-wrap">
           <table className="data cgrid">
             <thead><tr><th>Player</th>{pulls.map(p => <th key={p.key} className="small" title={`${p.boss} pull ${p.pull}`} style={{ textAlign: 'center' }}>{p.boss.split(/[ ,]/)[0]}<br /><span className={p.kill ? 'cell-yes' : 'cell-no'}>{p.kill ? 'kill' : `w${p.pull}`}</span></th>)}</tr></thead>

@@ -67,20 +67,20 @@ function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: Boss
       <MechanicsCard a={a} b={b} avoid={avoidSet} openPlayer={openPlayer} />
 
       <div className="grid two">
-        <Card title="Every attempt" sub="How far each pull got, in order. Taller is closer to a kill.">
+        <Card title="Every attempt" fold="bosses:every attempt" sub="How far each pull got, in order. Taller is closer to a kill.">
           <AttemptsChart pulls={pulls} colourOf={t => teamColourOf(t, teamIndex(a, t))} />
         </Card>
-        {killRows.some(r => r.role === 'Melee' || r.role === 'Ranged') && <Card title="DPS on the kills by class" sub="Each dot is a player on a kill. The line is our median for that class: what vs class avg compares with.">
+        {killRows.some(r => r.role === 'Melee' || r.role === 'Ranged') && <Card title="DPS on the kills by class" fold="bosses:dps on the kills by class" sub="Each dot is a player on a kill. The line is our median for that class: what vs class avg compares with.">
           <ClassStrip rows={killRows} />
         </Card>}
       </div>
 
-      <Card title="When people died" sub="Each pull in fight time. Pick a boss ability to see whether deaths line up with it.">
+      <Card title="When people died" fold="bosses:when people died" sub="Each pull in fight time. Pick a boss ability to see whether deaths line up with it.">
         <FightDeaths pulls={pulls} abilities={b.casts.map(c => c.name)} colourOf={t => teamColourOf(t, teamIndex(a, t))} />
       </Card>
 
       <div className="grid two">
-        <Card title="What it casts" sub="From the boss's own casts. Times are seconds from the pull (medians).">
+        <Card title="What it casts" fold="bosses:what it casts" closed sub="From the boss's own casts. Times are seconds from the pull (medians).">
           <DataTable rowKey={c => c.name} rows={b.casts} columns={[
             { key: 'n', label: 'Ability', value: c => c.name, render: c => <span className="who"><Icon file={a.icons[c.name]} /> {c.name}</span> },
             { key: 'first', label: 'First at', num: true, value: c => c.firstAt, render: c => fmtTime(c.firstAt) },
@@ -88,12 +88,12 @@ function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: Boss
             { key: 'per', label: 'Per pull', num: true, value: c => c.perPull, render: c => c.perPull.toFixed(1) },
           ]} />
         </Card>
-        <Card title="What kills people" sub="Killing blows (or the biggest hit before death when Forever doesn't log one).">
+        <Card title="What kills people" fold="bosses:what kills people" sub="Killing blows (or the biggest hit before death when Forever doesn't log one).">
           <Bars items={b.deathCauses.slice(0, 10).map(c => ({ key: c.cause, label: <span className="who"><Icon file={a.icons[c.cause]} size={16} /> {c.cause}</span>, value: c.count, colour: 'var(--bad)', tip: `${c.count} deaths, ${c.onKills} of them on kills` }))} format={v => `${v}`} />
         </Card>
       </div>
 
-      <Card className="flush" title="What hurts" sub="Damage players took from each ability. Tick an ability to count it as avoidable on this boss (saved on this computer). 'Auto' means it only hit some of the raid, which usually means it can be dodged.">
+      <Card className="flush" title="What hurts" fold="bosses:what hurts" sub="Damage players took from each ability. Tick an ability to count it as avoidable on this boss (saved on this computer). 'Auto' means it only hit some of the raid, which usually means it can be dodged.">
         <DataTable rowKey={x => x.name} rows={b.abilities.slice(0, 25)} initialSort="dmg" columns={[
           { key: 'n', label: 'Ability', value: x => x.name, render: x => <span className="who"><Icon file={a.icons[x.name]} /> {x.name}</span> },
           { key: 'kind', label: 'Type', value: x => x.kind, render: x => <span className="tag">{x.kind}</span> },
@@ -110,7 +110,7 @@ function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: Boss
       </Card>
 
       <div className="grid two">
-        <Card title="Debuffs it puts on players">
+        <Card title="Debuffs it puts on players" fold="bosses:debuffs it puts on players" closed>
           <DataTable rowKey={x => x.name} rows={b.debuffs.slice(0, 12)} columns={[
             { key: 'n', label: 'Debuff', value: x => x.name, render: x => <span className="who"><Icon file={a.icons[x.name]} /> {x.name}</span> },
             { key: 'pp', label: 'Per pull', num: true, value: x => x.perPull, render: x => x.perPull.toFixed(1) },
@@ -118,12 +118,12 @@ function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: Boss
             { key: 'top', label: 'Got it most', value: x => x.top[0]?.member, render: x => <span className="small">{x.top.slice(0, 3).map(t => `${t.member} ×${t.count}`).join(', ')}</span> },
           ]} />
         </Card>
-        <Card title="Avoidable damage by player" sub={avoidSet.size ? `Counting: ${[...avoidSet].join(', ')}` : 'No abilities are counted as avoidable on this boss yet. Tick some above.'}>
+        <Card title="Avoidable damage by player" fold="bosses:avoidable damage by player" sub={avoidSet.size ? `Counting: ${[...avoidSet].join(', ')}` : 'No abilities are counted as avoidable on this boss yet. Tick some above.'}>
           <Bars items={avoidList.map(x => ({ key: x.key, label: <span style={{ color: 'var(--text)' }}>{x.member} <span className="faint small">{x.team}</span></span>, value: x.v / x.pulls, colour: teamColourOf(x.team, teamIndex(a, x.team)), tip: `${fmtK(x.v)} over ${x.pulls} pulls` }))} format={v => `${fmtK(v)}/pull`} />
         </Card>
       </div>
 
-      <Card className="flush" title="Pulls" sub="Press Replay to see a pull from above: where everyone stood, health, deaths and boss casts.">
+      <Card className="flush" title="Pulls" fold="bosses:pulls" sub="Press Replay to see a pull from above: where everyone stood, health, deaths and boss casts.">
         <DataTable rowKey={p => p.key} rows={pulls} columns={[
           { key: 't', label: 'Team', value: p => p.team, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
           { key: 'pull', label: 'Pull', num: true, value: p => p.pull },
@@ -137,7 +137,7 @@ function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: Boss
         ]} />
       </Card>
 
-      {killRows.length > 0 && <Card className="flush" title="Raid on kills" sub="Each player on this boss's kills.">
+      {killRows.length > 0 && <Card className="flush" title="Raid on kills" fold="bosses:raid on kills" closed sub="Each player on this boss's kills.">
         <DataTable rowKey={r => r.pullKey + r.player} rows={killRows} initialSort="perf" onRow={r => openPlayer(`${r.team}|${r.player}`)} columns={[
           { key: 'w', label: 'Player', value: r => r.member, render: r => <Who member={r.member} player={r.player} cls={r.cls} spec={r.spec} sub={r.team} /> },
           { key: 'role', label: 'Role', value: r => r.role },

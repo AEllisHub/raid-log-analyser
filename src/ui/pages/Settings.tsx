@@ -59,7 +59,7 @@ export function SettingsPage() {
       <OfficerLockCard />
       {msg.text && <p className={`notice ${msg.tone}`} role="status">{msg.text}</p>}
       <div className="grid two">
-        <Card title="Warcraft Logs key" sub="Leave empty to use the guild key built into this file. Each key allows 800 requests an hour, shared by everyone using it, and a full two-log night uses about 250. Officers who analyse often should use their own free key.">
+        <Card title="Warcraft Logs key" fold="settings:warcraft logs key" sub="Leave empty to use the guild key built into this file. Each key allows 800 requests an hour, shared by everyone using it, and a full two-log night uses about 250. Officers who analyse often should use their own free key.">
           <div className="stack">
             <label className="field"><span>Your v1 API key</span>
               <input className="input" type="password" autoComplete="off" value={s.apiKey} placeholder="Using the guild key" onChange={e => set({ apiKey: e.target.value.trim() })} /></label>
@@ -69,7 +69,7 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card title="Teams" sub="Labels for the first and second link when both logs are from the same night.">
+        <Card title="Teams" fold="settings:teams" sub="Labels for the first and second link when both logs are from the same night.">
           <div className="row">
             {[0, 1].map(i => (
               <label key={i} className="field grow"><span>Link {i + 1}</span>
@@ -79,7 +79,7 @@ export function SettingsPage() {
           <p className="muted small">The 40-man raid with both teams (Onyxia) is counted once, as "Both (40)".</p>
         </Card>
 
-        <Card title="Warcraft Logs percentiles" sub="Percentiles cost one extra request per player.">
+        <Card title="Warcraft Logs percentiles" fold="settings:warcraft logs percentiles" sub="Percentiles cost one extra request per player.">
           <div className="stack">
             {([['main', 'Main raid only (recommended)', 'One request per player, for the raid with the most pulls.'], ['all', 'Every raid in the logs', 'One request per player per raid. Uses more of the hourly limit.'], ['off', 'Off', 'Fastest. The percentile columns stay empty.']] as const).map(([v, l, d]) => (
               <label key={v} className="row" style={{ gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
@@ -90,7 +90,7 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card title="Discord webhook" sub="Optional. Lets the Discord post screen send the picture straight to a channel.">
+        <Card title="Discord webhook" fold="settings:discord webhook" sub="Optional. Lets the Discord post screen send the picture straight to a channel.">
           <div className="stack">
             <label className="field"><span>Webhook link</span>
               <input className="input" type="password" autoComplete="off" value={s.webhook} placeholder="https://discord.com/api/webhooks/…" onChange={e => set({ webhook: e.target.value.trim() })} aria-invalid={!!s.webhook && !WEBHOOK.test(s.webhook)} /></label>
@@ -99,12 +99,12 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card title="Avoidable damage" sub="Officer ticks on the Bosses screen that mark an ability as avoidable or not.">
+        <Card title="Avoidable damage" fold="settings:avoidable damage" sub="Officer ticks on the Bosses screen that mark an ability as avoidable or not.">
           <p className="muted small">{Object.values(s.avoid).reduce((n, b) => n + Object.keys(b).length, 0)} abilities ticked by hand.</p>
           <button className="btn small" onClick={() => { if (window.confirm('Clear every avoidable-damage tick and go back to the automatic rules?')) { set({ avoid: {} }); ok('Ticks cleared.'); } }}>Clear ticks</button>
         </Card>
 
-        <Card title="Saved data" sub="Everything is kept in this browser on this computer: settings, roster, history and saved nights. Nothing is sent anywhere except Warcraft Logs (and Discord when you post).">
+        <Card title="Saved data" fold="settings:saved data" sub="Everything is kept in this browser on this computer: settings, roster, history and saved nights. Nothing is sent anywhere except Warcraft Logs (and Discord when you post).">
           <div className="stack">
             <div className="row">
               <button className="btn small" onClick={exportData}>Export backup</button>

@@ -45,7 +45,7 @@ export function RosterPage() {
         )}
       </Card>
 
-      <Card title="Characters" actions={<input className="input" style={{ width: 200 }} placeholder="Search" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Search the roster" />}>
+      <Card title="Characters" fold="roster:characters" actions={<input className="input" style={{ width: 200 }} placeholder="Search" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Search the roster" />}>
         <div className="table-wrap" style={{ maxHeight: 620, overflowY: 'auto' }}>
           <table className="data">
             <thead><tr><th>Character</th><th>Member</th><th>Role</th><th>Off role</th><th>Class</th><th>Alt</th><th /></tr></thead>
