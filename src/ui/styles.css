@@ -255,3 +255,13 @@ a.tier:hover { filter: brightness(1.15); }
 .card-head h2 .who .char { white-space: normal; }
 @media (max-width: 640px) { .rot-row { flex-wrap: wrap !important; } .rot-row .rot-name { width: auto !important; flex: 1 1 100% !important; } .rot-row .rot-peer { width: auto !important; flex: 1 1 100% !important; } }
 select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
+/* Heat grid: squares of colour with the number inside */
+.heat { display: grid; gap: 3px; align-items: center; min-width: max-content; }
+.heat-h { font-family: var(--head); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: center; overflow: hidden; white-space: nowrap; padding-bottom: 2px; }
+.heat-l { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; padding-right: 6px; }
+.heat-l span { overflow: hidden; text-overflow: ellipsis; }
+.heat-c { height: 30px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.heat-c.avg { outline: 1px solid var(--border); margin-right: 3px; }
+@media (max-width: 640px) { .heat-l { white-space: normal; font-size: 12px; line-height: 1.15; } .heat-l span { max-width: 110px; text-overflow: clip; } .heat-c { height: 32px; } }
+.grid.heat-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 680px), 1fr)); }
+.heat { justify-content: start; }
