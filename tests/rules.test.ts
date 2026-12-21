@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addBuffCasts } from '../src/api/fetchReport';
-import { buildComp, parseRota } from '../src/analysis/comp';
+import { buildComp, parseRota, scoreOf } from '../src/analysis/comp';
 import { potKind, potionsOf } from '../src/analysis/potions';
 import { applySelfBuffs, classifySelfBuffs } from '../src/analysis/selfbuffs';
 import { mechanicsFor } from '../src/analysis/mechanics';
@@ -183,6 +183,21 @@ test('raid comp: reads the rota layout, honours statuses and fixed players, and 
   assert.equal(of('M2').how, 'suggested offspec');                       // healers are short, and the rogue's rota offspec is healer
   assert.equal(all.filter(s => s.role === 'Tank').length, 3);            // a fixed player is never moved to an offspec by the app
   assert.ok(c.teams[0].buffs.find(b => b.name === 'Curses')!.have + c.teams[1].buffs.find(b => b.name === 'Curses')!.have === 1);
+  // a role set by an officer wins over the rota, and a friendship group stays in one team
+  const hint = (_c: string, n: string) => ({ team: n === 'T1' ? 0 : n === 'R2' ? 1 : null, perf: n === 'M1' ? 1.2 : null, heal: n === 'H1' ? 0.9 : null, survive: 0.8 });
+  const d = buildComp(rota, { date: '27-12', healers: 4, pins: { T3: 1 }, roles: { T1: 'Melee' }, groups: [['T1', 'R2'], ['H1', 'M2']], hint, teamNames: ['Blind', 'Behind'] });
+  const both = [...d.teams[0].slots, ...d.teams[1].slots], at = (n: string) => d.teams.findIndex(t => t.slots.some(x => x.nick === n));
+  assert.equal(both.find(x => x.nick === 'T1')!.role, 'Melee'); assert.equal(both.find(x => x.nick === 'T1')!.how, 'set');
+  assert.equal(at('T1'), at('R2')); assert.equal(at('H1'), at('M2'));
+  assert.equal(d.notes.some(n => n.startsWith('Friendship group split')), false);
+  // the stand-by tank and healer are damage dealers whose other rota role covers it, and never the same person
+  d.teams.forEach(t => { if (t.flex.Tank && t.flex.Healer) assert.notEqual(t.flex.Tank, t.flex.Healer); });
+  const m1 = both.find(x => x.nick === 'M1')!;
+  assert.equal(d.teams[at('M1')].flex.Tank, m1.role === 'Melee' ? 'M1' : d.teams[at('M1')].flex.Tank);
+  // scores: an empty slot counts as nothing, an unlogged player as average, and only a log in that role counts
+  const sc = scoreOf([{ ...m1, role: 'Melee', perf: 1.2 }, { ...m1, nick: 'x', role: 'Ranged', perf: null }, { ...m1, nick: 'h', role: 'Healer', heal: 0.9, perf: null }], 4);
+  assert.equal(sc.damage, Math.round(100 * 2.2 / 14)); assert.deepEqual(sc.damageFrom, [1, 2]);
+  assert.equal(sc.healing, Math.round(100 * 0.9 / 4)); assert.equal(sc.survive, 80);
 });
 
 test('a cooldown\'s length is learnt per player and spec, never borrowed from another spec', () => {

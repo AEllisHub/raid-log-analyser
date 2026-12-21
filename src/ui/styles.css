@@ -316,3 +316,11 @@ select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
 .card.card-folded.flush .card-head { padding-bottom: 14px; }
 @media print { .card.card-folded { display: none; } }
 .card.card-folded { align-self: start; }
+
+.comp-scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.comp-score { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center; }
+.comp-score-n { font-family: Oswald, sans-serif; font-size: 26px; line-height: 1.1; }
+.comp-role { padding: 2px 4px; height: 26px; flex: none; width: auto; }
+.comp-flex { border-color: var(--accent); color: var(--accent); }
+button.comp-set { background: none; cursor: pointer; font: inherit; font-size: inherit; }
+@media (max-width: 640px) { .comp-row { flex-wrap: wrap; } .comp-name { flex-basis: 100%; } }
