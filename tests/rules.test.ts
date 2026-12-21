@@ -194,6 +194,13 @@ test('raid comp: reads the rota layout, honours statuses and fixed players, and 
   d.teams.forEach(t => { if (t.flex.Tank && t.flex.Healer) assert.notEqual(t.flex.Tank, t.flex.Healer); });
   const m1 = both.find(x => x.nick === 'M1')!;
   assert.equal(d.teams[at('M1')].flex.Tank, m1.role === 'Melee' ? 'M1' : d.teams[at('M1')].flex.Tank);
+  // teams arranged by hand stay exactly as placed: nothing is swapped back, and a fixed player still wins
+  const lay: Record<string, number> = {}; both.forEach(x => { lay[x.nick] = at(x.nick); }); lay.R2 = 1 - at('R2'); lay.T3 = 0;
+  const e = buildComp(rota, { date: '27-12', healers: 4, pins: { T3: 1 }, roles: { T1: 'Melee' }, groups: [['T1', 'R2']], layout: lay, hint, teamNames: ['Blind', 'Behind'] });
+  const at2 = (n: string) => e.teams.findIndex(t => t.slots.some(x => x.nick === n));
+  both.filter(x => x.nick !== 'T3').forEach(x => assert.equal(at2(x.nick), lay[x.nick], x.nick));
+  assert.equal(at2('T3'), 1);
+  assert.ok(e.notes.some(n => n.startsWith('Friendship group split')));   // moving R2 away from T1 is allowed, and said
   // scores: an empty slot counts as nothing, an unlogged player as average, and only a log in that role counts
   const sc = scoreOf([{ ...m1, role: 'Melee', perf: 1.2 }, { ...m1, nick: 'x', role: 'Ranged', perf: null }, { ...m1, nick: 'h', role: 'Healer', heal: 0.9, perf: null }], 4);
   assert.equal(sc.damage, Math.round(100 * 2.2 / 14)); assert.deepEqual(sc.damageFrom, [1, 2]);

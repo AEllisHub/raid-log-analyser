@@ -10,7 +10,7 @@ import { load, save } from '../../store/db';
 import { Card, TeamTag, fmtPct, teamColourOf } from '../components/ui';
 import { useApp } from '../state';
 
-interface Saved { text: string; link: string; date: string; pins: Record<string, number>; pinsSet?: boolean; roles?: Record<string, CompRole>; groups?: string[][] }
+interface Saved { text: string; link: string; date: string; pins: Record<string, number>; pinsSet?: boolean; roles?: Record<string, CompRole>; groups?: string[][]; /** Teams arranged by hand, for one raid date. */ layout?: Record<string, number>; layoutDate?: string }
 /** The players each team always keeps, as the officers set them up. Change them with the Fix buttons. */
 const DEFAULT_PINS: Record<string, number> = { Kak: 0, Baby: 0, Arch: 0, Turn: 0, Zod: 1, Senmetsu: 1 };
 const ROLE_LABEL: Record<CompRole, string> = { Tank: 'Tanks', Healer: 'Healers', Melee: 'Melee', Ranged: 'Ranged' };
@@ -22,11 +22,12 @@ export function csvLink(url: string): string | null {
 }
 
 const ROLES: CompRole[] = ['Tank', 'Healer', 'Melee', 'Ranged'];
-interface Acts { pin: (nick: string, team: number | null) => void; setRole: (nick: string, role: CompRole | null) => void }
+interface Acts { pin: (nick: string, team: number | null) => void; setRole: (nick: string, role: CompRole | null) => void; move: (nick: string, team: number) => void; optimise: () => void; byHand: boolean }
 
 function SlotRow({ s, team, acts }: { s: Slot; team: number | null; acts: Acts }) {
   return (
-    <div className="comp-row">
+    <div className={`comp-row ${s.pinned ? '' : 'comp-drag'}`} draggable={!s.pinned && team !== null} title={s.pinned ? 'Fixed in this team. Release it to move it.' : 'Drag to the other team'}
+      onDragStart={e => { e.dataTransfer.setData('text/plain', s.nick); e.dataTransfer.effectAllowed = 'move'; }}>
       <span className="comp-cls" style={{ background: CLASS_COLOUR[s.cls] || '#888' }} aria-hidden="true" />
       <span className="comp-name"><b style={{ color: CLASS_COLOUR[s.cls] || undefined }}>{s.nick}</b> <span className="faint small">{s.cls}{s.char !== s.nick && s.how === 'alt' ? ` · ${s.char}` : ''}</span></span>
       <span className="comp-tags small">
@@ -43,6 +44,7 @@ function SlotRow({ s, team, acts }: { s: Slot; team: number | null; acts: Acts }
       <select className="input small comp-role" aria-label={`Role for ${s.nick}`} title="Change this player's role for this comp" value={s.role} onChange={e => acts.setRole(s.nick, e.target.value as CompRole)}>
         {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
       </select>
+      {team !== null && !s.pinned && <button className="btn small comp-move" aria-label={`Move ${s.nick} to the other team`} title="Move to the other team" onClick={() => acts.move(s.nick, 1 - team)}>⇄</button>}
       {team !== null && <button className={`btn small ${s.pinned ? 'primary' : ''}`} aria-pressed={s.pinned} title={s.pinned ? 'Fixed in this team. Press to release.' : 'Keep this player in this team every time'} onClick={() => acts.pin(s.nick, s.pinned ? null : team)}>{s.pinned ? 'Fixed' : 'Fix'}</button>}
     </div>
   );
@@ -66,14 +68,19 @@ function Scores({ sc }: { sc: TeamScore }) {
 }
 
 function CompView({ c, names, acts }: { c: Comp; names: string[]; acts: Acts }) {
+  const [over, setOver] = useState<number | null>(null);
   return (
-    <Card title="Suggested teams" fold="comp:suggested teams" sub="2 tanks, 4 healers and 14 damage dealers in each 20, with one damage dealer named to step in as a 5th healer and one as a 3rd tank when a fight needs it. Change a role with the drop-down beside a name; the scores update as you go.">
+    <Card title="Suggested teams" fold="comp:suggested teams" sub="2 tanks, 4 healers and 14 damage dealers in each 20, with one damage dealer named to step in as a 5th healer and one as a 3rd tank when a fight needs it. Drag a player to the other team (or press ⇄), and change a role with the drop-down beside a name; the scores update as you go."
+      actions={<button className="btn primary" onClick={acts.optimise} disabled={!acts.byHand} title="Rebuild both teams for the best buff cover and damage balance, keeping your fixed players, roles and friendship groups">Optimise</button>}>
+      {acts.byHand && <p className="small" role="status" style={{ marginTop: 0, color: 'var(--warn)' }}>Arranged by hand: nothing moves unless you move it. Optimise rebuilds both teams around your fixed players, roles and friendship groups.</p>}
       <div className="grid two">
         {c.teams.map((t, i) => (
-          <div key={i} className="comp-team" style={{ borderTopColor: teamColourOf(names[i], i) }}>
+          <div key={i} className={`comp-team ${over === i ? 'comp-over' : ''}`} style={{ borderTopColor: teamColourOf(names[i], i) }}
+            onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== i) setOver(i); }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }}
+            onDrop={e => { e.preventDefault(); setOver(null); const n = e.dataTransfer.getData('text/plain'); if (n && !t.slots.some(x => x.nick === n)) acts.move(n, i); }}>
             <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
               <TeamTag team={names[i]} index={i} />
-              <span className="muted small">{t.slots.length} of 20</span>
+              <span className="small" style={{ color: t.slots.length > 20 ? 'var(--warn)' : 'var(--muted)' }}>{t.slots.length} of 20</span>
             </div>
             <Scores sc={t.score} />
             <p className="small" style={{ margin: '8px 0 0' }}>
@@ -150,7 +157,7 @@ export function CompPage() {
     a?.players.forEach(p => { const t = names.indexOf(p.team); const v = { team: t >= 0 ? t : null, perf: p.role === 'Melee' || p.role === 'Ranged' ? p.perf : null, heal: p.role === 'Healer' ? p.perf : null, survive: p.pulls ? Math.max(0, 1 - p.deaths / p.pulls) : null }; by[p.player.toLowerCase()] ??= v; by[p.member.toLowerCase()] ??= v; });
     return (char: string, nick: string) => by[char.toLowerCase()] || by[nick.toLowerCase()];
   }, [a, names.join('|')]);
-  const comps = useMemo(() => (rota && st ? [buildComp(rota, { date, healers: 4, pins: st.pins, roles: st.roles, groups: st.groups, hint, teamNames: names })] : []), [rota, date, st?.pins, st?.roles, st?.groups, hint]);
+  const comps = useMemo(() => (rota && st ? [buildComp(rota, { date, healers: 4, pins: st.pins, roles: st.roles, groups: st.groups, layout: st.layout && st.layoutDate === date ? st.layout : undefined, hint, teamNames: names })] : []), [rota, date, st?.pins, st?.roles, st?.groups, st?.layout, st?.layoutDate, hint]);
   if (!st) return <p className="muted">Loading…</p>;
   const pin = (nick: string, team: number | null) => { const pins = { ...st.pins }; if (team === null) delete pins[nick]; else pins[nick] = team; set({ pins, pinsSet: true }); };
   const setRole = (nick: string, role: CompRole | null) => {
@@ -161,7 +168,16 @@ export function CompPage() {
     if (role === null || role === usual) delete roles[nick]; else roles[nick] = role;
     set({ roles });
   };
-  const acts: Acts = { pin, setRole };
+  // moving one player by hand freezes everyone where they are shown, so nobody else jumps teams behind the officer's back
+  const move = (nick: string, team: number) => {
+    const now = comps[0]; if (!now) return;
+    const layout: Record<string, number> = {};
+    now.teams.forEach((t, i) => t.slots.forEach(x => { layout[x.nick] = i; }));
+    layout[nick] = team;
+    set({ layout, layoutDate: date });
+  };
+  const byHand = !!st.layout && st.layoutDate === date;
+  const acts: Acts = { pin, setRole, move, optimise: () => set({ layout: undefined, layoutDate: undefined }), byHand };
   const read = async () => {
     const u = csvLink(st.link);
     if (!u) { setMsg("That doesn't look like a Google Sheets link. Open the Raid Rota tab and copy the address from the browser."); return; }

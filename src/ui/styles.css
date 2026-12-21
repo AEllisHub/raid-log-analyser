@@ -324,3 +324,9 @@ select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
 .comp-flex { border-color: var(--accent); color: var(--accent); }
 button.comp-set { background: none; cursor: pointer; font: inherit; font-size: inherit; }
 @media (max-width: 640px) { .comp-row { flex-wrap: wrap; } .comp-name { flex-basis: 100%; } }
+
+.comp-drag { cursor: grab; border-radius: 6px; }
+.comp-drag:hover { background: rgba(255,255,255,.04); }
+.comp-drag:active { cursor: grabbing; }
+.comp-team.comp-over { outline: 2px dashed var(--accent); outline-offset: -2px; background: rgba(255,153,0,.05); }
+.comp-move { padding: 2px 7px; }

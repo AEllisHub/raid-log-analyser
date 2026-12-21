@@ -93,6 +93,7 @@ export interface Comp { teams: CompTeam[]; healers: number; spare: Slot[]; out: 
 export interface Hint { team: number | null; perf: number | null; heal?: number | null; survive?: number | null }
 export interface CompOptions { date: string; healers: number; pins: Record<string, number>; hint: (char: string, nick: string) => Hint | undefined; teamNames: string[];
   /** Roles an officer set by hand, by rota nickname. */ roles?: Record<string, CompRole>;
+  /** Teams set by hand (rota nickname -> team). When given, those players stay exactly there and nothing is swapped. */ layout?: Record<string, number>;
   /** Friendship groups (rota nicknames): kept in the same team wherever the roles allow it. */ groups?: string[][] }
 
 const OUT = /^(OUT|X|-|BENCH|NO|N)$/i;
@@ -194,6 +195,8 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
     const g = group(s.role), want = s.pinned ? o.pins[s.nick] : s.group !== undefined && gTeam[s.group] !== undefined ? gTeam[s.group] : s.last;
     const placed = (t: number) => { put(s, t); if (s.group !== undefined) gTeam[s.group] ??= t; };
     if (s.pinned && (want === 0 || want === 1)) { placed(want); return; }   // a fixed player goes in even if it overfills the role
+    const hand = o.layout?.[s.nick];
+    if (hand === 0 || hand === 1) { placed(hand); return; }                 // put there by an officer
     if ((want === 0 || want === 1) && room(want, g)) { placed(want); return; }
     let open = [0, 1].filter(t => room(t, g));
     if (!open.length) open = [0, 1].filter(t => teams[t].length < 20);   // the role is full but the raid isn't: an extra healer beats an empty slot
@@ -202,7 +205,7 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
     placed(open.sort((a, b) => sc(a) - sc(b) || a - b)[0]);
   });
   // even out the head count when the raid is short: move a damage dealer who isn't fixed from the bigger team
-  for (let n = 0; n < 6 && Math.abs(teams[0].length - teams[1].length) >= 2; n++) {
+  for (let n = 0; n < 6 && !o.layout && Math.abs(teams[0].length - teams[1].length) >= 2; n++) {
     const big = teams[0].length > teams[1].length ? 0 : 1, free = teams[big].filter(s => !s.pinned && s.group === undefined && group(s.role) === 'DPS'), c = free.filter(s => s.last !== big)[0] || free.pop();
     if (!c) break;
     teams[big].splice(teams[big].indexOf(c), 1); teams[1 - big].push(c);
@@ -215,7 +218,7 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
     return 5000 * split() + 1000 * (gaps(teams[0]) + gaps(teams[1])) + 800 * (flexGaps(teams[0]) + flexGaps(teams[1])) + (p0 !== null && p1 !== null ? 400 * Math.abs(p0 - p1) : 0) + 4 * Math.max(0, mel - 2)
       + 3 * [0, 1].reduce((t, i) => t + teams[i].filter(s => s.last !== null && s.last !== i).length, 0);
   };
-  for (let pass = 0; pass < 6; pass++) {
+  for (let pass = 0; pass < 6 && !o.layout; pass++) {
     let better = false;
     for (let i = 0; i < teams[0].length; i++) for (let j = 0; j < teams[1].length; j++) {
       const a = teams[0][i], b = teams[1][j];
@@ -242,6 +245,7 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
     const n = t.slots.filter(s => group(s.role) === g).length;
     if (n > cap[g]) notes.push(`${o.teamNames[i] || `Team ${i + 1}`} has ${n} ${g.toLowerCase()}s, not ${cap[g]}: there are open slots, so the extra one plays instead of sitting out.`);
   }));
+  built.forEach((t, i) => { if (t.slots.length > 20) notes.push(`${o.teamNames[i] || `Team ${i + 1}`} has ${t.slots.length} players, which is ${t.slots.length - 20} over a 20-man raid.`); });
   built.forEach((t, i) => (['Healer', 'Tank'] as const).forEach(r => {
     if (!t.flex[r]) notes.push(`${o.teamNames[i] || `Team ${i + 1}`} has nobody to step in as ${r === 'Healer' ? 'a 5th healer' : 'a 3rd tank'}: no damage dealer in the team has ${r === 'Healer' ? 'a healer' : 'a tank'} offspec on the rota.`);
   }));
