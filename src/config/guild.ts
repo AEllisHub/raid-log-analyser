@@ -31,7 +31,7 @@ export const GUILD = {
    * Visit counter: the guild's GoatCounter site code (the part before .goatcounter.com). Empty = nothing is counted.
    * Counts screens opened and the character picked under "Which one is you?". See src/ui/usage.ts.
    */
-  usageCode: '',
+  usageCode: 'kakbab',
   /** Where the team opens the latest version (GitHub Pages). */
   siteUrl: 'https://aellishub.github.io/raid-log-analyser/',
 };
