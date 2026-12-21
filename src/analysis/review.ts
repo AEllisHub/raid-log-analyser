@@ -53,6 +53,17 @@ function coreGapOf(a: Analysis): Record<string, number> {
   return out;
 }
 
+/**
+ * How long a cooldown takes to come back for this player: learnt from their own presses first, then from players of
+ * the same spec. Never from another spec, because talents change it (a marksman's Rapid Fire is 3 minutes, a melee
+ * hunter's is 5). Nights saved before this was tracked only hold one length per button, so they use that.
+ */
+export function cdLen(a: Analysis, playerKey: string, rowSpec: string, spec: string, ability: string): number | undefined {
+  const g = a.cdGap || {};
+  const bySpec = Object.keys(g).some(k => k.includes('\t'));
+  return g[`${playerKey}\t${ability}`] ?? g[`${rowSpec}\t${ability}`] ?? g[`${spec}\t${ability}`] ?? (bySpec ? undefined : g[ability]);
+}
+
 /** Pulls of half a minute or more where the middle player pressed fewer than eight buttons a minute: a false pull, not an attempt. Needs five players in the pull to judge it. */
 const idleSets = new WeakMap<Analysis, Set<string>>();
 function idlePulls(a: Analysis): Set<string> {
@@ -200,7 +211,7 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
     Object.keys(mine).forEach(n => has.add(n));
     const items: RuleItem[] = []; let used = 0, could = 0;
     known.forEach(n => {
-      const u = count(mine, n), gap = a.cdGap?.[n];
+      const u = count(mine, n), gap = cdLen(a, p.key, row.spec, p.spec, n);
       if (u) cds.push({ ability: n, icon: icon(n), times: mine[n] });
       if (!has.has(n)) {
         if (!RACIAL.has(n) && !CLEAVE_ONLY.has(n) && regular(n) && row.kill) sug.push({ severity: 'minor', icon: icon(n), what: `${n} wasn't used all night`, why: `Others playing ${p.spec} press it on most kills. Worth checking whether your build has it.` });

@@ -14,7 +14,7 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
   const abil: string[] = [], idx: Record<string, number> = {};
   const id = (n: string) => (idx[n] ??= abil.push(n) - 1);
   const cdNames = new Set(Object.values(COOLDOWNS).flat());
-  const gaps: Record<string, number[]> = {};
+  const gaps: Record<string, number[]> = {}, own: Record<string, number[]> = {};
   const rowOf: Record<string, Row> = {};
   rows.forEach(r => { rowOf[`${r.report}|${r.fightId}|${r.player}`] = r; });
   let hasCasts = false, hasWipeCasts = false;
@@ -27,8 +27,17 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
     [...evs].sort((a: any, b: any) => a.timestamp - b.timestamp).forEach((c: any) => {
       const n = r.id2name[c.sourceID], a = c.ability?.name;
       if (!n || !a || c.type !== 'cast') return;
-      if (cdNames.has(a)) { const k = `${n}\t${a}`; if (last[k] !== undefined) (gaps[a] = gaps[a] || []).push((c.timestamp - last[k]) / 1000); last[k] = c.timestamp; }
       const row = rowOf[`${r.index}|${f.id}|${n}`];
+      if (cdNames.has(a)) {
+        const k = `${n}\t${a}`;
+        if (last[k] !== undefined) {
+          const g = (c.timestamp - last[k]) / 1000;
+          (gaps[a] = gaps[a] || []).push(g);
+          // talents change a cooldown's length (Rapid Fire is 5 minutes, 3 with a marksman talent), so it is also learnt per player and per spec
+          if (row) { (own[`${row.team}|${row.player}\t${a}`] ||= []).push(g); (own[`${row.spec}\t${a}`] ||= []).push(g); }
+        }
+        last[k] = c.timestamp;
+      }
       if (!row) return;
       hasCasts = true;
       icon(a, c.ability.abilityIcon);
@@ -61,6 +70,9 @@ export function attachCasts(reps: Rep[], rows: Row[], icon: (name: string, file?
   const cdGap: Record<string, number> = {};
   // two or more gaps seen, and at least 20 seconds: shorter than that is a rotation button, not a cooldown
   Object.entries(gaps).forEach(([a, g]) => { const m = Math.min(...g); if (g.length >= 2 && m >= 20) { const grid = Math.round(m / 30) * 30; cdGap[a] = Math.abs(grid - m) <= 8 ? grid : Math.round(m); } });
+  const snap = (m: number) => { const grid = Math.round(m / 30) * 30; return Math.abs(grid - m) <= 8 ? grid : Math.round(m); };
+  // per player and per spec: the shortest gap seen can only be as long as the real cooldown or longer, so one gap is safe to use
+  Object.entries(own).forEach(([k, g]) => { const m = Math.min(...g); if (m >= 20) cdGap[k] = snap(m); });
   return { abil, cdGap, hasCasts, hasWipeCasts };
 }
 

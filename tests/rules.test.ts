@@ -6,7 +6,7 @@ import { buildComp, parseRota } from '../src/analysis/comp';
 import { potKind, potionsOf } from '../src/analysis/potions';
 import { applySelfBuffs, classifySelfBuffs } from '../src/analysis/selfbuffs';
 import { mechanicsFor } from '../src/analysis/mechanics';
-import { reviewKill } from '../src/analysis/review';
+import { cdLen, reviewKill } from '../src/analysis/review';
 import { union } from '../src/analysis/rotation';
 import type { Analysis, PlayerSummary, Pull, Row } from '../src/analysis/types';
 import { coverage, wipeCut } from '../src/analysis/util';
@@ -183,4 +183,13 @@ test('raid comp: reads the rota layout, honours statuses and fixed players, and 
   assert.equal(of('M2').how, 'suggested offspec');                       // healers are short, and the rogue's rota offspec is healer
   assert.equal(all.filter(s => s.role === 'Tank').length, 3);            // a fixed player is never moved to an offspec by the app
   assert.ok(c.teams[0].buffs.find(b => b.name === 'Curses')!.have + c.teams[1].buffs.find(b => b.name === 'Curses')!.have === 1);
+});
+
+test('a cooldown\'s length is learnt per player and spec, never borrowed from another spec', () => {
+  const a = night([], [], [], { cdGap: { 'Rapid Fire': 180, 'Hunter-Marksmanship\tRapid Fire': 180, 'Behind|N\tRapid Fire': 300, 'Hunter-Survival\tRapid Fire': 300 } });
+  assert.equal(cdLen(a, 'Behind|N', 'Hunter-Survival', 'Hunter-Survival', 'Rapid Fire'), 300);     // their own presses
+  assert.equal(cdLen(a, 'Blind|M', 'Hunter-Survival', 'Hunter-Survival', 'Rapid Fire'), 300);      // same spec
+  assert.equal(cdLen(a, 'Blind|B', 'Hunter-BeastMastery', 'Hunter-BeastMastery', 'Rapid Fire'), undefined);   // no evidence: nothing is assumed
+  const old = night([], [], [], { cdGap: { 'Rapid Fire': 180 } });
+  assert.equal(cdLen(old, 'Blind|B', 'x', 'x', 'Rapid Fire'), 180);                                // nights saved before this
 });
