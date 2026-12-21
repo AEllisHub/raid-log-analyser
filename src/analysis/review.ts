@@ -24,6 +24,8 @@ export interface KillReview {
   score: number | null;
   hasCasts: boolean;
   rules: Rule[]; suggestions: Suggestion[];
+  /** Almost nothing was pressed (false pull or waiting): not scored. */
+  idle?: boolean;
   cds: Lane[]; lanes: Lane[]; procs: Lane[]; pots: Lane[]; dots: DotLane[]; gaps: [number, number][]; boss: Lane[];
   castsPerMin: number; avoidable: number; avoidableMedian: number; healer?: HealerKill;
 }
@@ -48,6 +50,18 @@ function coreGapOf(a: Analysis): Record<string, number> {
   out = {};
   for (const [n, g] of Object.entries(gaps)) { g.sort((x, y) => x - y); const m = g[Math.min(g.length - 1, 2)]; if (g.length >= 8 && m >= 3 && m <= 30) out[n] = Math.round(m * 2) / 2; }   // third-shortest: one odd log line can't set it
   coreGaps.set(a, out);
+  return out;
+}
+
+/** Pulls of half a minute or more where the middle player pressed fewer than eight buttons a minute: a false pull, not an attempt. */
+const idleSets = new WeakMap<Analysis, Set<string>>();
+function idlePulls(a: Analysis): Set<string> {
+  let out = idleSets.get(a);
+  if (out) return out;
+  const by: Record<string, number[]> = {};
+  if (a.hasCasts) a.rows.forEach(r => { if (r.dur >= 30) (by[r.pullKey] ||= []).push(((r.casts?.length || 0) / 2) * 60 / r.dur); });
+  out = new Set(Object.keys(by).filter(k => by[k].some(n => n > 0) && (median(by[k]) ?? 0) < 8));   // a real attempt runs at 20 or more a minute
+  idleSets.set(a, out);
   return out;
 }
 
@@ -213,7 +227,7 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
       if (u) cds.push({ ability: n, icon: icon(n), times: mine[n] });
       items.push({ label: n, icon: icon(n), value: 1, na: true, text: `${u} use${u === 1 ? '' : 's'}${gap ? ` · about ${gap >= 60 ? `${Math.round(gap / 60)} min` : `${gap}s`} cooldown` : ''}${u ? ` · first at ${mmss(mine[n][0])}` : ' · not pressed this attempt'}` });
     });
-    if (items.length && !items.some(i => !i.na)) rules.push({ id: 'cdsinfo', name: 'Cooldowns pressed', target: 1, value: 1, items,
+    if (items.length && !items.some(i => !i.na)) rules.push({ id: 'cdsinfo', name: 'Cooldowns pressed', target: 1, value: 1, items, info: true,
       why: 'Long-cooldown buttons found in the logs for this class, shown for reference. They are not scored, because how often each fits depends on the item or talent.' });
     if (items.some(i => !i.na)) rules.push({ id: 'cds', name: 'Use your cooldowns', target: 1, value: could ? used / could : 1, items,
       why: 'A cooldown left unpressed is damage that never comes back. How many uses fit is worked out from how long each one takes to return in these logs.' });
@@ -361,7 +375,11 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
   const order: Record<Severity, number> = { major: 0, medium: 1, minor: 2 };
   sug.sort((x, y) => order[x.severity] - order[y.severity]);
   void dotSet;
+  // An attempt where the player pressed almost nothing in half a minute or more (a false pull, or waiting out
+  // a reset) says nothing about how they play: no score, no advice.
+  const idle = idlePulls(a).has(row.pullKey) || (!!row.casts && allTimes.length < 3 && alive >= 30);
+  if (idle) { rules.length = 0; sug.length = 0; }
   const scored = rules.filter(r => !r.info);
   const score = dur >= 30 && scored.length ? Math.round(100 * scored.reduce((t, r) => t + Math.min(1, r.target ? r.value / r.target : 1), 0) / scored.length) : null;
-  return { row, pull, dur, alive, dps, peer, top, score, hasCasts, rules, suggestions: sug, cds, lanes, procs, pots, dots, gaps, boss, castsPerMin: perMin(allTimes.length, alive), avoidable, avoidableMedian, healer };
+  return { row, pull, dur, alive, dps, peer, top, score, hasCasts, rules, suggestions: sug, idle, cds, lanes, procs, pots, dots, gaps, boss, castsPerMin: perMin(allTimes.length, alive), avoidable, avoidableMedian, healer };
 }

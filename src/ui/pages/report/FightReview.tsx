@@ -16,7 +16,7 @@ const scoreTone = (s: number | null, officer: boolean) => (s === null ? 'var(--f
 
 function Score({ value, officer, big }: { value: number | null; officer: boolean; big?: boolean }) {
   return (
-    <span className={`score ${big ? 'big' : ''}`} style={{ borderColor: scoreTone(value, officer) }} title={value === null ? 'Too short to score' : 'How close each checklist line came to its target, averaged'}>
+    <span className={`score ${big ? 'big' : ''}`} style={{ borderColor: scoreTone(value, officer) }} title={value === null ? 'Not scored: too short, or almost nothing was pressed' : 'How close each checklist line came to its target, averaged'}>
       <b style={{ color: scoreTone(value, officer) }}>{value === null ? '–' : value}</b>{value !== null && <span className="faint">/100</span>}
     </span>
   );
@@ -142,6 +142,7 @@ function Attempt({ a, v, officer }: { a: Analysis; v: KillReview; officer: boole
   const r = v.row;
   return (
     <div className="stack" style={{ gap: 14, padding: '4px 0 10px' }}>
+      {v.idle && <p className="muted small" style={{ margin: 0 }}>Almost nothing was pressed on this attempt, which usually means a false pull or waiting out a reset. It isn't scored and has no suggestions.</p>}
       <div className="grid tiles">
         <Stat label={r.role === 'Healer' ? 'HPS' : 'DPS'} value={fmtNum(r.role === 'Healer' ? r.hps : r.dps)} sub={r.perf !== null ? `${fmtPct(r.perf)} of ${r.perfVs || 'class'} average` : undefined} />
         {r.kill && <Stat label="WCL percentile" value={<PctText p={r.pct} />} sub="same spec, all of Forever" />}
