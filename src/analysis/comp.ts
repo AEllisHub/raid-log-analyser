@@ -221,8 +221,9 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
   const split = () => (o.groups || []).reduce((t, _g, i) => { const n = [0, 1].map(k => teams[k].filter(s => s.group === i).length); return t + Math.min(n[0], n[1]); }, 0);
   const cost = () => {
     const p0 = dpsPerf(teams[0]), p1 = dpsPerf(teams[1]);
-    const mel = Math.abs(teams[0].filter(s => s.role === 'Melee').length - teams[1].filter(s => s.role === 'Melee').length);
-    return 5000 * split() + 1000 * (gaps(teams[0]) + gaps(teams[1])) + 800 * (flexGaps(teams[0]) + flexGaps(teams[1])) + (p0 !== null && p1 !== null ? 400 * Math.abs(p0 - p1) : 0) + 4 * Math.max(0, mel - 2)
+    // melee and ranged are spread evenly: one apart is fine (odd numbers), more than that costs more than any damage difference
+    const apart = (r: CompRole) => Math.max(0, Math.abs(teams[0].filter(s => s.role === r).length - teams[1].filter(s => s.role === r).length) - 1);
+    return 5000 * split() + 1000 * (gaps(teams[0]) + gaps(teams[1])) + 800 * (flexGaps(teams[0]) + flexGaps(teams[1])) + (p0 !== null && p1 !== null ? 400 * Math.abs(p0 - p1) : 0) + 250 * (apart('Melee') + apart('Ranged'))
       + 3 * [0, 1].reduce((t, i) => t + teams[i].filter(s => s.last !== null && s.last !== i).length, 0);
   };
   for (let pass = 0; pass < 6 && !o.layout && nTeams === 2; pass++) {
@@ -233,6 +234,39 @@ export function buildComp(rota: Rota, o: CompOptions): Comp {
       const before = cost();
       teams[0][i] = b; teams[1][j] = a;
       if (cost() < before - 1e-9) better = true; else { teams[0][i] = a; teams[1][j] = b; }
+    }
+    // a friendship group can change teams as one block, trading places with players in the same roles (or with another whole group)
+    const where = (x: Slot) => (teams[0].includes(x) ? 0 : 1);
+    const swap = (a: Slot, b: Slot) => { const ta = where(a), tb = where(b); teams[ta][teams[ta].indexOf(a)] = b; teams[tb][teams[tb].indexOf(b)] = a; };
+    (o.groups || []).forEach((_g, gi) => {
+      const loc = [0, 1].map(k => teams[k].filter(x => x.group === gi));
+      if (!!loc[0].length === !!loc[1].length) return;                       // split already, or nobody in
+      const from = loc[0].length ? 0 : 1, to = 1 - from, mem = loc[from];
+      if (mem.some(x => x.pinned)) return;
+      const before = cost(), keep = [teams[0].slice(), teams[1].slice()];
+      const undo = () => { teams[0] = keep[0]; teams[1] = keep[1]; };
+      for (const m of mem) {
+        const cands = teams[to].filter(x => !x.pinned && x.group !== gi && group(x.role) === group(m.role));
+        if (!cands.length) { undo(); return; }
+        let best = cands[0], low = Infinity;
+        cands.forEach(c => { swap(m, c); const v = cost(); if (v < low) { low = v; best = c; } swap(m, c); });
+        swap(m, best);
+      }
+      if (cost() < before - 1e-9) better = true; else undo();
+    });
+    // two whole groups can also trade teams with each other when their roles match up
+    const gs = o.groups || [];
+    for (let ga = 0; ga < gs.length; ga++) for (let gb = ga + 1; gb < gs.length; gb++) {
+      const A = [...teams[0], ...teams[1]].filter(x => x.group === ga), B = [...teams[0], ...teams[1]].filter(x => x.group === gb);
+      if (!A.length || A.length !== B.length || [...A, ...B].some(x => x.pinned)) continue;
+      const ta = new Set(A.map(where)), tb = new Set(B.map(where));
+      if (ta.size !== 1 || tb.size !== 1 || [...ta][0] === [...tb][0]) continue;
+      const left = [...B], pairs: [Slot, Slot][] = [];
+      for (const m of A) { const k = left.findIndex(x => group(x.role) === group(m.role)); if (k < 0) break; pairs.push([m, left.splice(k, 1)[0]]); }
+      if (pairs.length !== A.length) continue;
+      const before = cost();
+      pairs.forEach(([x, y]) => swap(x, y));
+      if (cost() < before - 1e-9) better = true; else pairs.forEach(([x, y]) => swap(x, y));
     }
     if (!better) break;
   }

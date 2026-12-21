@@ -220,3 +220,22 @@ test('a cooldown\'s length is learnt per player and spec, never borrowed from an
   const old = night([], [], [], { cdGap: { 'Rapid Fire': 180 } });
   assert.equal(cdLen(old, 'Blind|B', 'x', 'x', 'Rapid Fire'), 180);                                // nights saved before this
 });
+
+test('raid comp: melee and ranged are spread evenly, and a friendship group changes team as one block', () => {
+  const row = (nick: string, role: string, cls: string) => ['New', '0', '0', '0', '', '', '', '60', nick, nick + ' Char', role, cls, '', '', '', '', '', 'Day1', 'IN', 'IN'].join('\t');
+  const names: [string, string, string][] = [];
+  for (let i = 0; i < 4; i++) names.push(['T' + i, 'Tank', 'Warrior']);
+  for (let i = 0; i < 8; i++) names.push(['H' + i, 'Healer', 'Priest']);
+  for (let i = 0; i < 14; i++) names.push(['M' + i, 'Melee', 'Rogue']);
+  for (let i = 0; i < 14; i++) names.push(['R' + i, 'Ranged', 'Mage']);
+  const text = [['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '27-12', '30-12'].join('\t'), ['5', '', '', '', 'TANKS', '', '', 'LV', '', 'Main', 'Role', 'Class', 'Off_R', 'Offspec', 'Alt', 'Role', 'Class', 'Joined', '40', '40'].join('\t'), ...names.map(n => row(...n)), 'Roster (In)'].join('\n');
+  // last night every melee raided in the first team and every ranged in the second
+  const hint = (_c: string, n: string) => ({ team: n[0] === 'M' ? 0 : n[0] === 'R' ? 1 : null, perf: 1 });
+  const c = buildComp(parseRota(text), { date: '30-12', healers: 4, pins: {}, groups: [['M0', 'M1', 'M2']], hint, teamNames: ['Blind', 'Behind'] });
+  const n = (t: number, r: string) => c.teams[t].slots.filter(x => x.role === r).length;
+  assert.ok(Math.abs(n(0, 'Melee') - n(1, 'Melee')) <= 1, `melee ${n(0, 'Melee')} v ${n(1, 'Melee')}`);
+  assert.ok(Math.abs(n(0, 'Ranged') - n(1, 'Ranged')) <= 1, `ranged ${n(0, 'Ranged')} v ${n(1, 'Ranged')}`);
+  const at = ['M0', 'M1', 'M2'].map(k => c.teams.findIndex(t => t.slots.some(x => x.nick === k)));
+  assert.ok(at[0] === at[1] && at[1] === at[2]);
+  assert.equal(c.teams[0].slots.length, 20); assert.equal(c.teams[1].slots.length, 20);
+});
