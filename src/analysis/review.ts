@@ -53,14 +53,14 @@ function coreGapOf(a: Analysis): Record<string, number> {
   return out;
 }
 
-/** Pulls of half a minute or more where the middle player pressed fewer than eight buttons a minute: a false pull, not an attempt. */
+/** Pulls of half a minute or more where the middle player pressed fewer than eight buttons a minute: a false pull, not an attempt. Needs five players in the pull to judge it. */
 const idleSets = new WeakMap<Analysis, Set<string>>();
 function idlePulls(a: Analysis): Set<string> {
   let out = idleSets.get(a);
   if (out) return out;
   const by: Record<string, number[]> = {};
   if (a.hasCasts) a.rows.forEach(r => { if (r.dur >= 30) (by[r.pullKey] ||= []).push(((r.casts?.length || 0) / 2) * 60 / r.dur); });
-  out = new Set(Object.keys(by).filter(k => by[k].some(n => n > 0) && (median(by[k]) ?? 0) < 8));   // a real attempt runs at 20 or more a minute
+  out = new Set(Object.keys(by).filter(k => by[k].length >= 5 && by[k].some(n => n > 0) && (median(by[k]) ?? 0) < 8));   // a real attempt runs at 20 or more a minute
   idleSets.set(a, out);
   return out;
 }

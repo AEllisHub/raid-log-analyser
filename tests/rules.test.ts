@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addBuffCasts } from '../src/api/fetchReport';
+import { buildComp, parseRota } from '../src/analysis/comp';
 import { potKind, potionsOf } from '../src/analysis/potions';
 import { applySelfBuffs, classifySelfBuffs } from '../src/analysis/selfbuffs';
 import { mechanicsFor } from '../src/analysis/mechanics';
@@ -156,4 +157,30 @@ test('potions: kinds, the shared two-minute cooldown and what was possible', () 
   const p = potionsOf({ abil } as unknown as Analysis, r)!;
   assert.deepEqual([p.potions, p.possible, p.by.damage, p.by.healing, p.by.healthstone], [2, 3, 1, 1, 1]);
   assert.equal(potionsOf({ abil } as unknown as Analysis, row({ dur: 250 })), null);
+});
+
+test('raid comp: reads the rota layout, honours statuses and fixed players, and checks buffs', () => {
+  const head = ['', '', '', 'Bench', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''].join('\t');
+  const dates = [...Array(18).fill(''), '23-12', '27-12'].join('\t');
+  const conf = ['confirmed?', ...Array(17).fill(''), 'TRUE', 'FALSE'].join('\t');
+  const cols = ['5', '', '', '', 'TANKS', '', '', 'LV', '', 'Main', 'Role', 'Class', 'Off_R', 'Offspec', 'Alt', 'Role', 'Class', 'Joined', '40', '40'].join('\t');
+  const p = (nick: string, role: string, cls: string, off: string, st: string, alt = '', altRole = '', altCls = '') => ['New', '0', '0', '0', '', '', '', '60', nick, nick + ' Char', role, cls, off, cls, alt, altRole, altCls, 'Day1', 'IN', st].join('\t');
+  const text = [head, dates, conf, cols,
+    p('T1', 'Tank', 'Warrior', 'Melee', 'IN'), p('T2', 'Tank', 'Paladin', 'Melee', ''), p('T3', 'Tank', 'Druid', 'Melee', 'IN'),
+    p('H1', 'Healer', 'Priest', 'Ranged', 'IN'), p('H2', 'Healer', 'Shaman', 'Ranged', 'OUT'),
+    p('M1', 'Melee', 'Warrior', 'Tank', 'IN'), p('M2', 'Melee', 'Rogue', 'Healer', 'IN'), p('R1', 'Ranged', 'Priest', 'Healer', 'OFFSPEC'), p('R2', 'Ranged', 'Mage', 'Ranged', 'ALT', 'Altlock', 'Ranged', 'Warlock'),
+    ['6', '', '', '', 'CASUALS'].join('\t'), p('C1', 'Ranged', 'Warlock', 'Ranged', ''), 'Roster (In)'].join('\n');
+  const rota = parseRota(text);
+  assert.deepEqual(rota.dates, [{ key: '23-12', confirmed: true }, { key: '27-12', confirmed: false }]);
+  assert.equal(rota.players.length, 10);
+  const c = buildComp(rota, { date: '27-12', healers: 4, pins: { T3: 1, M1: 1 }, hint: () => undefined, teamNames: ['Blind', 'Behind'] });
+  const all = [...c.teams[0].slots, ...c.teams[1].slots], of = (n: string) => all.find(s => s.nick === n)!;
+  assert.deepEqual(c.out.map(o => o.nick), ['H2']);                      // OUT is out; a casual with no status isn't listed
+  assert.equal(all.some(s => s.nick === 'C1'), false);
+  assert.equal(of('R1').role, 'Healer'); assert.equal(of('R1').how, 'offspec');
+  assert.equal(of('R2').cls, 'Warlock'); assert.equal(of('R2').char, 'Altlock');
+  assert.ok(c.teams[1].slots.some(s => s.nick === 'T3' && s.pinned) && c.teams[1].slots.some(s => s.nick === 'M1' && s.pinned));
+  assert.equal(of('M2').how, 'suggested offspec');                       // healers are short, and the rogue's rota offspec is healer
+  assert.equal(all.filter(s => s.role === 'Tank').length, 3);            // a fixed player is never moved to an offspec by the app
+  assert.ok(c.teams[0].buffs.find(b => b.name === 'Curses')!.have + c.teams[1].buffs.find(b => b.name === 'Curses')!.have === 1);
 });

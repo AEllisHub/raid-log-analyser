@@ -298,3 +298,10 @@ select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
 @media (max-width: 900px) { .replay { grid-template-columns: minmax(0, 1fr); } .replay-feed { grid-template-columns: minmax(0, 1fr); } .replay-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 .replay-zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 1; }
 .replay-zoom .btn { min-width: 30px; padding: 3px 8px; }
+.comp-team { border: 1px solid var(--border); border-top: 3px solid var(--border); border-radius: 10px; padding: 12px 14px; background: rgba(255,255,255,.02); }
+.comp-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; min-height: 30px; }
+.comp-cls { width: 4px; align-self: stretch; border-radius: 2px; flex: none; }
+.comp-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp-tags { display: flex; gap: 6px; align-items: center; flex: none; }
+.comp-open { color: var(--warn); font-size: 13px; border: 1px dashed var(--border); border-radius: 6px; padding: 3px 8px; }
+.comp-buffs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }

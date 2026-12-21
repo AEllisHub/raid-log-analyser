@@ -54,9 +54,9 @@ export const TEMP_ENCHANT: Record<number, string> = {
   2506: 'Elemental Sharpening Stone',
 };
 
-/** Better versions of a weapon oil or stone. */
+/** Better versions of a weapon oil or stone. Brilliant Wizard Oil can't be got on Forever for now (Andrea, 21 Dec 2026), so it is never suggested. */
 export const WEAPON_UPGRADE: Record<string, string> = {
-  'Dense Sharpening Stone': 'Elemental Sharpening Stone', 'Wizard Oil': 'Brilliant Wizard Oil', 'Lesser Mana Oil': 'Brilliant Mana Oil',
+  'Dense Sharpening Stone': 'Elemental Sharpening Stone', 'Lesser Mana Oil': 'Brilliant Mana Oil',
   'Minor Mana Oil': 'Brilliant Mana Oil', 'Dense Weightstone': 'Elemental Sharpening Stone',
 };
 

@@ -4,6 +4,7 @@ import { GUILD } from '../config/guild';
 import logo from '../assets/logo.webp';
 import { SHARED } from '../shared';
 import { HelpPage } from './pages/Help';
+import { CompPage } from './pages/Comp';
 import { HistoryPage } from './pages/History';
 import { Home } from './pages/Home';
 import { Report, TAB_IDS, type Nav, type ReportTab } from './pages/Report';
@@ -14,11 +15,11 @@ import { useApp } from './state';
 import { OFFICER_TABS } from './officer';
 import { useNewVersion } from './update';
 
-type Page = 'home' | 'report' | 'history' | 'roster' | 'settings' | 'help';
+type Page = 'home' | 'comp' | 'report' | 'history' | 'roster' | 'settings' | 'help';
 interface Route { page: Page; nav: Nav }
 
 const PAGES: { id: Page; label: string }[] = [
-  { id: 'home', label: 'Analyse' }, { id: 'report', label: 'Report' }, { id: 'history', label: 'History' },
+  { id: 'home', label: 'Analyse' }, { id: 'comp', label: 'Raid comp' }, { id: 'report', label: 'Report' }, { id: 'history', label: 'History' },
   { id: 'roster', label: 'Roster' }, { id: 'settings', label: 'Settings' }, { id: 'help', label: 'Help' },
 ];
 
@@ -53,7 +54,7 @@ export function App() {
   }, []);
   const go = (r: Route) => { const h = toHash(r); if (h !== window.location.hash) window.location.hash = h; else setRoute(r); };
   const open = (a: Analysis) => { app.setAnalysis(a); go({ page: 'report', nav: { tab: 'overview' } }); };
-  const page: Page = (route.page === 'report' && !app.analysis) || (route.page === 'roster' && !app.officer) ? 'home' : route.page;
+  const page: Page = (route.page === 'report' && !app.analysis) || ((route.page === 'roster' || route.page === 'comp') && !app.officer) ? 'home' : route.page;
   const nav: Nav = !app.officer && OFFICER_TABS.includes(route.nav.tab) ? { tab: 'overview' } : route.nav;
   useEffect(() => {
     const a = app.analysis;
@@ -67,7 +68,7 @@ export function App() {
         <div className="topbar-inner">
           <a className="brand" href="#/home"><img className="mark" src={logo} alt="" width={36} height={36} /><span>{GUILD.name} <b>Raid Analyser</b></span></a>
           <nav className="nav" aria-label="Main">
-            {PAGES.filter(p => (p.id !== 'report' || app.analysis) && (app.officer || (p.id !== 'roster' && p.id !== 'settings'))).map(p => (
+            {PAGES.filter(p => (p.id !== 'report' || app.analysis) && (app.officer || (p.id !== 'roster' && p.id !== 'settings' && p.id !== 'comp'))).map(p => (
               <button key={p.id} aria-current={page === p.id ? 'page' : undefined} onClick={() => go({ page: p.id, nav: p.id === 'report' ? { tab: route.nav.tab || 'overview' } : route.nav })}>{p.label}</button>
             ))}
           </nav>
@@ -80,6 +81,7 @@ export function App() {
           <Safe label="This page" resetKey={page}>
             {page === 'home' && <Home open={open} />}
             {page === 'report' && app.analysis && <Report a={app.analysis} nav={nav} go={nav => go({ page: 'report', nav })} />}
+            {page === 'comp' && <CompPage />}
             {page === 'history' && <HistoryPage />}
             {page === 'roster' && <RosterPage />}
             {page === 'settings' && <SettingsPage />}
