@@ -8,9 +8,9 @@ import { teamIndex } from '../../derive';
 import { useApp } from '../../state';
 import { MechanicsCard } from './Mechanics';
 
-export function BossesTab({ a, boss, openBoss, openPlayer }: { a: Analysis; boss?: string; openBoss: (b: string) => void; openPlayer: (k: string) => void }) {
+export function BossesTab({ a, boss, openBoss, openPlayer, openReplay }: { a: Analysis; boss?: string; openBoss: (b: string) => void; openPlayer: (k: string) => void; openReplay: (pullKey: string) => void }) {
   const b = a.bosses.find(x => x.boss === boss);
-  if (b) return <BossPage a={a} b={b} back={() => openBoss('')} openPlayer={openPlayer} />;
+  if (b) return <BossPage a={a} b={b} back={() => openBoss('')} openPlayer={openPlayer} openReplay={openReplay} />;
   return (
     <div className="grid three">
       {a.bosses.map(x => (
@@ -29,7 +29,7 @@ export function BossesTab({ a, boss, openBoss, openPlayer }: { a: Analysis; boss
   );
 }
 
-function BossPage({ a, b, back, openPlayer }: { a: Analysis; b: BossKnowledge; back: () => void; openPlayer: (k: string) => void }) {
+function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: BossKnowledge; back: () => void; openPlayer: (k: string) => void; openReplay: (pullKey: string) => void }) {
   const app = useApp();
   const pulls = a.pulls.filter(p => p.boss === b.boss);
   const teams = [...new Set(pulls.map(p => p.team))];
@@ -123,10 +123,11 @@ function BossPage({ a, b, back, openPlayer }: { a: Analysis; b: BossKnowledge; b
         </Card>
       </div>
 
-      <Card className="flush" title="Pulls">
+      <Card className="flush" title="Pulls" sub="Press Replay to watch a pull from above: where everyone stood, health, deaths and boss casts.">
         <DataTable rowKey={p => p.key} rows={pulls} columns={[
           { key: 't', label: 'Team', value: p => p.team, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
           { key: 'pull', label: 'Pull', num: true, value: p => p.pull },
+          { key: 'rep', label: 'Replay', render: p => <button className="btn small" onClick={() => openReplay(p.key)}>▶ Replay</button> },
           { key: 'k', label: 'Result', value: p => (p.kill ? 1 : 0), render: p => (p.kill ? <Tone tone="good">Kill</Tone> : <Tone tone="improve">Wipe{p.hpLeft !== null ? ` at ${fmtPct(p.hpLeft)}` : ''}</Tone>) },
           { key: 'dur', label: 'Length', num: true, value: p => p.dur, render: p => fmtTime(p.dur) },
           { key: 'gap', label: 'Gap before', num: true, title: 'Minutes since the previous fight ended', value: p => p.gapBefore, render: p => (p.gapBefore === null ? '–' : `${p.gapBefore} min`) },

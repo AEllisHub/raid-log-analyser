@@ -156,7 +156,7 @@ function Attempt({ a, v, officer }: { a: Analysis; v: KillReview; officer: boole
   );
 }
 
-export function FightBreakdown({ a, p, rows, sets, openBoss }: { a: Analysis; p: PlayerSummary; rows: Row[]; sets: Record<string, Set<string>>; openBoss?: (b: string) => void }) {
+export function FightBreakdown({ a, p, rows, sets, openBoss, openReplay }: { a: Analysis; p: PlayerSummary; rows: Row[]; sets: Record<string, Set<string>>; openBoss?: (b: string) => void; openReplay?: (pullKey: string) => void }) {
   const { officer } = useApp();
   const [openB, setOpenB] = useState<Record<string, boolean>>({});
   const [openA, setOpenA] = useState<Record<string, boolean>>({});
@@ -207,7 +207,7 @@ export function FightBreakdown({ a, p, rows, sets, openBoss }: { a: Analysis; p:
                           {!o && top && <span className="muted small hide-phone" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 }}>{top.what}{v.suggestions.length > 1 ? ` +${v.suggestions.length - 1}` : ''}</span>}
                           <Score value={v.score} officer={officer} />
                         </button>
-                        {o && <div className="fold-body"><Attempt a={a} v={v} officer={officer} /></div>}
+                        {o && <div className="fold-body">{openReplay && <button className="btn small no-print" style={{ marginBottom: 10 }} onClick={() => openReplay(v.row.pullKey)}>▶ Replay this attempt</button>}<Attempt a={a} v={v} officer={officer} /></div>}
                       </div>
                     );
                   })}

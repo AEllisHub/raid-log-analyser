@@ -5,7 +5,7 @@ import { NightTimeline } from '../../components/charts';
 import { Card, DataTable, TeamTag, Tone, fmtNum, fmtPct, fmtTime, teamColourOf } from '../../components/ui';
 import { teamIndex } from '../../derive';
 
-export function PullsTab({ a, openBoss }: { a: Analysis; openBoss: (b: string) => void }) {
+export function PullsTab({ a, openBoss, openReplay }: { a: Analysis; openBoss: (b: string) => void; openReplay: (pullKey: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="stack">
@@ -15,11 +15,12 @@ export function PullsTab({ a, openBoss }: { a: Analysis; openBoss: (b: string) =
           <NightTimeline items={a.timeline.filter(t => t.report === s.report)} pulls={a.pulls.filter(p => p.report === s.report)} section={s} colour={teamColourOf(s.team, teamIndex(a, s.team))} />
         </Card>
       ))}
-      <Card className="flush" title="Every pull" sub="Click a row for the deaths in that pull. Gap before = minutes since the previous fight (trash or boss) ended.">
+      <Card className="flush" title="Every pull" sub="Click a row for the deaths in that pull, or Replay to watch it from above. Gap before = minutes since the previous fight (trash or boss) ended.">
         <DataTable rowKey={p => p.key} rows={a.pulls} onRow={p => setOpen(open === p.key ? null : p.key)} columns={[
           { key: 'team', label: 'Team', value: p => p.team, render: p => <TeamTag team={p.team} index={teamIndex(a, p.team)} /> },
           { key: 'boss', label: 'Boss', value: p => p.boss, render: p => <button className="btn small" onClick={e => { e.stopPropagation(); openBoss(p.boss); }}>{p.boss}</button> },
           { key: 'pull', label: 'Pull', num: true, value: p => p.pull },
+          { key: 'rep', label: 'Replay', title: 'Watch this pull from above: where everyone stood, health, deaths and boss casts', render: p => <button className="btn small" onClick={e => { e.stopPropagation(); openReplay(p.key); }}>▶ Replay</button> },
           { key: 'res', label: 'Result', value: p => (p.kill ? 1 : 0), render: p => (p.kill ? <Tone tone="good">Kill</Tone> : <Tone tone="improve">Wipe{p.hpLeft !== null ? ` ${fmtPct(p.hpLeft)}` : ''}</Tone>) },
           { key: 'dur', label: 'Length', num: true, value: p => p.dur, render: p => fmtTime(p.dur) },
           { key: 'gap', label: 'Gap before', num: true, value: p => p.gapBefore, render: p => (p.gapBefore === null ? '–' : <span style={{ color: p.gapBefore >= 8 ? 'var(--warn)' : undefined }}>{p.gapBefore} min</span>) },

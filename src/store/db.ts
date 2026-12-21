@@ -42,7 +42,7 @@ export const remove = (key: string) => del(key, dataStore).catch(() => {});
 /** Everything except the cache, for export. */
 export async function exportAll(): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
-  (await entries(dataStore)).forEach(([k, v]) => { if (String(k) !== 'cacheUsed' && !String(k).startsWith('analysis:')) out[String(k)] = v; });
+  (await entries(dataStore)).forEach(([k, v]) => { if (String(k) !== 'cacheUsed' && !String(k).startsWith('analysis:') && !String(k).startsWith('replay')) out[String(k)] = v; });
   return out;
 }
 export async function importAll(data: Record<string, unknown>) {

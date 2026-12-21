@@ -34,7 +34,7 @@ function Highlights({ items }: { items: Insight[] }) {
   );
 }
 
-export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; playerKey: string; close: () => void; openBoss: (b: string) => void }) {
+export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: Analysis; playerKey: string; close: () => void; openBoss: (b: string) => void; openReplay?: (pullKey: string, follow?: string) => void }) {
   const d = useDerived(a);
   const { officer } = useApp();
   const ref = useRef<HTMLDivElement>(null);
@@ -83,7 +83,7 @@ export function PlayerCard({ a, playerKey, close, openBoss }: { a: Analysis; pla
               <KillBars rows={rows} />
             </Card>
           )}
-          <FightBreakdown a={a} p={p} rows={rows} sets={d.sets} openBoss={b => { close(); openBoss(b); }} />
+          <FightBreakdown a={a} p={p} rows={rows} sets={d.sets} openBoss={b => { close(); openBoss(b); }} openReplay={openReplay ? k => openReplay(k, p.key) : undefined} />
           <div className="grid two">
             {officer ? (
               <Card title="Talking points" sub="From this night's logs.">

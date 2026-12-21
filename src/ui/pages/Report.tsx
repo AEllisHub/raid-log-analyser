@@ -16,6 +16,7 @@ import { CompareTab } from './report/Compare';
 import { DiscordTab } from './report/Discord';
 import { RotationTab } from './report/Rotation';
 import { PlayerCard } from './report/PlayerCard';
+import { ReplayPage } from './report/Replay';
 import { SHARED, shareFile } from '../../shared';
 import { useApp } from '../state';
 import { analyseAndStore } from '../run';
@@ -33,13 +34,14 @@ const TABS: { id: ReportTab; label: string }[] = [
 
 export const TAB_IDS = TABS.map(t => t.id);
 
-export interface Nav { tab: ReportTab; player?: string; boss?: string }
+export interface Nav { tab: ReportTab; player?: string; boss?: string; /** Pull key being replayed, and the player to follow in it. */ replay?: string; follow?: string }
 
 export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => void }) {
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [nav.tab, nav.boss]);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [nav.tab, nav.boss, nav.replay]);
   const { officer } = useApp();
   const openPlayer = (key: string) => go({ ...nav, player: key });
   const openBoss = (boss: string) => go({ tab: 'bosses', boss });
+  const openReplay = (pullKey: string, follow?: string) => go({ tab: nav.tab, boss: nav.boss, replay: pullKey, follow });
   return (
     <div>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
@@ -61,12 +63,13 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
       {(a.notes || []).map((n, i) => <p key={i} className="notice small no-print" role="status">{n}</p>)}
       <PercentileStatus a={a} />
       <Tabs tabs={officer ? TABS : TABS.filter(t => !OFFICER_TABS.includes(t.id))} value={nav.tab} onChange={t => go({ tab: t })} />
-      <Safe label="This tab" resetKey={`${nav.tab}|${nav.boss || ''}`}>
+      {nav.replay && <Safe label="The replay" resetKey={nav.replay}><ReplayPage a={a} pullKey={nav.replay} select={nav.follow} close={() => go({ tab: nav.tab, boss: nav.boss })} open={k => go({ ...nav, player: undefined, replay: k })} openPlayer={openPlayer} /></Safe>}
+      {!nav.replay && <Safe label="This tab" resetKey={`${nav.tab}|${nav.boss || ''}`}>
         {nav.tab === 'overview' && <Overview a={a} openPlayer={openPlayer} openBoss={openBoss} go={t => go({ tab: t })} />}
         {nav.tab === 'talking' && <TalkingTab a={a} openPlayer={openPlayer} />}
         {nav.tab === 'players' && <PlayersTab a={a} openPlayer={openPlayer} />}
-        {nav.tab === 'bosses' && <BossesTab a={a} boss={nav.boss} openBoss={b => go({ tab: 'bosses', boss: b })} openPlayer={openPlayer} />}
-        {nav.tab === 'pulls' && <PullsTab a={a} openBoss={openBoss} />}
+        {nav.tab === 'bosses' && <BossesTab a={a} boss={nav.boss} openBoss={b => go({ tab: 'bosses', boss: b })} openPlayer={openPlayer} openReplay={openReplay} />}
+        {nav.tab === 'pulls' && <PullsTab a={a} openBoss={openBoss} openReplay={openReplay} />}
         {nav.tab === 'consumables' && <ConsumablesTab a={a} openPlayer={openPlayer} />}
         {nav.tab === 'buffs' && <BuffsTab a={a} openPlayer={openPlayer} />}
         {nav.tab === 'rotation' && <RotationTab a={a} openPlayer={openPlayer} />}
@@ -75,8 +78,8 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
         {nav.tab === 'healers' && <HealersTab a={a} openPlayer={openPlayer} />}
         {nav.tab === 'compare' && <CompareTab a={a} openPlayer={openPlayer} />}
         {nav.tab === 'discord' && <DiscordTab a={a} />}
-      </Safe>
-      {nav.player && <Safe label="This report card" resetKey={nav.player}><PlayerCard a={a} playerKey={nav.player} close={() => go({ ...nav, player: undefined })} openBoss={openBoss} /></Safe>}
+      </Safe>}
+      {nav.player && <Safe label="This report card" resetKey={nav.player}><PlayerCard a={a} playerKey={nav.player} close={() => go({ ...nav, player: undefined })} openBoss={openBoss} openReplay={openReplay} /></Safe>}
     </div>
   );
 }

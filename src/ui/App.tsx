@@ -28,13 +28,15 @@ function parseHash(): Route {
   const [page, tab] = path.split('/');
   const q = new URLSearchParams(query);
   const p = (PAGES.some(x => x.id === page) ? page : 'home') as Page;
-  return { page: p, nav: { tab: (TAB_IDS.includes(tab as ReportTab) ? tab : 'overview') as ReportTab, boss: q.get('boss') || undefined, player: q.get('p') || undefined } };
+  return { page: p, nav: { tab: (TAB_IDS.includes(tab as ReportTab) ? tab : 'overview') as ReportTab, boss: q.get('boss') || undefined, player: q.get('p') || undefined, replay: q.get('replay') || undefined, follow: q.get('follow') || undefined } };
 }
 function toHash(r: Route) {
   if (r.page !== 'report') return `#/${r.page}`;
   const q = new URLSearchParams();
   if (r.nav.boss) q.set('boss', r.nav.boss);
   if (r.nav.player) q.set('p', r.nav.player);
+  if (r.nav.replay) q.set('replay', r.nav.replay);
+  if (r.nav.replay && r.nav.follow) q.set('follow', r.nav.follow);
   const qs = q.toString();
   return `#/report/${r.nav.tab}${qs ? `?${qs}` : ''}`;
 }
