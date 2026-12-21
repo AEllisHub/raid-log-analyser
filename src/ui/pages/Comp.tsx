@@ -2,7 +2,7 @@
  * Officer page: suggested raid comps for the next raid, from the raid rota sheet.
  * The rota is pasted in (or read from its link) and kept in this browser only; it is never part of the app's code.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BUFF_RULES, buildComp, parseRota, type Comp, type CompRole, type Rota, type Slot, type TeamScore } from '../../analysis/comp';
 import { CLASS_COLOUR } from '../../config/game';
 import { GUILD } from '../../config/guild';
@@ -38,14 +38,15 @@ function SlotRow({ s, team, acts }: { s: Slot; team: number | null; acts: Acts }
         {s.how === 'set' && <button className="tag comp-set" title="Role set by an officer. Press to go back to the rota's role." onClick={() => acts.setRole(s.nick, null)}>role set ✕</button>}
         {s.group !== undefined && <span className="tag" title="In a friendship group: kept with the others where the roles allow it">group {s.group + 1}</span>}
         {s.moved && <span className="tag" title="Raided with the other team on the night that is open">moved</span>}
-        {s.perf !== null && s.role !== 'Tank' && s.role !== 'Healer' && <span className="faint num" title="Damage against the class average on the night that is open">{fmtPct(s.perf)}</span>}
-        {s.heal !== null && s.role === 'Healer' && <span className="faint num" title="Healing against the median healer of their team on the night that is open">{fmtPct(s.heal)}</span>}
       </span>
+      {s.perf !== null && s.role !== 'Tank' && s.role !== 'Healer' ? <span className="comp-val faint num small" title="Damage against the class average on the night that is open">{fmtPct(s.perf)}</span>
+        : s.heal !== null && s.role === 'Healer' ? <span className="comp-val faint num small" title="Healing against the median healer of their team on the night that is open">{fmtPct(s.heal)}</span>
+          : <span className="comp-val" />}
       <select className="input small comp-role" aria-label={`Role for ${s.nick}`} title="Change this player's role for this comp" value={s.role} onChange={e => acts.setRole(s.nick, e.target.value as CompRole)}>
         {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
       </select>
-      {team !== null && !s.pinned && <button className="btn small comp-move" aria-label={`Move ${s.nick} to the other team`} title="Move to the other team" onClick={() => acts.move(s.nick, 1 - team)}>⇄</button>}
-      {team !== null && <button className={`btn small ${s.pinned ? 'primary' : ''}`} aria-pressed={s.pinned} title={s.pinned ? 'Fixed in this team. Press to release.' : 'Keep this player in this team every time'} onClick={() => acts.pin(s.nick, s.pinned ? null : team)}>{s.pinned ? 'Fixed' : 'Fix'}</button>}
+      {team !== null && !s.pinned ? <button className="btn small comp-move" aria-label={`Move ${s.nick} to the other team`} title="Move to the other team" onClick={() => acts.move(s.nick, 1 - team)}>⇄</button> : <span />}
+      {team !== null && <button className={`btn small comp-fix ${s.pinned ? 'primary' : ''}`} aria-pressed={s.pinned} title={s.pinned ? 'Fixed in this team. Press to release.' : 'Keep this player in this team every time'} onClick={() => acts.pin(s.nick, s.pinned ? null : team)}>{s.pinned ? 'Fixed' : 'Fix'}</button>}
     </div>
   );
 }
@@ -67,12 +68,15 @@ function Scores({ sc }: { sc: TeamScore }) {
   );
 }
 
-function CompView({ c, names, acts }: { c: Comp; names: string[]; acts: Acts }) {
+function CompView({ c, names, acts, bar }: { c: Comp; names: string[]; acts: Acts; bar: ReactNode }) {
   const [over, setOver] = useState<number | null>(null);
   return (
-    <Card title="Suggested teams" fold="comp:suggested teams" sub="2 tanks, 4 healers and 14 damage dealers in each 20, with one damage dealer named to step in as a 5th healer and one as a 3rd tank when a fight needs it. Drag a player to the other team (or press ⇄), and change a role with the drop-down beside a name; the scores update as you go."
-      actions={<button className="btn primary" onClick={acts.optimise} disabled={!acts.byHand} title="Rebuild both teams for the best buff cover and damage balance, keeping your fixed players, roles and friendship groups">Optimise</button>}>
-      {acts.byHand && <p className="small" role="status" style={{ marginTop: 0, color: 'var(--warn)' }}>Arranged by hand: nothing moves unless you move it. Optimise rebuilds both teams around your fixed players, roles and friendship groups.</p>}
+    <Card title="Raid comp" sub="Two teams on 4 healers, each with a stand-by 5th healer and 3rd tank. Drag a name to the other team or press ⇄, change a role with its drop-down, and the scores update as you go.">
+      <div className="comp-bar">
+        {bar}
+        <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={acts.optimise} disabled={!acts.byHand} title="Rebuild both teams for the best buff cover and damage balance, keeping your fixed players, roles and friendship groups">Optimise</button>
+      </div>
+      {acts.byHand && <p className="small" role="status" style={{ margin: '0 0 10px', color: 'var(--warn)' }}>Arranged by hand: nothing moves unless you move it. Optimise rebuilds both teams around your fixed players, roles and friendship groups.</p>}
       <div className="grid two">
         {c.teams.map((t, i) => (
           <div key={i} className={`comp-team ${over === i ? 'comp-over' : ''}`} style={{ borderTopColor: teamColourOf(names[i], i) }}
@@ -105,6 +109,7 @@ function CompView({ c, names, acts }: { c: Comp; names: string[]; acts: Acts }) 
           </div>
         ))}
       </div>
+      {c.notes.length > 0 && <ul className="comp-notes small">{c.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
       {c.spare.length > 0 && <p className="small" style={{ marginBottom: 0 }}><b>Not placed ({c.spare.length}):</b> {c.spare.map(s => `${s.nick} (${s.role.toLowerCase()})`).join(', ')}. <span className="muted">More people are in than there are slots. Those benched least so far are suggested to sit out first.</span></p>}
     </Card>
   );
@@ -125,7 +130,7 @@ function Groups({ groups, nicks, change }: { groups: string[][]; nicks: string[]
     change([...groups, names]); setText(''); setMsg('');
   };
   return (
-    <Card title="Friendship groups" fold="comp:friendship groups" sub="Players who should raid in the same team. A group follows its fixed player if it has one, otherwise the team most of it raided in last. It is only split when their roles leave no room, and the notes say so.">
+    <Card title="Friendship groups" sub="Kept in the same team. Only split when their roles leave no room, and the notes say so.">
       {groups.length === 0 && <p className="small muted" style={{ marginTop: 0 }}>No groups yet.</p>}
       {groups.map((g, i) => (
         <p key={i} className="small" style={{ margin: '4px 0' }}><b>Group {i + 1}</b>
@@ -190,9 +195,8 @@ export function CompPage() {
     } catch (e) { setMsg(`Couldn't read the sheet (${(e as Error).message === 'not shared' ? "it isn't shared with anyone who has the link" : (e as Error).message}). Either share it as "Anyone with the link can view", or copy the Raid Rota tab and paste it below.`); }
   };
   const c0 = comps[0], fixed = Object.entries(st.pins);
-  return (
-    <div className="stack">
-      <Card title="Raid comp" sub="Suggested teams for a raid date, built from your raid rota: who is in, who is on offspec or an alt, and who could cover a short role from their offspec. Built on 4 healers a team, with a named 5th healer and 3rd tank for when a fight needs one. Officers only; the rota stays in this browser.">
+  const rotaBox = (
+    <>
         <div className="grid two">
           <label className="field"><span>Paste the Raid Rota tab</span>
             <textarea className="input" rows={4} placeholder="In Google Sheets: open the Raid Rota tab, press Ctrl+A then Ctrl+C, and paste here with Ctrl+V" value={st.text} onChange={e => set({ text: e.target.value })} />
@@ -206,19 +210,25 @@ export function CompPage() {
           </div>
         </div>
         {parsed.error && <p className="small" role="alert" style={{ color: 'var(--warn)', marginBottom: 0 }}>{parsed.error}</p>}
-        {rota && c0 && (
-          <div className="row" style={{ gap: 14, marginTop: 12, flexWrap: 'wrap' }}>
+    </>
+  );
+  const bar = rota && c0 && (
+    <>
             <label className="row" style={{ gap: 6 }}><span className="muted small">Raid date</span>
               <select className="input small" value={date} onChange={e => set({ date: e.target.value })}>{rota.dates.map(d => <option key={d.key} value={d.key}>{d.key}{d.confirmed === true ? ' (confirmed)' : d.confirmed === false ? ' (not confirmed)' : ''}</option>)}</select>
             </label>
             <span className="small"><b>{c0.available}</b> in · <b>{c0.out.length}</b> not available · {rota.players.filter(p => !p.casual).length} on the rota</span>
-            <span className="small muted">{a ? `Team history and damage balance come from the night that is open (${a.reports[0]?.date || 'no date'}).` : 'Open a night first to keep people with their last team and balance the damage.'}</span>
-          </div>
-        )}
-      </Card>
+            <span className="small muted">{a ? `Scores and last teams from the night that is open (${a.reports[0]?.date || 'no date'})` : 'Open a night for scores and to keep people with their last team'}</span>
+    </>
+  );
+  return (
+    <div className="stack">
+      {!(rota && c0) && <Card title="Raid comp" sub="Suggested teams for a raid date, built from your raid rota: who is in, who is on offspec or an alt, and who could step in as a 5th healer or 3rd tank. Officers only; the rota stays in this browser.">{rotaBox}</Card>}
       {rota && c0 && (
         <>
-          <Card title="Fixed players" fold="comp:fixed players" sub="Players who always stay in one team. They are placed first, and nothing swaps them. Use the Fix button beside any name below to add one, or release one here.">
+          <CompView c={c0} names={names} acts={acts} bar={bar} />
+          <div className="grid two">
+          <Card title="Fixed players" sub="Always stay in their team. Add one with the Fix button beside a name; release one here.">
             {[0, 1].map(i => (
               <p key={i} className="small" style={{ margin: '2px 0' }}><TeamTag team={names[i]} index={i} /> {fixed.filter(([, t]) => t === i).length ? fixed.filter(([, t]) => t === i).map(([n]) => (
                 <button key={n} className="btn small" style={{ marginLeft: 6 }} title="Release this player" onClick={() => pin(n, null)}>{n} ✕</button>
@@ -226,15 +236,15 @@ export function CompPage() {
             ))}
             {fixed.filter(([n]) => !rota.players.some(p => p.nick === n)).length > 0 && <p className="small muted" style={{ marginBottom: 0 }}>Not on this rota: {fixed.filter(([n]) => !rota.players.some(p => p.nick === n)).map(([n]) => n).join(', ')}.</p>}
           </Card>
-          <CompView c={c0} names={names} acts={acts} />
-          <Card title="Offspecs, absences and notes" fold="comp:offspecs, absences and notes">
+            <Groups groups={st.groups || []} nicks={rota.players.map(p => p.nick)} change={g => set({ groups: g })} />
+          </div>
+          <Card title="Offspecs and absences" fold="comp:offspecs and absences" closed>
             <p className="small" style={{ marginTop: 0 }}><b>Who could offspec</b> (in on main spec, with that role as their rota offspec):</p>
             {(['Tank', 'Healer', 'Melee', 'Ranged'] as CompRole[]).map(r => <p key={r} className="small" style={{ margin: '2px 0' }}><span className="muted">{ROLE_LABEL[r]}:</span> {c0.couldOffspec[r].join(', ') || 'nobody'}</p>)}
             <p className="small"><b>Not available on {date}:</b> {c0.out.map(o => `${o.nick} (${o.status})`).join(', ') || 'nobody'}</p>
-            {c0.notes.length > 0 && <div className="small"><b>Notes:</b><ul style={{ margin: '4px 0 8px' }}>{c0.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>}
             <p className="small muted" style={{ marginBottom: 0 }}>How it works: fixed players go in first, then everyone stays with the team they last raided in where there is room, and the rest are dealt out to spread the classes. Like-for-like swaps are then made only where they close a buff gap or even out the damage. The buff list is the one on the rota's Buff Setup tab ({BUFF_RULES.length} checks). It is a suggestion to start from, not a decision.</p>
           </Card>
-          <Groups groups={st.groups || []} nicks={rota.players.map(p => p.nick)} change={g => set({ groups: g })} />
+          <Card title="Raid rota" fold="comp:raid rota" closed sub="Paste a fresh copy of the Raid Rota tab when it changes. It stays in this browser.">{rotaBox}</Card>
         </>
       )}
     </div>
