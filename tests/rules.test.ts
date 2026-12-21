@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addBuffCasts } from '../src/api/fetchReport';
 import { buildComp, diffLines, layoutOf, objective, parseRota, scoreOf, suggestSwaps, tryAnother } from '../src/analysis/comp';
+import { prepList } from '../src/analysis/prep';
 import { potKind, potionsOf } from '../src/analysis/potions';
 import { applySelfBuffs, classifySelfBuffs } from '../src/analysis/selfbuffs';
 import { mechanicsFor } from '../src/analysis/mechanics';
@@ -286,4 +287,22 @@ test('raid comp workbench: the bench, what a move changed, swap ideas and anothe
   assert.equal(other.T0, 0);
   assert.ok(objective(next) <= objective(base) + 20);
   assert.equal(next.teams[0].slots.length, 20); assert.equal(next.teams[1].slots.length, 20);
+});
+
+test('before your next raid: repeated suggestions, preparation gaps and repeated deaths, most important first', () => {
+  const v = (sug: [string, 'major' | 'medium' | 'minor'][], idle = false) => ({ idle, dur: 120, suggestions: sug.map(([what, severity]) => ({ what, severity, why: 'why ' + what })) }) as any;
+  const reviews = [v([['Use Recklessness', 'major'], ['Press Bloodthirst every time it is ready', 'minor']]), v([['Use Recklessness', 'major'], ['Trim something once', 'minor']]), v([['Use Recklessness', 'medium'], ['Top up consumables before the pull', 'medium']]), v([['Ignored on a false pull', 'major']], true)];
+  const p = player({ player: 'A', consScore: 0.7, consMissing: 'flask on 3 pulls' });
+  const death = (cause: string, saves: string[]) => ({ player: 'A', member: 'A', t: 50, cause, killingBlow: true, recap: { win: 6, total: 9000, took: [[cause, 9000]] as [string, number][], healed: 0, saves } });
+  const pulls = [pull({ key: '0:1', deaths: [death('Fire', [])] }), pull({ key: '0:2', deaths: [death('Fire', ['Major Healthstone'])] })];
+  const list = prepList(p, reviews, pulls, { missing: ['Cloak'] } as any);
+  const whats = list.map(x => x.what);
+  assert.equal(whats[0], 'Use Recklessness');                                  // three attempts, two of them major
+  assert.match(list[0].why, /3 of 3 attempts/);                                // the false pull isn't counted
+  assert.ok(whats.includes('Bring every consumable') && whats.includes('Enchant the last slot') && whats.includes('Stay alive for the whole fight'));
+  assert.ok(!whats.includes('Trim something once') && !whats.includes('Top up consumables before the pull') && !whats.includes('Ignored on a false pull'));
+  assert.match(list.find(x => x.kind === 'Survive')!.why, /Fire was behind 2 of them\. No healthstone or healing potion was used before 1 of 2/);
+  assert.ok(list.length <= 5);
+  // a clean night gives an empty list
+  assert.deepEqual(prepList(player({ consScore: 1, consMissing: '' }), [v([])], [], { missing: [] } as any), []);
 });

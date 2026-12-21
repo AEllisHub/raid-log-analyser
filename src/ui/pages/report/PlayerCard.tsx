@@ -3,7 +3,7 @@ import type { Insight } from '../../../analysis/talking';
 import { useApp } from '../../state';
 import { LootWishlist } from './Loot';
 import { RotationCard } from './Rotation';
-import { FightBreakdown } from './FightReview';
+import { FightBreakdown, NextRaid } from './FightReview';
 import { KillBars } from '../../components/fightCharts';
 import { useRef, useState } from 'react';
 import { avoidableOf } from '../../../analysis/avoidable';
@@ -84,6 +84,7 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
               <KillBars rows={rows} />
             </Card>
           )}
+          <NextRaid a={a} p={p} rows={rows} sets={d.sets} />
           <FightBreakdown a={a} p={p} rows={rows} sets={d.sets} openBoss={b => { close(); openBoss(b); }} openReplay={openReplay ? k => openReplay(k, p.key) : undefined} />
           <div className="grid two">
             {officer ? (

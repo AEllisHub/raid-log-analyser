@@ -4,8 +4,9 @@
  * suggestions ranked by how much they matter, and a timeline of what was pressed.
  */
 import { useMemo, useState } from 'react';
-import { reviewKill, type KillReview, type Rule, type Severity, type Suggestion } from '../../../analysis/review';
-import type { Analysis, PlayerSummary, Row } from '../../../analysis/types';
+import { prepList } from '../../../analysis/prep';
+import { castTimes, reviewKill, type KillReview, type Rule, type Severity, type Suggestion } from '../../../analysis/review';
+import type { Analysis, DeathInfo, PlayerSummary, Row } from '../../../analysis/types';
 import { mean, mmss } from '../../../analysis/util';
 import { CLASS_COLOUR } from '../../../config/game';
 import { useTip } from '../../components/charts';
@@ -138,8 +139,47 @@ function CastTimeline({ v }: { v: KillReview }) {
   );
 }
 
+/** Where the damage (or healing) came from on this attempt: share of the total, the amount, and how often it was pressed. */
+function ByAbility({ a, v }: { a: Analysis; v: KillReview }) {
+  const r = v.row, list = r.by || [], total = r.role === 'Healer' ? r.hps * r.dur : r.dps * r.dur, top = Math.max(1, ...list.map(x => x[1]));
+  const times = useMemo(() => castTimes(a, r), [a, r]);
+  return (
+    <div className="byabil">
+      {list.map(([name, amt]) => {
+        const n = times[name]?.length || 0;
+        return (
+          <div key={name} className="byabil-row" title={`${name}: ${fmtNum(amt)} in total${n ? `, pressed ${n} time${n === 1 ? '' : 's'} (${fmtNum(Math.round(amt / n))} each)` : ''}`}>
+            <Icon file={a.icons[name]} size={20} />
+            <span className="byabil-name">{name}</span>
+            <span className="byabil-bar"><span style={{ width: `${(amt / top) * 100}%` }} /></span>
+            <span className="num small">{total > 0 ? fmtPct(Math.min(1, amt / total)) : ''}</span>
+            <span className="num small muted">{fmtK(amt)}</span>
+            <span className="num small faint">{n ? `×${n}` : ''}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The last seconds before a death, from Warcraft Logs' own death table. */
+function DeathRecap({ a, d, wiped }: { a: Analysis; d: DeathInfo; wiped: boolean }) {
+  const c = d.recap!;
+  return (
+    <div className="recap">
+      <p style={{ margin: '0 0 6px' }}>Went down at <b>{mmss(d.t)}</b>{d.killingBlow ? <> to <b>{d.cause}</b></> : ''}.{wiped ? ' The wipe was already under way, so this one is not counted.' : ''}</p>
+      <p className="small muted" style={{ margin: '0 0 6px' }}>In the last {c.win >= 10 ? Math.round(c.win) : c.win.toFixed(1)} seconds: <b style={{ color: 'var(--text)' }}>{fmtK(c.total)}</b> damage taken, <b style={{ color: 'var(--text)' }}>{fmtK(c.healed)}</b> healing received.</p>
+      {c.took.map(([name, amt]) => (
+        <div key={name} className="byabil-row recap-row"><Icon file={a.icons[name]} size={20} /><span className="byabil-name">{name}</span><span className="byabil-bar bad"><span style={{ width: `${(amt / Math.max(1, c.took[0][1])) * 100}%` }} /></span><span className="num small">{fmtK(amt)}</span></div>
+      ))}
+      <p className="small" style={{ margin: '8px 0 0' }}>{c.saves.length ? <><span className="tone good">✓</span> Used {[...new Set(c.saves)].join(' and ')} before going down.</> : <span className="muted">No healthstone or healing potion in that window.</span>}</p>
+    </div>
+  );
+}
+
 function Attempt({ a, v, officer }: { a: Analysis; v: KillReview; officer: boolean }) {
   const r = v.row;
+  const death = v.pull ? [...v.pull.deaths, ...(v.pull.wipeDeaths || [])].find(d => d.player === r.player) : undefined;
   return (
     <div className="stack" style={{ gap: 14, padding: '4px 0 10px' }}>
       {v.idle && <p className="muted small" style={{ margin: 0 }}>Almost nothing was pressed on this attempt, which usually means a false pull or waiting out a reset. It isn't scored and has no suggestions.</p>}
@@ -155,6 +195,12 @@ function Attempt({ a, v, officer }: { a: Analysis; v: KillReview; officer: boole
         <div><div className="area" style={{ marginBottom: 6 }}>Checklist</div><Checklist rules={v.rules} officer={officer} /></div>
         <div><div className="area" style={{ marginBottom: 6 }}>Suggestions{v.peer ? <span className="faint" style={{ textTransform: 'none', letterSpacing: 0 }}> · measured against {v.peer.member}, best {r.spec.replace('-', ' ')} on this boss</span> : ''}</div><Suggestions items={v.suggestions} officer={officer} v={v} /></div>
       </div>
+      {(r.by?.length || death?.recap) && (
+        <div className="grid two">
+          {r.by?.length ? <div><div className="area" style={{ marginBottom: 6 }}>{r.role === 'Healer' ? 'Healing by spell' : 'Damage by ability'}</div><ByAbility a={a} v={v} /></div> : <div />}
+          {death?.recap && <div><div className="area" style={{ marginBottom: 6 }}>Death recap</div><DeathRecap a={a} d={death} wiped={!r.died} /></div>}
+        </div>
+      )}
       {v.hasCasts
         ? <div><div className="area" style={{ marginBottom: 6 }}>Timeline <span className="faint" style={{ textTransform: 'none', letterSpacing: 0 }}>· hover or tap a mark · red boxes are pauses</span></div><CastTimeline v={v} /></div>
         : <p className="muted small" style={{ margin: 0 }}>{r.dur < 30 ? 'Attempts under 30 seconds have no cast timeline.' : a.hasCasts && !r.kill && !a.hasWipeCasts ? 'This night was analysed before wipes had cast timelines. Run it again on Analyse to add them.' : 'No casts were logged for this attempt.'}</p>}
@@ -224,6 +270,33 @@ export function FightBreakdown({ a, p, rows, sets, openBoss, openReplay }: { a: 
           );
         })}
       </div>
+    </Card>
+  );
+}
+
+/** "Before your next raid": the handful of things that would help most, gathered from every attempt of the night. */
+export function NextRaid({ a, p, rows, sets }: { a: Analysis; p: PlayerSummary; rows: Row[]; sets: Record<string, Set<string>> }) {
+  const items = useMemo(() => {
+    const reviews = a.hasCasts ? rows.map(r => reviewKill(a, p, r, sets)) : [];
+    const keys = new Set(rows.map(r => r.pullKey));
+    return prepList(p, reviews, a.pulls.filter(x => keys.has(x.key)), p.gear);
+  }, [a, p, rows, sets]);
+  const TONE: Record<string, string> = { Prepare: 'accent', Play: 'neutral', Survive: 'neutral' };
+  return (
+    <Card title="Before your next raid" fold="playercard:before your next raid" sub="The few things that would help most, in order, gathered from every attempt of the night. The detail for each is in Fight by fight below.">
+      {items.length === 0
+        ? <p className="muted" style={{ margin: 0 }}><span className="tone good">✓</span> Nothing stands out. Consumables, enchants and the basics were all in place on this night.</p>
+        : <div className="stack" style={{ gap: 0 }}>
+          {items.map((x, i) => (
+            <div key={i} className="sugg">
+              <span className="prep-n">{i + 1}</span>
+              <div style={{ minWidth: 0 }}>
+                <div className="row" style={{ gap: 8 }}>{x.icon && <Icon file={x.icon} size={20} />}<b>{x.what}</b><span className={`tone ${TONE[x.kind]}`}>{x.kind}</span></div>
+                <div className="muted" style={{ fontSize: 13 }}>{x.why}</div>
+              </div>
+            </div>
+          ))}
+        </div>}
     </Card>
   );
 }

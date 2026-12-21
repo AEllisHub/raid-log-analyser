@@ -20,6 +20,8 @@ import { coverage, dayOf, mean, median, niceDate, rnd, sum, topKey, wipeCut } fr
 
 export interface AnalyseInput { raw: RawReport; label?: string }
 
+/** Things a player presses to save themselves, as they appear in the healing received before a death. */
+const SELF_SAVE = /Healthstone|Healing Potion|Mender's Potion|Lifestone|Whipper Root|Rejuvenation Potion/;
 const MANA_CLASSES = new Set(['Mage', 'Warlock', 'Priest', 'Druid', 'Shaman', 'Paladin', 'Hunter']);
 
 export function defaultLabels(raws: RawReport[]): { mode: 'teams' | 'nights'; labels: string[] } {
@@ -155,7 +157,11 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
         const kb = d.killingBlow && d.killingBlow.name;
         const recap = ((d.damage && d.damage.abilities) || []).slice().sort((a: any, b: any) => b.total - a.total)[0];
         if (d.killingBlow) icon(d.killingBlow.name, d.killingBlow.abilityIcon || d.killingBlow.icon);
-        return { player: d.name, member: nickOf(d.name), t: Math.round((d.timestamp - s) / 1000), cause: kb || (recap ? recap.name : 'cause not logged'), killingBlow: !!kb };
+        const took: [string, number][] = ((d.damage && d.damage.abilities) || []).slice().sort((a: any, b: any) => b.total - a.total).slice(0, 4).map((x: any) => { icon(x.name, x.icon); return [x.name, x.total] as [string, number]; });
+        const saves: string[] = ((d.healing && d.healing.abilities) || []).map((x: any) => x.name as string).filter((n: string) => SELF_SAVE.test(n));
+        const info: DeathInfo = { player: d.name, member: nickOf(d.name), t: Math.round((d.timestamp - s) / 1000), cause: kb || (recap ? recap.name : 'cause not logged'), killingBlow: !!kb };
+        if (d.damage && typeof d.deathWindow === 'number') info.recap = { win: Math.round(d.deathWindow / 100) / 10, total: d.damage.total || 0, took, healed: (d.healing && d.healing.total) || 0, saves };
+        return info;
       });
       // On a wipe, the deaths after the attempt was already lost are kept apart and not counted.
       const cut = f.kill ? deathInfo.length : wipeCut(deathInfo.map(d => d.t), players.length, WIPE);
@@ -211,6 +217,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
           flask: has(FLASK), battle: has(BATTLE_ELIXIR), guardian: has(GUARDIAN_ELIXIR), food: has(FOOD),
           weapon: mh ? TEMP_ENCHANT[mh] || 'Enchant ' + mh : imb.join(', '), potions: pots[p] || 0,
           buffs, taken: tk, takenTotal: taken[p] ? taken[p].total : 0, debuffsGot: debuffGot[p] || {}, ilvl: dmg[p]?.itemLevel || heal[p]?.itemLevel || 0,
+          by: (((role === 'Healer' ? heal[p] : dmg[p])?.abilities || []) as any[]).filter(x => x.total > 0).sort((x, y) => y.total - x.total).slice(0, 8).map(x => { icon(x.name, x.icon); return [x.name, x.total] as [string, number]; }),
           wfDmg: sum(((dmg[p] && dmg[p].abilities) || []).filter((x: any) => WINDFURY_PROC.has(x.name)).map((x: any) => x.total)),
           whiteDmg: sum(((dmg[p] && dmg[p].abilities) || []).filter((x: any) => x.name === 'Melee').map((x: any) => x.total)),
         });

@@ -416,3 +416,15 @@ button.comp-set { background: none; cursor: pointer; font: inherit; font-size: i
   .comp-row > .comp-movesel { width: 34px; }
   .comp-row.comp-benchrow > .comp-movesel { grid-column: 4; }
 }
+
+/* attempt extras: damage by ability, death recap, next-raid list */
+.byabil { display: grid; gap: 4px; }
+.byabil-row { display: grid; grid-template-columns: 20px minmax(90px, 1.1fr) minmax(40px, 1fr) 42px 44px 34px; align-items: center; gap: 8px; font-size: 13px; }
+.byabil-row.recap-row { grid-template-columns: 20px minmax(90px, 1.1fr) minmax(40px, 1fr) 44px; }
+.byabil-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.byabil-bar { height: 8px; border-radius: 4px; background: var(--panel3); overflow: hidden; }
+.byabil-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.byabil-bar.bad > span { background: var(--bad); }
+.byabil-row .num { text-align: right; }
+.recap { border: 1px solid var(--border); border-left: 3px solid var(--bad); border-radius: 8px; padding: 10px 12px; }
+.prep-n { width: 26px; height: 26px; border-radius: 50%; background: var(--panel3); display: inline-flex; align-items: center; justify-content: center; font-family: var(--head); color: var(--accent); }

@@ -16,7 +16,14 @@ export interface Section {
   avgKillDps: number | null; firstPull: number; lastEnd: number;
 }
 
-export interface DeathInfo { player: string; member: string; t: number; cause: string; killingBlow: boolean }
+export interface DeathInfo {
+  player: string; member: string; t: number; cause: string; killingBlow: boolean;
+  /**
+   * The seconds before the death, as Warcraft Logs' own death table gives them: how long the window was, the damage taken in it
+   * by ability (largest first), the healing received, and any healthstone or healing potion used. Missing on nights analysed before this existed.
+   */
+  recap?: { win: number; total: number; took: [string, number][]; healed: number; saves: string[] };
+}
 
 export interface Pull {
   key: string; report: number; fightId: number; team: string; boss: string; pull: number; kill: boolean; size: number;
@@ -51,6 +58,8 @@ export interface Row {
   /** Debuffs enemies put on this player: name -> applications. */
   debuffsGot: Record<string, number>;
   ilvl: number;
+  /** Damage done (healing done, for healers) by ability in this attempt, largest first, top eight. Missing on nights analysed before this existed. */
+  by?: [string, number][];
   /** Every cast as [tenths of a second from the pull, index into Analysis.abil], flattened. */
   casts?: number[];
   /**
