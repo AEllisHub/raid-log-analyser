@@ -249,3 +249,9 @@ a.tier:hover { filter: brightness(1.15); }
 .tl-scroll svg { display: block; }
 @media (max-width: 640px) { .tl-labels { width: 104px; } .hide-phone { display: none; } .rule-body { padding-left: 14px; } .rule-name { flex-basis: 120px; } }
 .fold .grid.tiles { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+/* Nothing in a grid or a card heading may push the page sideways on a phone */
+.grid > * { min-width: 0; }
+.card-head > div:first-child { min-width: 0; }
+.card-head h2 .who .char { white-space: normal; }
+@media (max-width: 640px) { .rot-row { flex-wrap: wrap !important; } .rot-row .rot-name { width: auto !important; flex: 1 1 100% !important; } .rot-row .rot-peer { width: auto !important; flex: 1 1 100% !important; } }
+select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }

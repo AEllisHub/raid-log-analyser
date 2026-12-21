@@ -21,6 +21,7 @@ import { useApp } from '../state';
 import { analyseAndStore } from '../run';
 import { downloadBlob } from '../image';
 import { OFFICER_TABS } from '../officer';
+import { Safe } from '../components/Safe';
 
 export type ReportTab = 'overview' | 'talking' | 'players' | 'bosses' | 'pulls' | 'consumables' | 'buffs' | 'rotation' | 'gear' | 'loot' | 'healers' | 'compare' | 'discord';
 const TABS: { id: ReportTab; label: string }[] = [
@@ -29,6 +30,8 @@ const TABS: { id: ReportTab; label: string }[] = [
   { id: 'buffs', label: 'Buffs & debuffs' }, { id: 'rotation', label: 'Rotation' }, { id: 'gear', label: 'Gear' }, { id: 'loot', label: 'Loot' }, { id: 'healers', label: 'Healers' },
   { id: 'compare', label: 'Compare' }, { id: 'discord', label: 'Discord post' },
 ];
+
+export const TAB_IDS = TABS.map(t => t.id);
 
 export interface Nav { tab: ReportTab; player?: string; boss?: string }
 
@@ -49,6 +52,7 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
           ))}
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <MyCard a={a} open={openPlayer} />
           <span className="muted small">Analysed {new Date(a.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>
           <button className="btn small no-print" title="Saves this night as one file anyone can open with a double-click, without a key" onClick={() => downloadBlob(shareFile(a), `raid-night-${a.reports[0]?.date || 'report'}.html`)}>Share as a file</button>
           <button className="btn small no-print" onClick={() => window.print()}>Print</button>
@@ -57,20 +61,22 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
       {(a.notes || []).map((n, i) => <p key={i} className="notice small no-print" role="status">{n}</p>)}
       <PercentileStatus a={a} />
       <Tabs tabs={officer ? TABS : TABS.filter(t => !OFFICER_TABS.includes(t.id))} value={nav.tab} onChange={t => go({ tab: t })} />
-      {nav.tab === 'overview' && <Overview a={a} openPlayer={openPlayer} openBoss={openBoss} go={t => go({ tab: t })} />}
-      {nav.tab === 'talking' && <TalkingTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'players' && <PlayersTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'bosses' && <BossesTab a={a} boss={nav.boss} openBoss={b => go({ tab: 'bosses', boss: b })} openPlayer={openPlayer} />}
-      {nav.tab === 'pulls' && <PullsTab a={a} openBoss={openBoss} />}
-      {nav.tab === 'consumables' && <ConsumablesTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'buffs' && <BuffsTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'rotation' && <RotationTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'gear' && <GearTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'loot' && <LootTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'healers' && <HealersTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'compare' && <CompareTab a={a} openPlayer={openPlayer} />}
-      {nav.tab === 'discord' && <DiscordTab a={a} />}
-      {nav.player && <PlayerCard a={a} playerKey={nav.player} close={() => go({ ...nav, player: undefined })} openBoss={openBoss} />}
+      <Safe label="This tab" resetKey={`${nav.tab}|${nav.boss || ''}`}>
+        {nav.tab === 'overview' && <Overview a={a} openPlayer={openPlayer} openBoss={openBoss} go={t => go({ tab: t })} />}
+        {nav.tab === 'talking' && <TalkingTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'players' && <PlayersTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'bosses' && <BossesTab a={a} boss={nav.boss} openBoss={b => go({ tab: 'bosses', boss: b })} openPlayer={openPlayer} />}
+        {nav.tab === 'pulls' && <PullsTab a={a} openBoss={openBoss} />}
+        {nav.tab === 'consumables' && <ConsumablesTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'buffs' && <BuffsTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'rotation' && <RotationTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'gear' && <GearTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'loot' && <LootTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'healers' && <HealersTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'compare' && <CompareTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'discord' && <DiscordTab a={a} />}
+      </Safe>
+      {nav.player && <Safe label="This report card" resetKey={nav.player}><PlayerCard a={a} playerKey={nav.player} close={() => go({ ...nav, player: undefined })} openBoss={openBoss} /></Safe>}
     </div>
   );
 }
@@ -96,5 +102,24 @@ function PercentileStatus({ a }: { a: Analysis }) {
       {!SHARED && <button className="btn small primary" disabled={busy} onClick={fill}>{busy ? 'Working…' : 'Fill in percentiles'}</button>}
       {msg && <span className="muted"> {msg}</span>}
     </p>
+  );
+}
+
+/** "Which one is you?" Remembered in this browser, so a raider is one click from their own report card on every night. */
+function MyCard({ a, open }: { a: Analysis; open: (key: string) => void }) {
+  const app = useApp();
+  const me = app.settings.me || '';
+  const members = [...new Set(a.players.map(p => p.member))].sort((x, y) => x.localeCompare(y));
+  const mine = a.players.filter(p => p.member === me);
+  return (
+    <span className="row no-print" style={{ gap: 6 }}>
+      {mine.length > 0 && <button className="btn small primary" onClick={() => open(mine[0].key)}>My report card</button>}
+      <label className="row small muted" style={{ gap: 6 }}>{me ? (mine.length ? '' : `${me} wasn't in this night ·`) : 'Which one is you?'}
+        <select className="input small" aria-label="Pick your character to get a shortcut to your report card" value={mine.length ? me : ''} onChange={e => { app.setSettings({ ...app.settings, me: e.target.value }); if (e.target.value) { const p = a.players.find(x => x.member === e.target.value); if (p) open(p.key); } }}>
+          <option value="">{me && mine.length ? 'Not me' : 'Pick your name'}</option>
+          {members.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+      </label>
+    </span>
   );
 }

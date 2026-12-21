@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Safe } from './Safe';
 import { CLASS_COLOUR } from '../../config/game';
 import { GUILD } from '../../config/guild';
 
@@ -21,7 +22,7 @@ export function Card({ title, sub, actions, children, className = '', id }: { ti
           {actions && <div className="row no-print">{actions}</div>}
         </div>
       )}
-      {children}
+      <Safe label={typeof title === 'string' ? title : undefined}>{children}</Safe>
     </section>
   );
 }

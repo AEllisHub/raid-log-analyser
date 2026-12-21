@@ -6,7 +6,8 @@ import { SHARED } from '../shared';
 import { HelpPage } from './pages/Help';
 import { HistoryPage } from './pages/History';
 import { Home } from './pages/Home';
-import { Report, type Nav, type ReportTab } from './pages/Report';
+import { Report, TAB_IDS, type Nav, type ReportTab } from './pages/Report';
+import { Safe } from './components/Safe';
 import { RosterPage } from './pages/Roster';
 import { SettingsPage } from './pages/Settings';
 import { useApp } from './state';
@@ -27,7 +28,7 @@ function parseHash(): Route {
   const [page, tab] = path.split('/');
   const q = new URLSearchParams(query);
   const p = (PAGES.some(x => x.id === page) ? page : 'home') as Page;
-  return { page: p, nav: { tab: (tab || 'overview') as ReportTab, boss: q.get('boss') || undefined, player: q.get('p') || undefined } };
+  return { page: p, nav: { tab: (TAB_IDS.includes(tab as ReportTab) ? tab : 'overview') as ReportTab, boss: q.get('boss') || undefined, player: q.get('p') || undefined } };
 }
 function toHash(r: Route) {
   if (r.page !== 'report') return `#/${r.page}`;
@@ -74,14 +75,14 @@ export function App() {
         {update.stale && <p className="notice no-print" role="status" style={{ marginTop: 0 }}><b>A newer version of the analyser is out.</b> <button className="btn small primary" onClick={update.reload}>Load it</button></p>}
         {SHARED && page === 'report' && <p className="notice small no-print" style={{ marginTop: 0 }}>A shared copy of this night, saved {new Date(SHARED.createdAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })}. Everything is built into this file, so it works offline.</p>}
         {!app.ready ? <p className="muted">Loading…</p> : (
-          <>
+          <Safe label="This page" resetKey={page}>
             {page === 'home' && <Home open={open} />}
             {page === 'report' && app.analysis && <Report a={app.analysis} nav={nav} go={nav => go({ page: 'report', nav })} />}
             {page === 'history' && <HistoryPage />}
             {page === 'roster' && <RosterPage />}
             {page === 'settings' && <SettingsPage />}
             {page === 'help' && <HelpPage />}
-          </>
+          </Safe>
         )}
       </main>
       <footer className="foot muted small">All data from Warcraft Logs (forever.warcraftlogs.com). Saved only in this browser. Not affiliated with Warcraft Logs or Blizzard.{!app.officer && <> <a href="#/settings">Officer sign-in</a>.</>}{location.protocol === 'file:' && <> Latest version: <a href={GUILD.siteUrl} target="_blank" rel="noreferrer">{GUILD.siteUrl.replace(/^https:\/\//, '').replace(/\/$/, '')}</a></>}</footer>

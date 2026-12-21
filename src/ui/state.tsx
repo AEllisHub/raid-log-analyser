@@ -14,6 +14,8 @@ export interface Settings {
   percentiles: 'main' | 'all' | 'off';
   webhook: string;
   avoid: AvoidOverrides;
+  /** The member this browser's user says they are: a shortcut to their own report card. */
+  me?: string;
 }
 export interface Recent { id: string; codes: string[]; labels: string[]; title: string; date: string; createdAt: number }
 

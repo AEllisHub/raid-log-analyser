@@ -1,0 +1,96 @@
+/** Checks on the rules people rely on. Run with `npm test`; the publish workflow runs them before every release. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mechanicsFor } from '../src/analysis/mechanics';
+import { reviewKill } from '../src/analysis/review';
+import { union } from '../src/analysis/rotation';
+import type { Analysis, PlayerSummary, Pull, Row } from '../src/analysis/types';
+import { coverage, wipeCut } from '../src/analysis/util';
+import { OFFICER_TABS, checkLock, makeLock } from '../src/ui/officer';
+
+const row = (o: Partial<Row>): Row => ({
+  report: 0, team: 'Blind', boss: 'Test Boss', pull: 1, pullKey: '0|1', kill: true, size: 20, fightId: 1, player: 'A', member: 'A', cls: 'Warrior', spec: 'Warrior-Fury', role: 'Melee', dur: 200,
+  dps: 500, hps: 0, perf: 1, pct: 50, overheal: 0, active: 0.95, died: false, deathS: null, flask: 'Flask of the Titans', battle: 'Elixir of the Mongoose', guardian: '', food: 'Well Fed', weapon: 'Stone', potions: 0,
+  buffs: {}, taken: {}, takenTotal: 0, wfDmg: 0, whiteDmg: 0, debuffsGot: {}, ilvl: 60, ...o,
+});
+const pull = (o: Partial<Pull>): Pull => ({ key: '0|1', report: 0, fightId: 1, team: 'Blind', boss: 'Test Boss', pull: 1, kill: true, size: 20, start: 0, end: 200000, dur: 200, raidDps: 0, raidHps: 0, deaths: [], firstDeath: null, wipeDeaths: [], hpLeft: null, gapBefore: null, players: 20, phase: null, bossCasts: {}, ...o });
+const player = (o: Partial<PlayerSummary>): PlayerSummary => ({ key: 'Blind|A', report: 0, team: 'Blind', player: 'A', member: 'A', cls: 'Warrior', spec: 'Warrior-Fury', role: 'Melee', pulls: 1, kills: 1, perf: 1, bestKill: '', lowestKill: '', pct: 50, bestPct: 50, medianPct: 50, active: 0.95, deaths: 0, killDeaths: 0, overheal: null, flaskPct: 1, elixirPct: 1, foodPct: 1, weaponPct: 1, consScore: 1, consMissing: '', ilvl: 60, enchantPct: 1, buffs: {}, takenTotal: 0, flags: [], ...o } as PlayerSummary);
+const night = (rows: Row[], pulls: Pull[], players: PlayerSummary[], extra: Partial<Analysis> = {}): Analysis => ({
+  version: 2, createdAt: 0, mode: 'teams', reports: [{ code: 'x', label: 'Blind', title: '', owner: '', start: 0, end: 1, date: '2026-12-16', zoneName: '', index: 0 }], sections: [], pulls, timeline: [], debuffs: [], rows, players, healers: [],
+  icons: {}, buffsSeen: [], bossOrder: ['Test Boss'], bossIds: {}, bosses: [], hasCasts: true, abil: ['Bloodthirst', 'Death Wish', 'Blood Fury'], cdGap: { 'Death Wish': 180, 'Blood Fury': 120 }, ...extra,
+});
+/** casts as [seconds, ability index] pairs -> the stored form */
+const casts = (list: [number, number][]) => list.flatMap(([t, i]) => [t * 10, i]);
+
+test('overlapping intervals are joined before uptime is counted', () => {
+  assert.deepEqual(union([[0, 10], [5, 20], [30, 40]]), [[0, 20], [30, 40]]);
+  assert.equal(coverage([[0, 10], [5, 20]], 0, 40), 0.5);
+});
+
+test('deaths stop counting once a wipe is under way', () => {
+  const rule = { share: 0.25, min: 3, burstShare: 0.2, burstMin: 3, burstWindowS: 10 };
+  assert.equal(wipeCut([10, 50, 90, 130, 170, 171, 172], 20, rule), 5, 'a quarter of 20 is the cap');
+  assert.equal(wipeCut([10, 60, 61, 62, 63, 64], 20, rule), 2, 'four deaths inside ten seconds is the wipe starting');
+  assert.equal(wipeCut([10, 80], 20, rule), 2, 'two spread-out deaths all count');
+});
+
+test('the officer lock accepts only the right password and never stores it', async () => {
+  const lock = await makeLock('four random test words');
+  assert.ok(!lock.includes('four random'));
+  assert.equal(await checkLock(lock, 'four random test words'), true);
+  assert.equal(await checkLock(lock, 'four random test word'), false);
+  assert.equal(await checkLock('', 'anything'), false);
+  assert.deepEqual(OFFICER_TABS, ['talking', 'loot', 'discord']);
+});
+
+test('a cooldown the player never pressed all night (a racial they may not have) is not held against them', () => {
+  const r = row({ casts: casts([[1, 0], [5, 0], [9, 0], [13, 0], [17, 0], [21, 0]]) });
+  const peer = row({ player: 'B', member: 'B', team: 'Behind', dps: 900, pullKey: '1|1', casts: casts([[1, 2], [2, 0], [6, 0], [10, 0], [14, 0], [130, 2]]) });
+  const a = night([r, peer], [pull({})], [player({}), player({ key: 'Behind|B', player: 'B', member: 'B', team: 'Behind' })]);
+  const v = reviewKill(a, a.players[0], r, {});
+  assert.ok(!v.suggestions.some(s => /Blood Fury/.test(s.what)), v.suggestions.map(s => s.what).join('; '));
+  assert.ok(!v.rules.some(x => x.id === 'cds'));
+});
+
+test('a cooldown the player does use is counted against how many uses fitted', () => {
+  const r = row({ dur: 400, casts: casts([[2, 1], [3, 0], [8, 0], [12, 0], [16, 0], [20, 0]]) });
+  const a = night([r], [pull({ dur: 400 })], [player({})]);
+  const v = reviewKill(a, a.players[0], r, {});
+  const cd = v.rules.find(x => x.id === 'cds')!;
+  assert.equal(cd.items[0].text.startsWith('1 of 3'), true, cd.items[0].text);   // 0:02, 3:02 and 6:02 would all have fitted in 6:40
+  assert.ok(v.suggestions.some(s => s.what === 'Fit in another Death Wish'));
+});
+
+test('going down in a wipe does not lower the score, a real death does', () => {
+  const wiped = row({ kill: false, wiped: true, deathS: 150, casts: casts([[1, 0], [5, 0], [9, 0], [13, 0], [17, 0]]) });
+  const died = row({ died: true, deathS: 100, casts: casts([[1, 0], [5, 0], [9, 0], [13, 0], [17, 0]]) });
+  const a = night([wiped], [pull({ kill: false })], [player({})]);
+  assert.equal(reviewKill(a, a.players[0], wiped, {}).rules.find(x => x.id === 'alive')!.value, 1);
+  const b = night([died], [pull({ deaths: [{ player: 'A', member: 'A', t: 100, cause: 'Cleave', killingBlow: true }] })], [player({})]);
+  const v = reviewKill(b, b.players[0], died, {});
+  assert.equal(v.rules.find(x => x.id === 'alive')!.value, 0.5);
+  assert.equal(v.suggestions[0].severity, 'major');
+});
+
+test('a flask that the log cannot see is "can\'t tell", not missing', () => {
+  const r = row({ flask: '' });
+  const a = night([r], [pull({})], [player({})]);
+  a.reports[0].flaskBlind = true;
+  const prep = reviewKill(a, a.players[0], r, {}).rules.find(x => x.id === 'prep')!;
+  assert.equal(prep.value, 1);
+  assert.ok(prep.items[0].na);
+});
+
+test('mechanic verdicts: perfect, clean, slipped, failed, and tanks are left out', () => {
+  const mk = (pullNo: number, hit: number, deaths = 0) => {
+    const key = `0|${pullNo}`;
+    const rows = Array.from({ length: 20 }, (_, i) => row({ player: `P${i}`, member: `P${i}`, pull: pullNo, pullKey: key, role: i < 2 ? 'Tank' : 'Melee', taken: i < 2 || i - 2 < hit ? { Fire: 1000 } : {} }));
+    return { rows, pull: pull({ key, pull: pullNo, kill: false, deaths: Array.from({ length: deaths }, (_, i) => ({ player: `P${i + 2}`, member: `P${i + 2}`, t: 50, cause: 'Fire', killingBlow: true })) }) };
+  };
+  const ps = [mk(1, 0), mk(2, 1), mk(3, 3), mk(4, 8), mk(5, 1, 2)];
+  const a = night(ps.flatMap(p => p.rows), ps.map(p => p.pull), []);
+  const b = { boss: 'Test Boss', size: 20, pulls: 5, kills: 0, bestKill: null, wipes: [], abilities: [{ name: 'Fire', damage: 1, share: 1, perPull: 1, hitShare: 0.2, tankShare: 0.1, pullsSeen: 5, deaths: 2, kind: 'Likely avoidable' as const, top: [] }], casts: [], debuffs: [], deathCauses: [{ cause: 'Fire', count: 2, onKills: 0 }], kill: null, wipe: null };
+  const m = mechanicsFor(a, b, new Set(['Fire']))[0];
+  assert.deepEqual(m.teams[0].pulls.map(p => p.verdict), ['perfect', 'clean', 'slipped', 'failed', 'failed']);
+  assert.equal(m.teams[0].pulls[1].present, 18);
+});

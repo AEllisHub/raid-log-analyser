@@ -36,11 +36,11 @@ export function RotationCard({ a, p }: { a: Analysis; p: PlayerSummary }) {
           <div>
             <div className="area" style={{ marginBottom: 6 }}>DoTs and effects kept up</div>
             {r.dots.map(d => (
-              <div key={d.ability} className="row" style={{ gap: 10, padding: '3px 0', flexWrap: 'nowrap' }}>
-                <span className="row" style={{ gap: 6, width: 190, flex: 'none', flexWrap: 'nowrap' }}><Icon file={d.icon} size={18} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.ability}</span></span>
+              <div key={d.ability} className="row rot-row" style={{ gap: 10, padding: '3px 0', flexWrap: 'nowrap' }}>
+                <span className="row rot-name" style={{ gap: 6, width: 190, flex: 'none', flexWrap: 'nowrap' }}><Icon file={d.icon} size={18} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.ability}</span></span>
                 <span style={{ flex: 1, minWidth: 80 }}><Meter value={d.uptime} colour={upColour(d.uptime, officer)} mark={d.peer?.uptime} label={d.peer ? `${d.peer.member} (same spec): ${fmtPct(d.peer.uptime)}` : undefined} /></span>
                 <b className="num" style={{ width: 44, textAlign: 'right' }}>{fmtPct(d.uptime)}</b>
-                <span className="muted small" style={{ width: 150, flex: 'none' }}>{d.kills < d.ofKills ? `on ${d.kills} of ${d.ofKills} kills` : ''}{d.peer ? `${d.kills < d.ofKills ? ' · ' : ''}${d.peer.member} ${fmtPct(d.peer.uptime)}` : ''}</span>
+                <span className="muted small rot-peer" style={{ width: 150, flex: 'none' }}>{d.kills < d.ofKills ? `on ${d.kills} of ${d.ofKills} kills` : ''}{d.peer ? `${d.kills < d.ofKills ? ' · ' : ''}${d.peer.member} ${fmtPct(d.peer.uptime)}` : ''}</span>
               </div>
             ))}
           </div>
