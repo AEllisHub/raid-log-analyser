@@ -27,6 +27,11 @@ export const GUILD = {
    * Make a new one in the app: Settings > Officer password > Create. Empty = no lock, everyone sees the officer screens.
    */
   officerLock: 'v1.310000._hyXPck-Dmhy-eTvUygZuA.MBr62z7h998piueMK3xJTsGXyDu_-tCZsqv2awLPMz4',
+  /**
+   * Visit counter: the guild's GoatCounter site code (the part before .goatcounter.com). Empty = nothing is counted.
+   * Counts screens opened and the character picked under "Which one is you?". See src/ui/usage.ts.
+   */
+  usageCode: '',
   /** Where the team opens the latest version (GitHub Pages). */
   siteUrl: 'https://aellishub.github.io/raid-log-analyser/',
 };

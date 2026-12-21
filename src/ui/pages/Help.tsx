@@ -1,4 +1,5 @@
 import { useApp } from '../state';
+import { GUILD } from '../../config/guild';
 import type { ReactNode } from 'react';
 import { Card } from '../components/ui';
 
@@ -24,6 +25,7 @@ export function HelpPage() {
 
       <Card title="How players are compared" fold="help:how players are compared" sub="Two scores for every DPS and healer. Use them together to see what a number is really telling you.">
         <Item t="Finding your own report card">On any night, pick your name in "Which one is you?" at the top right of the report. This browser remembers it, so every night after that has a My report card button. Your card holds your numbers, highlights, the fight-by-fight breakdown with a score for every boss attempt, your rotation and your gear.</Item>
+        {GUILD.usageCode && <Item t="What this page counts">To see whether the analyser is being used, the page counts which screens are opened and, if you pick your name in "Which one is you?", that character name once a day. It never sends your logs, keys or anything else about you.</Item>}
         <Item t="1. WCL percentile (the main measure)">Straight from Warcraft Logs. Each kill is ranked against <b>every logged kill of that boss by the same class and spec on Forever</b>, from every guild. A percentile of 80 means that kill's DPS (or HPS for healers) beat 80% of them. 50 is the middle; 75+ is strong; under 25 has the most room to grow. The app shows the average over a player's kills and their best. Kill time isn't adjusted separately: DPS already includes it, so a slow, messy kill pulls everyone's percentile down.</Item>
         <Item t="2. vs class average (our own raid)">A player's DPS on a kill against the middle (median) of <b>our</b> players of the same class on the same boss that night, across both teams. 100% is the middle of our rogues, our warlocks and so on. If fewer than 3 of that class killed the boss, they are compared with all our melee or all our ranged instead (hover the number to see which). Healers are compared with their own team's healers, because healing depends on the damage the team takes.</Item>
         <Item t="Reading them together">

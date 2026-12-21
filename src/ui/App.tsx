@@ -13,6 +13,7 @@ import { RosterPage } from './pages/Roster';
 import { SettingsPage } from './pages/Settings';
 import { useApp } from './state';
 import { OFFICER_TABS } from './officer';
+import { countScreen, countVisitor } from './usage';
 import { useNewVersion } from './update';
 
 type Page = 'home' | 'comp' | 'report' | 'history' | 'roster' | 'settings' | 'help';
@@ -56,6 +57,13 @@ export function App() {
   const open = (a: Analysis) => { app.setAnalysis(a); go({ page: 'report', nav: { tab: 'overview' } }); };
   const page: Page = (route.page === 'report' && !app.analysis) || ((route.page === 'roster' || route.page === 'comp') && !app.officer) ? 'home' : route.page;
   const nav: Nav = !app.officer && OFFICER_TABS.includes(route.nav.tab) ? { tab: 'overview' } : route.nav;
+  const screen = page !== 'report' ? page : `report/${nav.replay ? 'replay' : nav.player ? 'card' : nav.boss ? 'boss' : nav.tab}`;
+  useEffect(() => { countScreen(screen); }, [screen]);
+  // Wait a moment so the saved officer unlock and "Which one is you?" have loaded before anything is counted.
+  useEffect(() => {
+    const t = window.setTimeout(() => countVisitor(app.officer, app.settings.me || ''), 4000);
+    return () => window.clearTimeout(t);
+  }, [app.officer, app.settings.me]);
   useEffect(() => {
     const a = app.analysis;
     document.title = page === 'report' && a ? `${a.reports[0]?.date || ''} · ${GUILD.name} raid analyser` : `${GUILD.name} raid analyser`;
