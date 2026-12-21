@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addBuffCasts } from '../src/api/fetchReport';
-import { buildComp, parseRota, scoreOf } from '../src/analysis/comp';
+import { buildComp, diffLines, layoutOf, objective, parseRota, scoreOf, suggestSwaps, tryAnother } from '../src/analysis/comp';
 import { potKind, potionsOf } from '../src/analysis/potions';
 import { applySelfBuffs, classifySelfBuffs } from '../src/analysis/selfbuffs';
 import { mechanicsFor } from '../src/analysis/mechanics';
@@ -238,4 +238,52 @@ test('raid comp: melee and ranged are spread evenly, and a friendship group chan
   const at = ['M0', 'M1', 'M2'].map(k => c.teams.findIndex(t => t.slots.some(x => x.nick === k)));
   assert.ok(at[0] === at[1] && at[1] === at[2]);
   assert.equal(c.teams[0].slots.length, 20); assert.equal(c.teams[1].slots.length, 20);
+});
+
+test('raid comp workbench: the bench, what a move changed, swap ideas and another line-up', () => {
+  const row = (nick: string, role: string, cls: string) => ['New', '0', '0', '0', '', '', '', '60', nick, nick + ' Char', role, cls, '', '', '', '', '', 'Day1', 'IN', 'IN'].join('\t');
+  const people: [string, string, string][] = [];
+  for (let i = 0; i < 4; i++) people.push(['T' + i, 'Tank', 'Warrior']);
+  for (let i = 0; i < 8; i++) people.push(['H' + i, 'Healer', 'Priest']);
+  for (let i = 0; i < 14; i++) people.push(['M' + i, 'Melee', 'Rogue']);
+  for (let i = 0; i < 14; i++) people.push(['R' + i, 'Ranged', 'Mage']);
+  const text = [['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '27-12', '30-12'].join('\t'), ['5', '', '', '', 'TANKS', '', '', 'LV', '', 'Main', 'Role', 'Class', 'Off_R', 'Offspec', 'Alt', 'Role', 'Class', 'Joined', '40', '40'].join('\t'), ...people.map(p => row(...p))].join('\n');
+  const rota = parseRota(text);
+  // one strong damage dealer, everyone else average
+  const hint = (_c: string, n: string) => ({ team: null, perf: n === 'M0' ? 1.6 : 1 });
+  const o = { date: '30-12', healers: 4, pins: { T0: 0 }, hint, teamNames: ['Blind', 'Behind'] };
+  const base = buildComp(rota, o), lay = layoutOf(base);
+  assert.equal(base.spare.length, 0);
+
+  // benching a player by hand: they leave their team, nobody else moves, and the change is described
+  const from = lay.M3, benched = buildComp(rota, { ...o, layout: { ...lay, M3: 2 } });
+  assert.deepEqual(benched.spare.map(s => s.nick), ['M3']);
+  assert.equal(benched.teams[from].slots.length, 19);
+  assert.equal(Object.keys(lay).filter(n => n !== 'M3').every(n => layoutOf(benched)[n] === lay[n]), true);
+  const said = diffLines(base, benched, o.teamNames).join(' | ');
+  assert.match(said, /melee \d+ to \d+/); assert.match(said, /Bench: 0 to 1/);
+  assert.deepEqual(diffLines(base, base, o.teamNames), []);
+
+  // a benched player stays benched when the teams are rebuilt, and a fixed player can't be benched
+  assert.deepEqual(buildComp(rota, { ...o, bench: ['M3'] }).spare.map(s => s.nick), ['M3']);
+  assert.equal(buildComp(rota, { ...o, bench: ['T0'] }).teams[0].slots.some(s => s.nick === 'T0'), true);
+
+  // a lopsided board by hand: the ideas are real improvements, never touch the fixed player, and each lowers the cost
+  const bad = { ...lay }; let moved = 0;
+  Object.keys(bad).forEach(n => { if (n[0] === 'M' && bad[n] === 1 && moved < 3) { const r = Object.keys(bad).find(k => k[0] === 'R' && bad[k] === 0)!; bad[n] = 0; bad[r] = 1; moved++; } });
+  const lop = { ...o, layout: bad }, ideas = suggestSwaps(rota, lop);
+  assert.ok(ideas.length >= 1 && ideas.length <= 3);
+  ideas.forEach(i => {
+    assert.ok(!i.a.pinned && !i.b.pinned);
+    assert.ok(objective(buildComp(rota, { ...lop, layout: i.layout })) < objective(buildComp(rota, lop)));
+  });
+  assert.deepEqual(suggestSwaps(rota, o).filter(i => i.gain > 50), []);         // nothing big left to gain on the optimised board
+
+  // another line-up: different people, same rules kept, fixed player where they were
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const other = tryAnother(rota, o, rnd), next = buildComp(rota, { ...o, layout: other });
+  assert.ok(Object.keys(lay).some(n => other[n] !== lay[n]));
+  assert.equal(other.T0, 0);
+  assert.ok(objective(next) <= objective(base) + 20);
+  assert.equal(next.teams[0].slots.length, 20); assert.equal(next.teams[1].slots.length, 20);
 });
