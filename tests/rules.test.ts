@@ -343,3 +343,12 @@ test('attacks that did not land: only white hits and pressed buttons are the pla
   assert.match(rule.items.find(i => i.label.startsWith('Procs'))!.text, /^3 did not land/);
   assert.ok(v.suggestions.some(s => s.what === 'Attack from behind the boss' && /^5 attacks were parried/.test(s.why)));
 });
+
+test('changelog: lines raiders can read never mention officer-only screens, and days run newest first', async () => {
+  const { CHANGELOG } = await import('../src/config/changelog');
+  const officerOnly = /talking point|raid comp|usage page|discord|loot|roster|settings|watch|concern/i;
+  CHANGELOG.forEach(d => d.changes.filter(c => !c.officer).forEach(c => assert.ok(!officerOnly.test(c.text), `raider line mentions an officer screen: ${c.text}`)));
+  const dates = CHANGELOG.map(d => d.date);
+  assert.deepEqual(dates, [...dates].sort().reverse());
+  assert.ok(CHANGELOG.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.changes.length > 0));
+});

@@ -15,14 +15,15 @@ import { useApp } from './state';
 import { OFFICER_TABS } from './officer';
 import { countScreen, countVisitor } from './usage';
 import { UsagePage } from './pages/Usage';
+import { ChangesPage } from './pages/Changes';
 import { useNewVersion } from './update';
 
-type Page = 'home' | 'comp' | 'report' | 'history' | 'roster' | 'settings' | 'usage' | 'help';
+type Page = 'home' | 'comp' | 'report' | 'history' | 'roster' | 'settings' | 'usage' | 'changes' | 'help';
 interface Route { page: Page; nav: Nav }
 
 const PAGES: { id: Page; label: string }[] = [
   { id: 'home', label: 'Analyse' }, { id: 'comp', label: 'Raid comp' }, { id: 'report', label: 'Report' }, { id: 'history', label: 'History' },
-  { id: 'roster', label: 'Roster' }, { id: 'settings', label: 'Settings' }, { id: 'usage', label: 'Usage' }, { id: 'help', label: 'Help' },
+  { id: 'roster', label: 'Roster' }, { id: 'settings', label: 'Settings' }, { id: 'usage', label: 'Usage' }, { id: 'changes', label: "What's new" }, { id: 'help', label: 'Help' },
 ];
 
 /** The address bar remembers where you are, so the browser's Back button works (handy on phones). */
@@ -95,6 +96,7 @@ export function App() {
             {page === 'roster' && <RosterPage />}
             {page === 'settings' && <SettingsPage />}
             {page === 'usage' && <UsagePage />}
+            {page === 'changes' && <ChangesPage />}
             {page === 'help' && <HelpPage />}
           </Safe>
         )}
