@@ -381,3 +381,15 @@ test('trials: indicators, trend and verdict come from the saved nights since the
   assert.equal(none.verdict.level, 'none');
   assert.ok(none.indicators.every(i => i.id === 'attendance' || i.level === 'none'));
 });
+
+test('roster paste: the whole rota tab, rows with leading columns and plain member rows all read the same', async () => {
+  const { parsePastedRota } = await import('../src/analysis/roster');
+  const member = 'Mae\tMae Ktx\tRanged\tWarlock\tRanged\tWarlock\tMae Alt\tHealer\tPriest';
+  const plain = parsePastedRota(member);
+  assert.deepEqual(plain['Mae Ktx'], { nick: 'Mae', role: 'Ranged', cls: 'Warlock', offRole: 'Ranged' });
+  assert.equal(plain['Mae Alt'].alt, true);
+  const lead = parsePastedRota(`New (3/8)\t0\t0\t0\t\t\t\t60\t${member}\t\t\tIN\tIN`);
+  assert.deepEqual(lead, plain);
+  const tab = parsePastedRota(`Raid Rota\n\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t10-12\nStatus\tA\tB\tC\t\t\t\tLvl\tNick\tMain\tRole\tClass\tOff_R\tOff_C\tAlt\tAlt_R\tAlt_C\tNote\t10-12\n17\t\t\t\tRANGED\nNew (3/8)\t0\t0\t0\t\t\t\t60\t${member}\t\tIN\n\t0\t0\t0\t\t\t\t60\tVACANT`);
+  assert.deepEqual(tab, plain);
+});

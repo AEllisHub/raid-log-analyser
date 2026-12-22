@@ -29,14 +29,14 @@ export function RosterPage() {
         <div className="row">
           <span className="tag">{members} members</span><span className="tag">{entries.length} characters</span>
           <span className="grow" />
-          <button className="btn small" onClick={() => { if (window.confirm('Replace the roster with the built-in copy of the Raid Rota (20 Dec 2026)?')) { setRoster(DEFAULT_ROSTER); setMsg('Roster reset to the built-in rota.'); } }}>Reset to built-in rota</button>
+          <button className="btn small" onClick={() => { if (window.confirm('Replace the roster with the built-in copy of the Raid Rota (21 Dec 2026)?')) { setRoster(DEFAULT_ROSTER); setMsg('Roster reset to the built-in rota.'); } }}>Reset to built-in rota</button>
           <button className="btn small" onClick={() => { if (window.confirm('Clear the roster? Names and roles will then come only from the logs.')) { setRoster({}); setMsg('Roster cleared.'); } }}>Clear roster</button>
         </div>
         <p className="muted small">Changes apply the next time a night is analysed (re-running a saved night uses saved Warcraft Logs answers, so it is quick).</p>
         {msg && <p className="notice small" role="status">{msg}</p>}
       </Card>
 
-      <Card title="Paste from the Raid Rota" sub="In the Raid Rota sheet, select columns I to Q (Nick, Main, Role, Class, Off role, Offspec, Alt, Alt role, Alt class) for every member, copy, and paste here.">
+      <Card title="Paste from the Raid Rota" sub="In the Raid Rota sheet, press Ctrl+A then Ctrl+C and paste here. The whole tab works, and so does just the member rows (Nick, Main, Role, Class, Off role, Offspec, Alt, Alt role, Alt class). Only names, roles and classes are read.">
         <textarea className="input" rows={5} value={paste} onChange={e => setPaste(e.target.value)} placeholder={'Kak\tKakarot\tTank\tWarrior\tMelee\t…'} aria-label="Rota rows" />
         {parsed && (
           <div className="row" style={{ marginTop: 10 }}>

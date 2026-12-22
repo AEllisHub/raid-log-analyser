@@ -12,6 +12,7 @@ export const CHANGELOG: ChangeDay[] = [
     date: '2026-12-22',
     changes: [
       { kind: 'New', text: 'Trials page: every trial member\'s progress in one place, with indicators for attendance, percentile, output, active time, deaths, avoidable damage, consumables and enchants, a night-by-night table and officer notes. Tick Trial on the Roster page to add someone.', officer: true },
+      { kind: 'Fixed', text: 'Roster: pasting the whole Raid Rota tab now works (before, only an exact selection of columns I to Q did). The built-in roster is refreshed, which corrects Maedz and Tibast, whose character names had changed.', officer: true },
       { kind: 'New', text: 'This page: every fix and change from now on is listed here.' },
       { kind: 'New', text: 'Up to four logs in one night, for four 10-man Barrow Deeps groups. Press "Add a third and fourth log" on the Analyse page. Each group gets its own name and colour, and the Compare tab shows them side by side.' },
       { kind: 'Improved', text: 'The potion tip now treats a mana potion (or any other potion) as a fair use of the shared potion cooldown. It only appears when no potion was drunk on a kill, and for classes with mana it reads "Use your potion: damage or mana".' },
