@@ -58,6 +58,9 @@ function coreGapOf(a: Analysis): Record<string, number> {
  * the same spec. Never from another spec, because talents change it (a marksman's Rapid Fire is 3 minutes, a melee
  * hunter's is 5). Nights saved before this was tracked only hold one length per button, so they use that.
  */
+/** Classes with no mana bar, for whom a mana potion is never the alternative to a damage potion. */
+const NO_MANA = new Set(['Warrior', 'Rogue']);
+
 export function cdLen(a: Analysis, playerKey: string, rowSpec: string, spec: string, ability: string): number | undefined {
   const g = a.cdGap || {};
   const bySpec = Object.keys(g).some(k => k.includes('\t'));
@@ -402,11 +405,14 @@ export function reviewKill(a: Analysis, p: PlayerSummary, row: Row, sets: Record
     Object.entries(byName).forEach(([n, us]) => items.push({ label: `${n}${us.length > 1 ? ` ×${us.length}` : ''}`, icon: icon(n), value: 1, na: true, text: `${POT_LABEL[us[0].kind].replace(/s$/, '').toLowerCase()} · at ${us.map(u => mmss(u.t)).join(', ')}` }));
     rules.push({ id: 'pots', name: 'Potions and items', target: 1, value: pot.potions / pot.possible, items, info: true,
       why: 'All potions share one two-minute cooldown, so a fight has room for one at the pull and another every two minutes. Runes, mana gems, healthstones and explosives have their own cooldowns and are listed for reference. Shown for information: it is not part of the score.' });
-    // who else of this role drank a damage potion on this pull: only raised where it is clearly the raid's habit
-    if (dps && row.kill && alive >= 60 && !pot.by.damage) {
+    // Potions share one cooldown, so a mana potion (or any other potion) is a fair use of it: only raised when the
+    // cooldown went unused all kill, and where using it is clearly the raid's habit.
+    if (dps && row.kill && alive >= 60 && !pot.potions) {
       const same = a.rows.filter(r => r.pullKey === row.pullKey && r.role === row.role && r !== row).map(r => potionsOf(a, r)).filter((x): x is PotStats => !!x);
       const drank = same.filter(x => x.by.damage > 0).length;
-      if (same.length >= 3 && drank / same.length >= 0.34) sug.push({ severity: 'minor', what: 'Add a damage potion', why: `No damage potion on this kill. ${drank} of the other ${same.length} ${row.role.toLowerCase()} damage dealers drank one.` });
+      const mana = !NO_MANA.has(row.cls);
+      if (same.length >= 3 && drank / same.length >= 0.34) sug.push({ severity: 'minor', what: mana ? 'Use your potion: damage or mana' : 'Add a damage potion',
+        why: `No potion on this kill. ${drank} of the other ${same.length} ${row.role.toLowerCase()} damage dealers drank a damage potion.${mana ? ' A mana potion counts too if you need the mana, as they share one cooldown.' : ''}` });
     }
     if (row.died && !row.wiped && row.deathS !== null && row.deathS >= 20) {
       const saved = pot.uses.some(u => (u.kind === 'healing' || u.kind === 'healthstone') && u.t >= alive - 30), onCd = pot.uses.some(u => SHARED.includes(u.kind) && u.kind !== 'healing' && u.t > alive - POTION_CD);
