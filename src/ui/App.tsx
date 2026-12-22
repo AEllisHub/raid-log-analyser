@@ -15,15 +15,16 @@ import { useApp } from './state';
 import { OFFICER_TABS } from './officer';
 import { countScreen, countVisitor } from './usage';
 import { UsagePage } from './pages/Usage';
+import { TrialsPage } from './pages/Trials';
 import { ChangesPage } from './pages/Changes';
 import { useNewVersion } from './update';
 
-type Page = 'home' | 'comp' | 'report' | 'history' | 'roster' | 'settings' | 'usage' | 'changes' | 'help';
+type Page = 'home' | 'comp' | 'report' | 'history' | 'roster' | 'trials' | 'settings' | 'usage' | 'changes' | 'help';
 interface Route { page: Page; nav: Nav }
 
 const PAGES: { id: Page; label: string }[] = [
   { id: 'home', label: 'Analyse' }, { id: 'comp', label: 'Raid comp' }, { id: 'report', label: 'Report' }, { id: 'history', label: 'History' },
-  { id: 'roster', label: 'Roster' }, { id: 'settings', label: 'Settings' }, { id: 'usage', label: 'Usage' }, { id: 'changes', label: "What's new" }, { id: 'help', label: 'Help' },
+  { id: 'roster', label: 'Roster' }, { id: 'trials', label: 'Trials' }, { id: 'settings', label: 'Settings' }, { id: 'usage', label: 'Usage' }, { id: 'changes', label: "What's new" }, { id: 'help', label: 'Help' },
 ];
 
 /** The address bar remembers where you are, so the browser's Back button works (handy on phones). */
@@ -57,7 +58,7 @@ export function App() {
   }, []);
   const go = (r: Route) => { const h = toHash(r); if (h !== window.location.hash) window.location.hash = h; else setRoute(r); };
   const open = (a: Analysis) => { app.setAnalysis(a); go({ page: 'report', nav: { tab: 'overview' } }); };
-  const page: Page = (route.page === 'report' && !app.analysis) || ((route.page === 'roster' || route.page === 'comp' || route.page === 'usage') && !app.officer) ? 'home' : route.page;
+  const page: Page = (route.page === 'report' && !app.analysis) || ((route.page === 'roster' || route.page === 'comp' || route.page === 'usage' || route.page === 'trials') && !app.officer) ? 'home' : route.page;
   const nav: Nav = !app.officer && OFFICER_TABS.includes(route.nav.tab) ? { tab: 'overview' } : route.nav;
   const screen = page !== 'report' ? page : `report/${nav.replay ? 'replay' : nav.player ? 'card' : nav.boss ? 'boss' : nav.tab}`;
   useEffect(() => { countScreen(screen); }, [screen]);
@@ -78,7 +79,7 @@ export function App() {
         <div className="topbar-inner">
           <a className="brand" href="#/home"><img className="mark" src={logo} alt="" width={36} height={36} /><span>{GUILD.name} <b>Raid Analyser</b></span></a>
           <nav className="nav" aria-label="Main">
-            {PAGES.filter(p => (p.id !== 'report' || app.analysis) && (app.officer || (p.id !== 'roster' && p.id !== 'settings' && p.id !== 'comp' && p.id !== 'usage')) && (p.id !== 'usage' || GUILD.usageCode)).map(p => (
+            {PAGES.filter(p => (p.id !== 'report' || app.analysis) && (app.officer || (p.id !== 'roster' && p.id !== 'settings' && p.id !== 'comp' && p.id !== 'usage' && p.id !== 'trials')) && (p.id !== 'usage' || GUILD.usageCode)).map(p => (
               <button key={p.id} aria-current={page === p.id ? 'page' : undefined} onClick={() => go({ page: p.id, nav: p.id === 'report' ? { tab: route.nav.tab || 'overview' } : route.nav })}>{p.label}</button>
             ))}
           </nav>
@@ -96,6 +97,7 @@ export function App() {
             {page === 'roster' && <RosterPage />}
             {page === 'settings' && <SettingsPage />}
             {page === 'usage' && <UsagePage />}
+            {page === 'trials' && <TrialsPage />}
             {page === 'changes' && <ChangesPage />}
             {page === 'help' && <HelpPage />}
           </Safe>

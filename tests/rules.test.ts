@@ -352,3 +352,32 @@ test('changelog: lines raiders can read never mention officer-only screens, and 
   assert.deepEqual(dates, [...dates].sort().reverse());
   assert.ok(CHANGELOG.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.changes.length > 0));
 });
+
+test('trials: indicators, trend and verdict come from the saved nights since the start date', async () => {
+  const { trialReport } = await import('../src/analysis/trials');
+  const hp = (o: any) => ({ member: 'Newbie', player: 'Newbie', cls: 'Mage', spec: 'Mage Fire', role: 'Ranged', pulls: 10, kills: 5, perf: 1, pct: 60, active: 0.95, deaths: 1, killDeaths: 0, consScore: 0.95, enchantPct: 1, ilvl: 60, overheal: null, hpm: null, oom20: null, avoidPerPull: 1000, flags: [], ...o });
+  const other = (n: number) => Array.from({ length: n }, (_, i) => hp({ member: `M${i}`, player: `M${i}`, avoidPerPull: 1000 }));
+  const night = (date: string, players: any[]) => ({ code: date, label: 'Blind', team: 'Blind', date, start: Date.parse(date), analysedAt: 0, pulls: 10, kills: 5, downtimePct: 0.4, deathsPerPull: 1, avgKillDps: 1, bossesKilled: [], players });
+  const history: any[] = [
+    night('2026-12-01', [...other(5), hp({ pct: 5, perf: 0.5 })]),                       // before the trial started: ignored
+    night('2026-12-10', [...other(5), hp({ pct: 40, perf: 0.85, flags: ['Consumables'], consScore: 0.6 })]),
+    night('2026-12-13', other(5)),                                                         // missed
+    night('2026-12-16', [...other(5), hp({ pct: 70, perf: 1.05, flags: ['Consumables'], consScore: 0.6, avoidPerPull: 2500 })]),
+  ];
+  const r = trialReport('Newbie', { since: '2026-12-05' }, history);
+  const of = (id: string) => r.indicators.find(i => i.id === id)!;
+  assert.equal(r.nights.length, 2);
+  assert.equal(of('attendance').text, '2 of 3');
+  assert.equal(of('deaths').level, 'good');       // one death in ten pulls, the same as everyone else those nights
+  assert.equal(of('attendance').level, 'ok');
+  assert.equal(of('pct').value, 55);
+  assert.equal(of('pct').level, 'good');
+  assert.equal(of('pct').trend, 'better');
+  assert.equal(of('cons').level, 'work');
+  assert.equal(of('avoid').level, 'work');         // 1.0x then 2.5x of the raid's middle: 1.75x on average, and amber stops at 1.5x
+  assert.equal(r.verdict.level, 'ok');
+  assert.deepEqual(r.flags[0], ['Consumables', 2]);
+  const none = trialReport('Nobody', {}, history);
+  assert.equal(none.verdict.level, 'none');
+  assert.ok(none.indicators.every(i => i.id === 'attendance' || i.level === 'none'));
+});

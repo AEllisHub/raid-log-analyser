@@ -5,11 +5,13 @@ import { CLASS_COLOUR, ROLES, type Role } from '../../config/game';
 import { DEFAULT_ROSTER } from '../../config/defaultRoster';
 import { Card } from '../components/ui';
 import { useApp } from '../state';
+import { useTrials } from '../trials';
 
 const CLASSES = Object.keys(CLASS_COLOUR);
 
 export function RosterPage() {
   const { roster, setRoster } = useApp();
+  const trials = useTrials();
   const [paste, setPaste] = useState('');
   const [msg, setMsg] = useState('');
   const [filter, setFilter] = useState('');
@@ -48,7 +50,7 @@ export function RosterPage() {
       <Card title="Characters" fold="roster:characters" actions={<input className="input" style={{ width: 200 }} placeholder="Search" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Search the roster" />}>
         <div className="table-wrap" style={{ maxHeight: 620, overflowY: 'auto' }}>
           <table className="data">
-            <thead><tr><th>Character</th><th>Member</th><th>Role</th><th>Off role</th><th>Class</th><th>Alt</th><th /></tr></thead>
+            <thead><tr><th>Character</th><th>Member</th><th>Role</th><th>Off role</th><th>Class</th><th>Alt</th><th title="On trial: their progress shows on the Trials page. Applies to the member, so all their characters.">Trial</th><th /></tr></thead>
             <tbody>
               {shown.map(([c, e]) => (
                 <tr key={c}>
@@ -60,6 +62,7 @@ export function RosterPage() {
                     <option value="">None</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></td>
                   <td className="small muted">{e.cls || '–'}</td>
                   <td><input type="checkbox" checked={!!e.alt} onChange={ev => set(c, { alt: ev.target.checked })} aria-label={`${c} is an alt`} /></td>
+                  <td><input type="checkbox" checked={!!trials.trials[e.nick.replace(/ \(alt\)$/, '')]} onChange={ev => { const m = e.nick.replace(/ \(alt\)$/, ''); if (ev.target.checked) trials.start(m); else if (window.confirm(`Take ${m} off the trial list? Their trial notes are removed.`)) trials.end(m); }} aria-label={`${e.nick} is on trial`} /></td>
                   <td><button className="btn small" onClick={() => drop(c)} aria-label={`Remove ${c}`}>✕</button></td>
                 </tr>
               ))}
