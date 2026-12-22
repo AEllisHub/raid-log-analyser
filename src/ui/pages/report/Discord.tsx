@@ -15,7 +15,7 @@ const analysisId = (a: Analysis) => a.reports.map(r => r.code).join('+');
 
 /** Pill colours on the graphic: the guild's brand shades, with readable ink on each. */
 function pill(team: string, index: number) {
-  const bg = GUILD.teamBrand[team] || (team === 'Both (40)' ? GUILD.accent : index === 0 ? GUILD.teamBrand.Blind : index === 1 ? GUILD.teamBrand.Behind : '#555');
+  const bg = GUILD.teamBrand[team] || (team === 'Both (40)' ? GUILD.accent : index === 0 ? GUILD.teamBrand.Blind : index === 1 ? GUILD.teamBrand.Behind : index === 2 ? '#1F6F66' : index === 3 ? '#2F5F8F' : '#555');
   const dark = ['#DD7E6B', GUILD.accent.toUpperCase()].includes(bg.toUpperCase());
   return { background: bg, color: dark ? '#1a1a1a' : '#ffffff' };
 }
@@ -36,7 +36,7 @@ export function DiscordTab({ a }: { a: Analysis }) {
   const reset = () => { setPostS(generated); save('discord:' + id, null); setMsg({ tone: '', text: 'Back to the lines worked out from the logs.' }); };
 
   const teams = a.reports.map((r, i) => ({ label: r.label, index: i }));
-  if (a.mode === 'teams' && a.sections.some(s => s.team === 'Both (40)')) teams.push({ label: 'Both (40)', index: 2 });
+  if (a.mode === 'teams' && a.sections.some(s => s.team === 'Both (40)')) teams.push({ label: 'Both (40)', index: 9 });
   const summary = teams.map(t => {
     const secs = a.sections.filter(s => s.team === t.label);
     const pulls = a.pulls.filter(p => p.team === t.label);

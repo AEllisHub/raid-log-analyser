@@ -44,9 +44,9 @@ export async function runAnalysis(inputs: { code: string; label?: string }[], ap
     else if (!left.length) {
       const only40 = raid.every(f => f.size === 40);
       a.notes = [...(a.notes || []), only40
-        ? `${name} only contains the 40-man that is already counted from log 1, so it adds no team. If that team also raided a 20-man or 10-man that night, it will be in a different log: pick it from Recent guild logs on the Analyse page.`
-        : `${name} is the same raid as log 1 (the same pulls at the same times, logged by someone else), so only one team is shown. Paste the other team's log instead.`];
-    } else if (raid.some(f => f.size !== 40 && skips[i].has(f.id))) a.notes = [...(a.notes || []), `${name} shares some pulls with log 1; those are counted once.`];
+        ? `${name} only contains the 40-man that is already counted from an earlier log, so it adds no team. If that team also raided a 20-man or 10-man that night, it will be in a different log: pick it from Recent guild logs on the Analyse page.`
+        : `${name} is the same raid as an earlier log (the same pulls at the same times, logged by someone else), so only one team is shown. Paste the other team's log instead.`];
+    } else if (raid.some(f => f.size !== 40 && skips[i].has(f.id))) a.notes = [...(a.notes || []), `${name} shares some pulls with an earlier log; those are counted once.`];
   });
   return a;
 }

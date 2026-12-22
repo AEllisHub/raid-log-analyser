@@ -20,6 +20,7 @@ export function HelpPage() {
           {officer && <li>Open <b>Discord post</b>, check the lines, and copy or post the picture.</li>}
           <li><b>History</b> builds up as you analyse nights.{officer && ' Use Settings › Export backup to share it with another officer.'}</li>
           <li>Two logs from different nights are compared night against night instead of team against team.</li>
+          <li>A night with more than two groups (four 10-man Barrow Deeps runs, say) takes up to four logs: press "Add a third and fourth log" on the Analyse page. Each log is its own group with its own colour.</li>
         </ol>
       </Card>
 

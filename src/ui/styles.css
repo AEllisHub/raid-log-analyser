@@ -10,7 +10,7 @@
   --text: #ececec; --muted: #a3a3ad; --faint: #6f6f78;
   --accent: #ff9900; --accent-ink: #1a1100;
   --good: #4cc38a; --warn: #f5c451; --bad: #f2555a;
-  --blind: #9e85f2; --behind: #dd7e6b; --both: #ff9900;
+  --blind: #9e85f2; --behind: #dd7e6b; --third: #4fb7a8; --fourth: #6fa8dc; --both: #ff9900;
   --radius: 10px; --gap: 16px;
   --head: 'Oswald', 'Arial Narrow', sans-serif; --body: 'Montserrat', system-ui, sans-serif;
   color-scheme: dark;

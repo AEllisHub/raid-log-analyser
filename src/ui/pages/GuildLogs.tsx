@@ -49,7 +49,7 @@ export function LogPreview({ code }: { code: string | null }) {
 }
 
 /** The guild's latest reports on Warcraft Logs, grouped by night, with buttons to use one as log 1 or 2. */
-export function GuildLogs({ pick, picked }: { pick: (slot: 0 | 1, code: string) => void; picked: (string | null)[] }) {
+export function GuildLogs({ pick, picked, slots = 2 }: { pick: (slot: number, code: string) => void; picked: (string | null)[]; slots?: number }) {
   const app = useApp();
   const [list, setList] = useState<GuildReport[] | null>(null);
   const [zones, setZones] = useState<Record<number, string>>({});
@@ -101,7 +101,7 @@ export function GuildLogs({ pick, picked }: { pick: (slot: 0 | 1, code: string) 
               <div key={r.id} className="row" style={{ justifyContent: 'space-between', gap: 8, padding: '3px 0' }}>
                 <span className="small">{time(r.start)} · <b>{r.title}</b> <span className="muted">by {r.owner} · {r.end - r.start < 60e3 ? 'empty or still uploading' : `${zones[r.zone] || 'zone not set'} · ${Math.round((r.end - r.start) / 60e3)} min`}</span></span>
                 <span className="row" style={{ gap: 6 }}>
-                  {([0, 1] as const).map(s => <button key={s} type="button" className={`btn small ${picked[s] === r.id ? 'primary' : ''}`} onClick={() => pick(s, r.id)}>Log {s + 1}</button>)}
+                  {[0, 1, 2, 3].slice(0, slots).map(s => <button key={s} type="button" className={`btn small ${picked[s] === r.id ? 'primary' : ''}`} onClick={() => pick(s, r.id)}>Log {s + 1}</button>)}
                 </span>
               </div>
             ))}

@@ -69,11 +69,11 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card title="Teams" fold="settings:teams" sub="Labels for the first and second link when both logs are from the same night.">
+        <Card title="Teams" fold="settings:teams" sub="Labels for each link when the logs are from the same night. Links 3 and 4 are optional; leave them empty to use Log 3 and Log 4 (or Group 3 and 4 on a 10-man night).">
           <div className="row">
-            {[0, 1].map(i => (
+            {[0, 1, 2, 3].map(i => (
               <label key={i} className="field grow"><span>Link {i + 1}</span>
-                <input className="input" value={s.teams[i] || ''} onChange={e => set({ teams: s.teams.map((t, j) => (j === i ? e.target.value : t)) })} placeholder={GUILD.teams[i]} /></label>
+                <input className="input" value={s.teams[i] || ''} onChange={e => set({ teams: [0, 1, 2, 3].map(j => (j === i ? e.target.value : s.teams[j] || '')) })} placeholder={GUILD.teams[i] || `Log ${i + 1}`} /></label>
             ))}
           </div>
           <p className="muted small">The 40-man raid with both teams (Onyxia) is counted once, as "Both (40)".</p>

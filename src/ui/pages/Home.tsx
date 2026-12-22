@@ -12,8 +12,11 @@ import logo from '../../assets/logo.webp';
 
 export function Home({ open }: { open: (a: Analysis) => void }) {
   const app = useApp();
-  const [links, setLinks] = useState(['', '']);
-  const [labels, setLabels] = useState(['', '']);
+  const [links, setLinks] = useState(['', '', '', '']);
+  const [labels, setLabels] = useState(['', '', '', '']);
+  // Logs 3 and 4 are for nights with more than two groups (four 10-man runs); they stay folded away until asked for.
+  const [extra, setExtra] = useState(false);
+  const slots = extra || links[2].trim() || links[3].trim() ? 4 : 2;
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState<RunProgress | null>(null);
   const [err, setErr] = useState('');
@@ -38,9 +41,9 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
   const step = prog ? Math.min(0.97, prog.done / Math.max(1, prog.queued)) : 0;
   return (
     <div className="stack">
-      <Card className="hero" title={<span className="row" style={{ gap: 14 }}><img src={logo} alt={`${GUILD.name} logo`} width={64} height={64} style={{ objectFit: 'contain' }} />Analyse a raid night</span>} sub="Paste the Warcraft Logs links for both teams (or two nights to compare). Everything comes from Warcraft Logs.">
+      <Card className="hero" title={<span className="row" style={{ gap: 14 }}><img src={logo} alt={`${GUILD.name} logo`} width={64} height={64} style={{ objectFit: 'contain' }} />Analyse a raid night</span>} sub="Paste the Warcraft Logs links for both teams (or two nights to compare). Up to four logs, for nights with more groups. Everything comes from Warcraft Logs.">
         <form className="stack" onSubmit={e => { e.preventDefault(); go(); }}>
-          {[0, 1].map(i => (
+          {[0, 1, 2, 3].slice(0, slots).map(i => (
             <div key={i}>
             <div className="row" style={{ alignItems: 'flex-end' }}>
               <label className="field grow" style={{ minWidth: 260 }}>
@@ -55,9 +58,10 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
             <LogPreview code={codes[i]} />
             </div>
           ))}
-          <GuildLogs picked={codes} pick={(slot, code) => setLinks(l => l.map((x, j) => (j === slot ? `${GUILD.siteBase}/reports/${code}` : x)))} />
+          {slots < 4 && <div><button type="button" className="btn small" onClick={() => setExtra(true)}>Add a third and fourth log</button> <span className="muted small">for four 10-man groups, or any night with more than two logs</span></div>}
+          <GuildLogs slots={slots} picked={codes} pick={(slot, code) => setLinks(l => l.map((x, j) => (j === slot ? `${GUILD.siteBase}/reports/${code}` : x)))} />
           <OwnKey />
-          <p className="muted small" style={{ margin: 0 }}>Two logs from the same night are treated as two teams (the shared 40-man is counted once; 10-man runs are called Group 1 and 2). Logs from different nights are compared night against night. Leave the label empty to use {app.settings.teams.join(' / ')} or the date.</p>
+          <p className="muted small" style={{ margin: 0 }}>Logs from the same night are treated as teams (the shared 40-man is counted once; 10-man runs are called Group 1 to 4). Logs from different nights are compared night against night. Leave the label empty to use {app.settings.teams.join(' / ')} or the date.</p>
           <div className="row">
             <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Analysing…' : 'Analyse'}</button>
             {busy && prog && <span className="muted small">{prog.step} · {prog.done} of {prog.queued} requests{prog.cached ? `, ${prog.cached} from saved data` : ''}</span>}
@@ -79,7 +83,7 @@ export function Home({ open }: { open: (a: Analysis) => void }) {
                 </div>
                 <div className="row" style={{ gap: 8 }}>
                   <button className="btn small" onClick={async () => { const a = await load<Analysis | null>('analysis:' + r.id, null); if (a) open(a); }}>Open</button>
-                  <button className="btn small" onClick={() => { setLinks(r.codes.map(c => `${GUILD.siteBase}/reports/${c}`).concat(['', '']).slice(0, 2)); setLabels(['', '']); }}>Re-run</button>
+                  <button className="btn small" onClick={() => { setLinks(r.codes.map(c => `${GUILD.siteBase}/reports/${c}`).concat(['', '', '', '']).slice(0, 4)); setLabels(['', '', '', '']); }}>Re-run</button>
                 </div>
               </div>
             ))}

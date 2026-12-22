@@ -39,27 +39,27 @@ export function CompareTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
   }).filter(x => x.last);
   return (
     <div className="stack">
-      {groups.length === 2 && (
-        <Card title={a.mode === 'teams' ? 'Team against team' : 'Night against night'} sub={a.mode === 'teams' ? 'The two 20-man teams on the same night (the shared 40-man is left out).' : 'The same measures for both nights.'}>
+      {groups.length >= 2 && (
+        <Card title={a.mode === 'teams' ? 'Team against team' : 'Night against night'} sub={a.mode === 'teams' ? 'The teams or groups on the same night (a shared 40-man is left out).' : 'The same measures for each night.'}>
           <div className="table-wrap">
             <table className="data">
-              <thead><tr><th>Measure</th>{groups.map(g => <th key={g.team} className="num"><TeamTag team={g.team} index={g.r.index} /></th>)}<th className="num">Difference</th></tr></thead>
+              <thead><tr><th>Measure</th>{groups.map(g => <th key={g.team} className="num"><TeamTag team={g.team} index={g.r.index} /></th>)}{groups.length === 2 && <th className="num">Difference</th>}</tr></thead>
               <tbody>
                 {metrics.map(m => (
                   <tr key={m.label}>
                     <td>{m.label}</td>
                     {m.vals.map((v, i) => <td key={i} className="num">{m.fmt(v)}</td>)}
-                    <td className="num">{m.vals[0] !== null && m.vals[1] !== null ? <Delta v={(m.vals[1] as number) - (m.vals[0] as number)} pct={m.pct} invert={m.invert} d={m.pct ? 0 : 1} /> : '–'}</td>
+                    {groups.length === 2 && <td className="num">{m.vals[0] !== null && m.vals[1] !== null ? <Delta v={(m.vals[1] as number) - (m.vals[0] as number)} pct={m.pct} invert={m.invert} d={m.pct ? 0 : 1} /> : '–'}</td>}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="muted small">Difference is {groups[1].team} minus {groups[0].team}; green means better.</p>
+          {groups.length === 2 && <p className="muted small">Difference is {groups[1].team} minus {groups[0].team}; green means better.</p>}
         </Card>
       )}
-      {groups.length === 2 && shared.length > 0 && (
-        <Card className="flush" title="Same bosses" fold="compare:same bosses" sub="Bosses both logs fought.">
+      {groups.length >= 2 && shared.length > 0 && (
+        <Card className="flush" title="Same bosses" fold="compare:same bosses" sub="Bosses every log fought.">
           <DataTable rowKey={b => b} rows={shared} columns={[
             { key: 'b', label: 'Boss', value: b => a.bossOrder.indexOf(b), render: b => b },
             ...groups.flatMap(g => [
@@ -99,15 +99,15 @@ export function CompareTab({ a, openPlayer }: { a: Analysis; openPlayer: (k: str
           ]} />
         )}
       </Card>
-      {a.mode === 'teams' && groups.length === 2 && (
-        <Card className="flush" title="Same spec, both teams" fold="compare:same spec, both teams" sub="Every spec that both teams brought, side by side.">
+      {a.mode === 'teams' && groups.length >= 2 && (
+        <Card className="flush" title="Same spec, each team" fold="compare:same spec, both teams" sub="Every spec that more than one team brought, side by side.">
           <DataTable rowKey={x => x.spec} rows={[...new Set(a.players.filter(p => p.role !== 'Tank' && p.perf !== null).map(p => p.spec))].map(spec => ({ spec, l: a.players.filter(p => p.spec === spec && p.perf !== null && p.team !== '40-man only') })).filter(x => new Set(x.l.map(p => p.team)).size >= 2)} columns={[
             { key: 's', label: 'Spec', value: x => x.spec },
             ...groups.map(g => ({ key: g.team, label: g.team, render: (x: { spec: string; l: PlayerSummary[] }) => <span className="small">{x.l.filter(p => p.team === g.team).sort((p, q) => q.perf! - p.perf!).map(p => `${p.member} ${fmtPct(p.perf)}${p.pct !== null ? ` (${Math.round(p.pct)})` : ''}`).join(' · ')}</span> })),
           ]} />
         </Card>
       )}
-      {groups.length < 2 && <p className="muted">Analyse two logs to compare them side by side.</p>}
+      {groups.length < 2 && <p className="muted">Analyse two or more logs to compare them side by side.</p>}
     </div>
   );
 }

@@ -19,7 +19,7 @@ export function relabel(a: Analysis, from: string, to: string) {
 export async function analyseAndStore(app: App, inputs: { code: string; label?: string }[], onProgress: (p: RunProgress) => void): Promise<Analysis> {
   const a = await runAnalysis(inputs, app.settings.apiKey, app.roster, onProgress, app.settings.percentiles);
   // Team names from Settings apply when both logs are from the same night.
-  if (a.mode === 'teams') a.reports.forEach((r, i) => { if (!inputs[i]?.label && r.label === GUILD.teams[i] && app.settings.teams[i] && app.settings.teams[i] !== r.label) relabel(a, r.label, app.settings.teams[i]); });
+  if (a.mode === 'teams') a.reports.forEach((r, i) => { if (!inputs[i]?.label && r.label === (GUILD.teams[i] || `Log ${i + 1}`) && app.settings.teams[i] && app.settings.teams[i] !== r.label) relabel(a, r.label, app.settings.teams[i]); });
   const id = a.reports.map(r => r.code).join('+');
   await save('analysis:' + id, a);
   const rec = [{ id, codes: a.reports.map(r => r.code), labels: a.reports.map(r => r.label), title: a.reports.map(r => r.title).join(' / '), date: a.reports[0].date, createdAt: Date.now() }, ...app.recent.filter(r => r.id !== id)].slice(0, 20);

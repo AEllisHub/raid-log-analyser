@@ -5,11 +5,13 @@ import { GUILD } from '../../config/guild';
 
 const ASSETS = 'https://assets.rpglogs.com/img/warcraft';
 
-/** Colour for a team label; unknown labels use the first/second team colour by position. */
+/** Colour for a team label; unknown labels use the colour of their position (up to four logs). */
 export function teamColourOf(team: string, index?: number) {
   if (GUILD.teamColour[team]) return GUILD.teamColour[team];
   if (index === 0) return 'var(--blind)';
   if (index === 1) return 'var(--behind)';
+  if (index === 2) return 'var(--third)';
+  if (index === 3) return 'var(--fourth)';
   return '#8a8a8a';
 }
 
