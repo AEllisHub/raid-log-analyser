@@ -23,8 +23,8 @@ export interface RawFight extends FightInfo {
   damage: { entries: TableEntry[]; totalTime: number };
   healing: { entries: TableEntry[]; totalTime: number };
   taken: { entries: TableEntry[]; totalTime: number };
-  /** Debuffs on the boss (kills only). */
-  debuffs: { auras: { name: string; guid: number; totalUptime: number; abilityIcon?: string }[]; totalTime: number };
+  /** Debuffs on the boss (kills, and wipes of half a minute or more). */
+  debuffs: { auras: { name: string; guid: number; totalUptime: number; abilityIcon?: string; bands?: { startTime: number; endTime: number }[] }[]; totalTime: number };
   deaths: { entries: any[] };
   ci: any[];
   /** Friendly casts with mana readings (kills only). */
@@ -131,16 +131,17 @@ export async function fetchReport(wcl: Wcl, code: string, fj: FightList, skip: S
 
   const fights: RawFight[] = await Promise.all(bosses.map(async f => {
     const p = { start: f.start_time, end: f.end_time };
+    // wipes of half a minute or more get the same detail as kills
+    const longWipe = !f.kill && f.end_time - f.start_time >= 30000;
     const [damage, healing, taken, debuffs, casts, playerDebuffs] = await Promise.all([
       wcl.get(`report/tables/damage-done/${code}`, p, cacheable),
       wcl.get(`report/tables/healing/${code}`, p, cacheable),
       wcl.get(`report/tables/damage-taken/${code}`, p, cacheable),
-      f.kill ? wcl.get(`report/tables/debuffs/${code}`, { ...p, hostility: 1 }, cacheable) : Promise.resolve({ auras: [], totalTime: 1 }),
+      f.kill || longWipe ? wcl.get(`report/tables/debuffs/${code}`, { ...p, hostility: 1 }, cacheable) : Promise.resolve({ auras: [], totalTime: 1 }),
       f.kill ? wcl.events('casts', code, f.start_time, f.end_time, { filter: 'type = "cast"' }, cacheable) : Promise.resolve(undefined),
       f.kill ? wcl.events('debuffs', code, f.start_time, f.end_time, { hostility: 1 }, cacheable).then(slimDebuffs) : Promise.resolve(undefined),
     ]);
-    // wipes of half a minute or more get the same cast-by-cast detail, kept apart so the kill-only sums don't change
-    const longWipe = !f.kill && f.end_time - f.start_time >= 30000;
+    // a wipe's cast-by-cast detail is kept apart so the kill-only sums don't change
     const [wipeCasts, wipeDebuffs] = longWipe ? await Promise.all([
       wcl.events('casts', code, f.start_time, f.end_time, { filter: 'type = "cast"' }, cacheable).then(slimCasts),
       wcl.events('debuffs', code, f.start_time, f.end_time, { hostility: 1 }, cacheable).then(slimDebuffs),

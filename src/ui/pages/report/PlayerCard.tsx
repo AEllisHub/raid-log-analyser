@@ -2,13 +2,13 @@ import { potionsOf } from '../../../analysis/potions';
 import type { Insight } from '../../../analysis/talking';
 import { useApp } from '../../state';
 import { LootWishlist } from './Loot';
+import { PlayerBuffs } from './Buffs';
 import { RotationCard } from './Rotation';
 import { FightBreakdown, NextRaid } from './FightReview';
 import { KillBars } from '../../components/fightCharts';
 import { useRef, useState } from 'react';
 import { avoidableOf } from '../../../analysis/avoidable';
 import type { Analysis } from '../../../analysis/types';
-import { mean } from '../../../analysis/util';
 import { Trend } from '../../components/charts';
 import { Card, DataTable, Icon, PctText, Stat, TeamTag, Who, fmtK, fmtNum, fmtPct, fmtTime } from '../../components/ui';
 import { teamIndex, useDerived } from '../../derive';
@@ -161,14 +161,9 @@ export function PlayerCard({ a, playerKey, close, openBoss, openReplay }: { a: A
           )}
           <RotationCard a={a} p={p} />
           <LootWishlist p={p} all={a.players} />
-          {Object.keys(p.buffs).some(b => a.buffsSeen.includes(b)) && (
-            <Card title="Buff uptime" fold="playercard:buff uptime" sub="Class buffs Forever logs, on all pulls. Low uptime is usually about group placement.">
-              <div className="grid three">
-                {Object.entries(p.buffs).filter(([b]) => a.buffsSeen.includes(b)).map(([b, v]) => (
-                  <div key={b} className="row" style={{ justifyContent: 'space-between' }}><span>{b}</span><b className="num">{fmtPct(v)}</b></div>
-                ))}
-              </div>
-              <p className="muted small">Average in {p.team}: {Object.keys(p.buffs).filter(b => a.buffsSeen.includes(b)).map(b => `${b} ${fmtPct(mean(a.players.filter(x => x.team === p.team && x.buffs[b] !== undefined).map(x => x.buffs[b])))}`).join(' · ')}</p>
+          {a.buffsSeen.length > 0 && (
+            <Card title="Buff uptime" fold="playercard:buff uptime" sub="Class buffs on this player, for the night and on each boss.">
+              <PlayerBuffs a={a} p={p} />
             </Card>
           )}
         </div>

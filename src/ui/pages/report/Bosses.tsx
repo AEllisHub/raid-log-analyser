@@ -7,6 +7,7 @@ import { BossIcon, Card, DataTable, Icon, PctText, Stat, TeamTag, Tone, Who, fmt
 import { teamIndex } from '../../derive';
 import { useApp } from '../../state';
 import { MechanicsCard } from './Mechanics';
+import { BossBuffsCard } from './Buffs';
 
 export function BossesTab({ a, boss, openBoss, openPlayer, openReplay }: { a: Analysis; boss?: string; openBoss: (b: string) => void; openPlayer: (k: string) => void; openReplay: (pullKey: string) => void }) {
   const b = a.bosses.find(x => x.boss === boss);
@@ -65,6 +66,7 @@ function BossPage({ a, b, back, openPlayer, openReplay }: { a: Analysis; b: Boss
       </Card>
 
       <MechanicsCard a={a} b={b} avoid={avoidSet} openPlayer={openPlayer} />
+      <BossBuffsCard a={a} boss={b.boss} openPlayer={openPlayer} />
 
       <div className="grid two">
         <Card title="Every attempt" fold="bosses:every attempt" sub="How far each pull got, in order. Taller is closer to a kill.">

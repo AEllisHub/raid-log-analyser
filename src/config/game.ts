@@ -89,6 +89,8 @@ export const AURA_NAME: Record<string, string> = {
   '1252558': 'Potion of Elemental Purging', '1252559': 'Potion of Beast Slaying',
 };
 
+/** The debuffs every kill should have: shown even when nobody applied them, so a gap is visible. */
+export const CORE_DEBUFFS = ['Sunder Armor', 'Faerie Fire', 'Curse of Recklessness', 'Curse of the Elements', 'Shadow Weaving'];
 /** Debuffs the raid should keep on the boss. Fire Vulnerability is left out on purpose (officer request). */
 export const BOSS_DEBUFFS: { name: string; group: string; note?: string }[] = [
   { name: 'Sunder Armor', group: 'Armour' },
@@ -106,21 +108,27 @@ export const BOSS_DEBUFFS: { name: string; group: string; note?: string }[] = [
   { name: "Hunter's Mark", group: 'Physical' },
 ];
 
+export interface TrackedBuff {
+  label: string; auras: string[]; who: 'all' | 'melee' | 'physical' | 'mana';
+  /** A raid buff: listed in the pull snapshot (logs from about 18 Dec 2026). Shouts and auras never are. */
+  raid?: boolean;
+  /** Longest it can last from one cast, in minutes. Auras have none: they last while you stand in range. */
+  minutes?: number;
+}
 /**
- * Class buffs tracked for uptime on each pull (from buff events plus the pull snapshot).
- * Forever does not log every class buff (Fortitude, Kings and Mark of the Wild rarely appear),
- * so a buff that nobody in the raid shows is hidden rather than shown as 0%.
+ * Class buffs tracked for uptime on each pull (see analysis/classBuffs.ts for how each is read).
+ * A buff that nobody in the logs shows is hidden rather than shown as 0%.
  */
-export const TRACKED_BUFFS: { label: string; auras: string[]; who: 'all' | 'melee' | 'physical' | 'mana' }[] = [
-  { label: 'Battle Shout', auras: ['Battle Shout'], who: 'melee' },
+export const TRACKED_BUFFS: TrackedBuff[] = [
+  { label: 'Battle Shout', auras: ['Battle Shout'], who: 'melee', minutes: 6 },
   { label: 'Leader of the Pack', auras: ['Leader of the Pack'], who: 'melee' },
   { label: 'Trueshot Aura', auras: ['Trueshot Aura'], who: 'physical' },
-  { label: 'Fortitude', auras: ['Prayer of Fortitude', 'Power Word: Fortitude'], who: 'all' },
-  { label: 'Mark of the Wild', auras: ['Gift of the Wild', 'Mark of the Wild'], who: 'all' },
-  { label: 'Kings', auras: ['Blessing of Kings', 'Greater Blessing of Kings'], who: 'all' },
-  { label: 'Might', auras: ['Blessing of Might', 'Greater Blessing of Might'], who: 'melee' },
-  { label: 'Wisdom', auras: ['Blessing of Wisdom', 'Greater Blessing of Wisdom'], who: 'mana' },
-  { label: 'Intellect', auras: ['Arcane Intellect', 'Arcane Brilliance'], who: 'mana' },
+  { label: 'Fortitude', auras: ['Prayer of Fortitude', 'Power Word: Fortitude'], who: 'all', raid: true, minutes: 60 },
+  { label: 'Mark of the Wild', auras: ['Gift of the Wild', 'Mark of the Wild'], who: 'all', raid: true, minutes: 60 },
+  { label: 'Kings', auras: ['Blessing of Kings', 'Greater Blessing of Kings'], who: 'all', raid: true, minutes: 60 },
+  { label: 'Might', auras: ['Blessing of Might', 'Greater Blessing of Might'], who: 'melee', raid: true, minutes: 60 },
+  { label: 'Wisdom', auras: ['Blessing of Wisdom', 'Greater Blessing of Wisdom'], who: 'mana', raid: true, minutes: 60 },
+  { label: 'Intellect', auras: ['Arcane Intellect', 'Arcane Brilliance'], who: 'mana', raid: true, minutes: 60 },
   { label: 'Moonkin Aura', auras: ['Moonkin Aura'], who: 'mana' },
 ];
 

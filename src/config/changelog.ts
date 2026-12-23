@@ -9,6 +9,15 @@ export interface ChangeDay { date: string; changes: Change[] }
 
 export const CHANGELOG: ChangeDay[] = [
   {
+    date: '2026-12-23',
+    changes: [
+      { kind: 'New', text: 'Buffs and debuffs on individual bosses. Every boss page has a "Buffs and debuffs on this boss" section, the Buffs tab can show one boss at a time, and every report card lists that player\'s class buffs boss by boss. Debuffs are shown pull by pull, wipes included.' },
+      { kind: 'Fixed', text: 'Class buffs (Fortitude, Mark of the Wild, blessings, Intellect, shouts and auras) used to read far too low. Forever\'s logs show a buff being lost but often not being cast, so they are now read from the buffs each player had at the pull, when each was lost, and deaths. Where the log doesn\'t say, you see a question mark instead of a low number. Nights saved before today need a re-run to show class buffs.' },
+      { kind: 'Fixed', text: 'Windfury read too high for rogues and paladins on nights when only a few of them had it. It is now measured against pulls where Windfury was really up. Nights already saved are corrected when you open them.' },
+      { kind: 'Improved', text: 'The colour grids on the Buffs tab fit a phone screen without scrolling sideways, and tapping a square shows what it means.' },
+    ],
+  },
+  {
     date: '2026-12-22',
     changes: [
       { kind: 'New', text: 'Trials page: every trial member\'s progress in one place, with indicators for attendance, percentile, output, active time, deaths, avoidable damage, consumables and enchants, a night-by-night table and officer notes. Tick Trial on the Roster page to add someone.', officer: true },

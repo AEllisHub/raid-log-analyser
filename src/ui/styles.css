@@ -255,24 +255,41 @@ a.tier:hover { filter: brightness(1.15); }
 .card-head h2 .who .char { white-space: normal; }
 @media (max-width: 640px) { .rot-row { flex-wrap: wrap !important; } .rot-row .rot-name { width: auto !important; flex: 1 1 100% !important; } .rot-row .rot-peer { width: auto !important; flex: 1 1 100% !important; } }
 select.input.small { width: auto; padding: 4px 8px; font-size: 12px; }
-/* Heat grid: squares of colour with the number inside */
-.heat { display: grid; gap: 3px; align-items: center; min-width: max-content; }
+/* Buff and debuff grids: a square of colour per reading, with the number inside. --n is the number of squares in a row. */
+.grid.heat-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 680px), 1fr)); }
+.heat { display: grid; gap: 3px; align-items: center; justify-content: start; width: 100%; }
+.heat.buffs { grid-template-columns: minmax(116px, 1fr) repeat(var(--n), minmax(38px, 54px)); }
+.heat.buffs.mine { grid-template-columns: minmax(150px, 230px) repeat(var(--n), minmax(38px, 64px)); }
+.heat.debuffs { grid-template-columns: minmax(130px, 210px) repeat(var(--n), minmax(32px, 44px)); }
+/* the title of one grid inside a card that holds several */
+.heat-title { font-family: var(--head); letter-spacing: .05em; text-transform: uppercase; font-size: 12px; color: var(--muted); }
 .heat-h { font-family: var(--head); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: center; overflow: hidden; white-space: nowrap; padding-bottom: 2px; }
-.heat-l { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; padding-right: 6px; }
+.heat.debuffs .heat-h { letter-spacing: 0; align-self: end; }
+.heat-h:first-child { text-align: left; align-self: end; }
+.heat-hb { display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: normal; line-height: 1.1; padding-bottom: 4px; align-self: end; font-size: 9px; letter-spacing: 0; overflow: visible; }
+.heat-hb span { display: block; max-width: 100%; }
+.heat-l { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; padding-right: 2px; }
 .heat-l span { overflow: hidden; text-overflow: ellipsis; }
+.heat-l .who { min-width: 0; }
 .heat-c { height: 30px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .heat-c.avg { outline: 1px solid var(--border); margin-right: 3px; }
-@media (max-width: 640px) { .heat-l { white-space: normal; font-size: 12px; line-height: 1.15; } .heat-l span { max-width: 110px; text-overflow: clip; } .heat-c { height: 32px; } }
-.grid.heat-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 680px), 1fr)); }
-.heat { justify-content: start; }
-.heat-hb { display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: normal; line-height: 1.1; padding-bottom: 4px; align-self: end; }
-.heat-hb span { display: block; max-width: 100%; }
 .heat-c.none { background: transparent; }
-.heat-l .who { min-width: 0; }
-.heat.heat-fit { min-width: 0; width: 100%; }
-.heat-fit .heat-hb { font-size: 9px; letter-spacing: 0; overflow: visible; }
-.heat-fit .heat-l { padding-right: 2px; }
-.heat.heat-fit { justify-content: start; }
+@media (max-width: 640px) {
+  .heat { gap: 2px; }
+  .heat.buffs, .heat.buffs.mine { grid-template-columns: minmax(75px, 1fr) repeat(var(--n), minmax(0, 30px)); }
+  .heat.debuffs { grid-template-columns: minmax(92px, 1fr) repeat(var(--n), minmax(21px, 40px)); }
+  .heat-c { height: 28px; border-radius: 4px; font-size: 10px; letter-spacing: -.03em; }
+  .heat-c.word { font-size: 9px; }
+  .heat-c.avg { margin-right: 1px; }
+  .heat-l { font-size: 12px; white-space: normal; line-height: 1.15; }
+  .heat-l span { text-overflow: clip; }
+  .heat-l .icon { display: none; }
+  .heat-hb { flex-direction: column-reverse; }
+  .heat-hn { display: flex; justify-content: center; overflow: visible; }
+  .heat-hn span { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .heat-hb .icon { width: 18px !important; height: 18px !important; }
+  .heat-hb span:not(.icon) { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-width: none; }
+}
 /* Pull replay */
 .replay { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--gap); align-items: start; }
 .replay-main { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; min-width: 0; }

@@ -2,7 +2,7 @@
  * Talking points: plain-English, factual points an officer can raise with a raider or the raid.
  * Every point comes from a number in the logs; the wording stays neutral because it gets quoted.
  */
-import { BOSS_DEBUFFS } from '../config/game';
+import { BOSS_DEBUFFS, CORE_DEBUFFS } from '../config/game';
 import { avoidableByPlayer, avoidableSets, type AvoidOverrides } from './avoidable';
 import type { Analysis, PlayerSummary } from './types';
 import { countBy, mean, sum, topKey, plural } from './util';
@@ -89,9 +89,9 @@ export function playerInsights(ctx: Ctx, p: PlayerSummary): Insight[] {
     else if (p.overheal !== null && p.overheal <= 0.15 && p.kills >= 2) out.push({ area: 'Healing', tone: 'good', fact: `Only ${P(p.overheal)} overheal on kills.`, weight: 2 });
   }
   // ---- buffs that are about group placement
-  if ((p.role === 'Melee' || p.role === 'Tank') && a.buffsSeen.includes('Battle Shout') && p.buffs['Battle Shout'] !== undefined && p.buffs['Battle Shout'] < 0.5)
+  if ((p.role === 'Melee' || p.role === 'Tank') && a.buffEvidence && a.buffsSeen.includes('Battle Shout') && typeof p.buffs['Battle Shout'] === 'number' && p.buffs['Battle Shout'] < 0.5)
     out.push({ area: 'Buffs', tone: 'watch', fact: `Battle Shout up ${P(p.buffs['Battle Shout'])} of the time.`, next: 'Usually group placement: put melee with a warrior.', weight: 1 });
-  if (p.role === 'Melee' && a.buffsSeen.includes('Windfury') && p.buffs.Windfury !== undefined && p.buffs.Windfury < 0.5)
+  if (p.role === 'Melee' && a.buffsSeen.includes('Windfury') && typeof p.buffs.Windfury === 'number' && p.buffs.Windfury < 0.35) // an estimate, so only when they mostly went without; the raid-wide point counts everyone under half
     out.push({ area: 'Buffs', tone: 'watch', fact: `Windfury on about ${P(p.buffs.Windfury)} of the time (estimated from procs).`, next: 'Usually group placement: put melee in a group with a shaman who drops Windfury Totem.', weight: 1 });
   const prev = ctx.previousFlags?.[p.member];
   if (prev && prev.length) out.forEach(i => { if (i.tone === 'improve' && prev.some(f => f.toLowerCase().includes(i.area.toLowerCase()))) i.fact += ' Also flagged last time.'; });
@@ -161,9 +161,9 @@ export function raidPoints(a: Analysis, ov: AvoidOverrides): RaidPoint[] {
       const top = Object.entries(slots).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([s2, n]) => `${s2} (${n})`).join(', ');
       if (missing.length) out.push({ team, tone: missing.length <= 2 ? 'watch' : 'improve', area: 'Enchants', fact: `${missing.length} raiders are missing at least one enchant. Most common: ${top}.`, next: 'Cheap, permanent gains: ask for them before next raid.' });
       else out.push({ team, tone: 'good', area: 'Enchants', fact: 'Everyone is fully enchanted.' });
-      const wf = ps.filter(p => p.role === 'Melee' && p.buffs.Windfury !== undefined);
+      const wf = ps.filter(p => p.role === 'Melee' && typeof p.buffs.Windfury === 'number');
       if (wf.length >= 3) {
-        const low = wf.filter(p => p.buffs.Windfury < 0.5).length;
+        const low = wf.filter(p => p.buffs.Windfury! < 0.5).length;
         if (low >= 2) out.push({ team, tone: 'watch', area: 'Windfury', fact: `${low} of ${wf.length} melee had Windfury less than half the time (estimated from procs).`, next: 'Check melee groups against shamans before the first pull.' });
         else if (low === 0) out.push({ team, tone: 'good', area: 'Windfury', fact: `All ${wf.length} melee who can use Windfury had it most of the time.` });
       }
@@ -176,8 +176,8 @@ export function raidPoints(a: Analysis, ov: AvoidOverrides): RaidPoint[] {
       BOSS_DEBUFFS.forEach(db => {
         const u = mean(dk.map(d => d.uptime[db.name] || 0)) || 0;
         const anyone = a.debuffs.some(d => (d.uptime[db.name] || 0) > 0);
-        if (u === 0 && anyone && ['Sunder Armor', 'Faerie Fire', 'Curse of Recklessness', 'Curse of the Elements', 'Shadow Weaving'].includes(db.name)) out.push({ team, tone: 'improve', area: 'Debuffs', fact: `No ${db.name} on any kill.`, next: db.note || 'Assign it in the raid plan.' });
-        else if (u > 0 && u < 0.75 && ['Sunder Armor', 'Faerie Fire', 'Curse of Recklessness', 'Curse of the Elements', 'Shadow Weaving', 'Expose Armor'].includes(db.name)) out.push({ team, tone: 'watch', area: 'Debuffs', fact: `${db.name} up ${P(u)} of kill time.`, next: 'Check who is assigned and keep it up from the pull.' });
+        if (u === 0 && anyone && CORE_DEBUFFS.includes(db.name)) out.push({ team, tone: 'improve', area: 'Debuffs', fact: `No ${db.name} on any kill.`, next: db.note || 'Assign it in the raid plan.' });
+        else if (u > 0 && u < 0.75 && [...CORE_DEBUFFS, 'Expose Armor'].includes(db.name)) out.push({ team, tone: 'watch', area: 'Debuffs', fact: `${db.name} up ${P(u)} of kill time.`, next: 'Check who is assigned and keep it up from the pull.' });
       });
       const core = ['Sunder Armor', 'Faerie Fire', 'Curse of Recklessness', 'Curse of the Elements'].map(n => mean(dk.map(d => d.uptime[n] || 0)) || 0).filter(u => u > 0);
       if (core.length && Math.min(...core) >= 0.85) out.push({ team, tone: 'good', area: 'Debuffs', fact: 'Core boss debuffs stayed above 85% on kills.' });

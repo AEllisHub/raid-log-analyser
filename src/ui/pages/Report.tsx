@@ -71,7 +71,7 @@ export function Report({ a, nav, go }: { a: Analysis; nav: Nav; go: (n: Nav) => 
         {nav.tab === 'bosses' && <BossesTab a={a} boss={nav.boss} openBoss={b => go({ tab: 'bosses', boss: b })} openPlayer={openPlayer} openReplay={openReplay} />}
         {nav.tab === 'pulls' && <PullsTab a={a} openBoss={openBoss} openReplay={openReplay} />}
         {nav.tab === 'consumables' && <ConsumablesTab a={a} openPlayer={openPlayer} />}
-        {nav.tab === 'buffs' && <BuffsTab a={a} openPlayer={openPlayer} />}
+        {nav.tab === 'buffs' && <BuffsTab a={a} boss={nav.boss} pickBoss={b => go({ tab: 'buffs', boss: b })} openPlayer={openPlayer} />}
         {nav.tab === 'rotation' && <RotationTab a={a} openPlayer={openPlayer} />}
         {nav.tab === 'gear' && <GearTab a={a} openPlayer={openPlayer} />}
         {nav.tab === 'loot' && <LootTab a={a} openPlayer={openPlayer} />}

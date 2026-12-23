@@ -48,8 +48,8 @@ export interface Row {
   /** Died only as part of a wipe that was already under way (not counted as a death). */
   wiped?: boolean;
   flask: string; battle: string; guardian: string; food: string; weapon: string; potions: number;
-  /** Tracked buff label -> uptime 0..1 over the pull. */
-  buffs: Record<string, number>;
+  /** Tracked buff label -> share of the time alive on this pull it was up, or null when the log can't tell. */
+  buffs: Record<string, number | null>;
   /** Damage taken by enemy ability (melee and self-damage excluded). */
   taken: Record<string, number>;
   takenTotal: number;
@@ -101,7 +101,8 @@ export interface PlayerSummary {
   /** DoT uptime, cooldown use and rotation notes (absent when the night was fetched before these existed). */
   rotation?: import('./rotation').Rotation;
   healer?: { hpm: number; end: number | null; oom20: number; pots: number; runes: number; timing: string; top: string };
-  buffs: Record<string, number>;
+  /** Expected buffs only: uptime over the time alive on boss pulls, or null when the log can't tell. */
+  buffs: Record<string, number | null>;
   takenTotal: number;
   flags: string[];
 }
@@ -129,7 +130,10 @@ export interface Analysis {
   sections: Section[];
   pulls: Pull[];
   timeline: TimelineItem[];
+  /** Boss debuffs on kills. */
   debuffs: DebuffKill[];
+  /** Boss debuffs on wipes of 30 seconds or more (absent on nights saved before 23 Dec 2026). */
+  debuffWipes?: DebuffKill[];
   rows: Row[];
   players: PlayerSummary[];
   healers: HealerKill[];
@@ -139,6 +143,8 @@ export interface Analysis {
   hasCasts?: boolean;
   /** True when wipes carry casts too (nights fetched after attempt breakdowns were added). */
   hasWipeCasts?: boolean;
+  /** True when class buffs were read from snapshots, losses and deaths (23 Dec 2026). Nights without it read them far too low. */
+  buffEvidence?: boolean;
   /** True when the night carries each player's self-buffs, so buff-only cooldowns and procs are covered. */
   hasSelfBuffs?: boolean;
   /** True when the night carries cancelled casts and missed attacks. */

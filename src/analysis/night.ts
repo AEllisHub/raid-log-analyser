@@ -3,11 +3,14 @@
  * Ported from the officer sheet's Apps Script (computeNight) and extended with buffs,
  * mechanics and Warcraft Logs percentiles.
  */
-import { BATTLE_ELIXIR, BOSS_DEBUFFS, FLASK, FOOD, GUARDIAN_ELIXIR, IMBUE, MIN_RAID_SIZE, PERF_MIN_PEERS, WIPE, POTION, PULL_WINDOW_MS, TEMP_ENCHANT, TRACKED_BUFFS, WEAPON_UPGRADE, WINDFURY_CLASSES, WINDFURY_PROC, roleFromSpec, type Role } from '../config/game';
+import { BATTLE_ELIXIR, BOSS_DEBUFFS, FLASK, FOOD, GUARDIAN_ELIXIR, IMBUE, MIN_RAID_SIZE, PERF_MIN_PEERS, WIPE, POTION, PULL_WINDOW_MS, TEMP_ENCHANT, TRACKED_BUFFS, WEAPON_UPGRADE, WINDFURY_PROC, roleFromSpec, type Role } from '../config/game';
 import { GUILD } from '../config/guild';
 import { NEVER_AVOIDABLE } from '../config/mechanics';
 import { duplicateFortyMan, type RawFight, type RawReport } from '../api/fetchReport';
-import { consumableIntervals, fightBuffIntervals, indexTracked, snapshotMissesNewConsumables, trackedFightIntervals } from './consumables';
+import { consumableIntervals, snapshotMissesNewConsumables } from './consumables';
+import { readClassBuffs } from './classBuffs';
+import { applyWindfury } from './windfury';
+import { buffUptime } from './bossBuffs';
 import { explainDps } from './explain';
 import { addShareOf, rotationByPlayer } from './rotation';
 import { attachCasts } from './casts';
@@ -82,11 +85,10 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
     ...(snapshotMissesNewConsumables(r.raw) ? { flaskBlind: true } : {}),
   }));
 
-  const rows: Row[] = [], pulls: Pull[] = [], debuffs: DebuffKill[] = [], timeline: TimelineItem[] = [], sections: Section[] = [];
+  const rows: Row[] = [], pulls: Pull[] = [], debuffs: DebuffKill[] = [], debuffWipes: DebuffKill[] = [], timeline: TimelineItem[] = [], sections: Section[] = [];
   const gearBest: Record<string, { entry: any; n: number }> = {};
   const bossOrder: string[] = [];
   const bossIds: Record<string, number> = {};
-  const trackedNames = new Set(TRACKED_BUFFS.flatMap(b => b.auras));
 
   reps.forEach(r => {
     const allFights = r.raw.fj.fights;
@@ -102,7 +104,7 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
 
     // ---- consumables over the whole night
     const CI = consumableIntervals(r.raw, r.id2name);
-    const trackedIdx = r.raw.trackedEvents ? indexTracked(r.raw.trackedEvents, r.id2name) : null;
+    const classBuffs = readClassBuffs(r.raw, r.id2name);
     let prevEnd: number | null = null;
     allFights.forEach(fi => {
       if (!fi.boss) { prevEnd = fi.end_time; return; }
@@ -129,7 +131,6 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
         pullAuras[p] = new Set((ci.auras || []).map((a: any) => a.name || r.raw.auraNames[String(a.ability)] || ''));
         gear[p] = ci.gear || [];
       });
-      const buffIv = trackedIdx ? trackedFightIntervals(trackedIdx, s, e) : fightBuffIntervals(f.buffEvents, f.ci.map(c => ({ ...c, auras: (c.auras || []).filter((a: any) => trackedNames.has(a.name || r.raw.auraNames[String(a.ability)])) })), s, e, r.id2name, r.raw.auraNames);
       const pots: Record<string, number> = {};
       r.raw.consEvents.forEach(x => {
         if (x.type === 'applybuff' && x.timestamp >= s && x.timestamp <= e && x.ability && POTION.has(x.ability.name)) { const p = r.id2name[x.targetID]; if (p) pots[p] = (pots[p] || 0) + 1; }
@@ -181,12 +182,10 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
         gapBefore: prevEnd !== null ? rnd((s - prevEnd) / 60e3, 1) : null, players: players.length, phase, bossCasts, addShare: addShareOf(f),
       });
       prevEnd = e;
-      if (f.kill) {
-        const tot = f.debuffs.totalTime || 1, upt: Record<string, number> = {};
-        f.debuffs.auras.forEach(a => { upt[a.name] = a.totalUptime / tot; });
+      if (f.kill || f.debuffs.auras.length) {
         const uptime: Record<string, number> = {};
-        BOSS_DEBUFFS.forEach(k => { uptime[k.name] = rnd(upt[k.name] || 0, 3); });
-        debuffs.push({ report: r.index, team: pteam, boss: f.name, pullKey: key, uptime });
+        BOSS_DEBUFFS.forEach(k => { uptime[k.name] = rnd(debuffUptime(f, k.name), 3); });
+        (f.kill ? debuffs : debuffWipes).push({ report: r.index, team: pteam, boss: f.name, pullKey: key, uptime });
       }
       players.forEach(p => {
         const rr = roster[p];
@@ -208,11 +207,8 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
         const imb = [...aur].filter(n => IMBUE.has(n));
         const has = (S: Set<string>) => [...aur].filter(n => S.has(n)).sort().join(', ');
         const oh = heal[p] ? heal[p].overheal || 0 : 0;
-        const buffs: Record<string, number> = {};
-        TRACKED_BUFFS.forEach(b => {
-          const iv = b.auras.flatMap(a => buffIv[p + '|' + a] || []);
-          buffs[b.label] = rnd(coverage(iv, s, dth ? dt : e), 3);
-        });
+        const buffs: Record<string, number | null> = {};
+        TRACKED_BUFFS.forEach(b => { const u = classBuffs.uptime(f, p, b, dt, !!dth); buffs[b.label] = u === null ? null : rnd(u, 3); });
         const tk: Record<string, number> = {};
         ((taken[p] && taken[p].abilities) || []).forEach((a: any) => { if (!NEVER_AVOIDABLE.has(a.name)) tk[a.name] = (tk[a.name] || 0) + a.total; });
         rows.push({
@@ -350,10 +346,10 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
     const pcts = kills.filter(r => r.pct !== null).map(r => r.pct!);
     const activeK = kills.length ? mean(kills.map(r => r.active)) : null;
     const killDeaths = kills.filter(r => r.died).length;
-    const buffs: Record<string, number> = {};
+    const buffs: Record<string, number | null> = {};
     TRACKED_BUFFS.forEach(b => {
       const applies = b.who === 'all' || (b.who === 'melee' && (role === 'Melee' || role === 'Tank')) || (b.who === 'physical' && (role === 'Melee' || role === 'Tank' || cls === 'Hunter')) || (b.who === 'mana' && MANA_CLASSES.has(cls) && !(cls === 'Paladin' && role !== 'Healer'));
-      if (applies) buffs[b.label] = mean(rs.map(r => r.buffs[b.label] || 0)) || 0;
+      if (applies) buffs[b.label] = buffUptime(rs, b.label);
     });
     const flags: string[] = [];
     if (avgPerf && kills.length >= 2 && avgPerf >= 1.15) flags.push('Standout');
@@ -379,32 +375,14 @@ export function analyse(inputs: AnalyseInput[], roster: Roster): Analysis {
   players.sort((a, b) => order(a.team) - order(b.team) || a.member.localeCompare(b.member));
 
   const buffsSeen = TRACKED_BUFFS.map(b => b.label).filter(l => rows.some(r => (r.buffs[l] || 0) > 0));
-  if (windfuryEstimate(players, rows)) buffsSeen.unshift('Windfury');
+  if (applyWindfury({ players, rows })) buffsSeen.unshift('Windfury');
   const bosses = bossOrder.map(b => bossKnowledge(b, pulls, rows));
-  return { version: 2, createdAt: Date.now(), mode, hasRotation: rot.hasData, hasCasts: cast.hasCasts, hasWipeCasts: cast.hasWipeCasts, hasSelfBuffs: self.has, hasHits: cast.hasHits, abil: cast.abil, cdGap: cast.cdGap, reports, sections, pulls, timeline, debuffs, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
+  return { version: 2, createdAt: Date.now(), mode, buffEvidence: true, hasRotation: rot.hasData, hasCasts: cast.hasCasts, hasWipeCasts: cast.hasWipeCasts, hasSelfBuffs: self.has, hasHits: cast.hasHits, abil: cast.abil, cdGap: cast.cdGap, reports, sections, pulls, timeline, debuffs, debuffWipes, rows, players, healers, icons, buffsSeen, bossOrder, bossIds, bosses };
 }
 
-/**
- * Windfury uptime estimate (see WINDFURY_CLASSES in config/game.ts). A player's Windfury-to-white damage
- * ratio is compared with the best-placed players of the same class on the night (90th percentile of those
- * who had any), taken as about 100% uptime. Same class, because weapon speed and dual-wielding change the
- * ratio. Returns true if anyone had Windfury.
- */
-function windfuryEstimate(players: PlayerSummary[], rows: Row[]) {
-  const ratio = (team: string, player: string) => {
-    const rs = rows.filter(r => r.team === team && r.player === player);
-    const white = sum(rs.map(r => r.whiteDmg));
-    return white > 20000 ? sum(rs.map(r => r.wfDmg)) / white : null;
-  };
-  const list = players.filter(p => WINDFURY_CLASSES.has(p.cls) && (p.role === 'Melee' || p.role === 'Tank')).map(p => ({ p, r: ratio(p.team, p.player) }));
-  const refOf = (xs: (number | null)[]) => {
-    const had = xs.filter((r): r is number => r !== null && r > 0.01).sort((a, b) => a - b);
-    return had.length < 2 ? null : had[Math.min(had.length - 1, Math.floor(0.9 * (had.length - 1) + 0.5))];
-  };
-  const all = refOf(list.map(x => x.r));
-  if (all === null) return false;
-  const byClass: Record<string, number | null> = {};
-  [...new Set(list.map(x => x.p.cls))].forEach(c => { byClass[c] = refOf(list.filter(x => x.p.cls === c).map(x => x.r)); });
-  list.forEach(({ p, r }) => { if (r !== null) p.buffs.Windfury = Math.min(1, r / (byClass[p.cls] ?? all)); });
-  return true;
+/** Share of the pull a debuff was on any enemy. Two ranks of one debuff are logged apart, so their stretches are joined first. */
+function debuffUptime(f: RawFight, name: string): number {
+  const all = f.debuffs.auras.filter(x => x.name === name);
+  if (all.length > 1 && all.every(x => x.bands)) return coverage(all.flatMap(x => x.bands!.map((b): [number, number] => [b.startTime, b.endTime])), f.start_time, f.end_time);
+  return Math.min(1, Math.max(0, ...all.map(x => x.totalUptime / (f.debuffs.totalTime || 1))));
 }

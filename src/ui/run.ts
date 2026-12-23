@@ -11,7 +11,7 @@ type App = ReturnType<typeof useApp>;
 export function relabel(a: Analysis, from: string, to: string) {
   const fix = (o: { team: string }) => { if (o.team === from) o.team = to; };
   a.reports.forEach(r => { if (r.label === from) r.label = to; });
-  [a.sections, a.pulls, a.debuffs, a.rows, a.healers].forEach(list => (list as { team: string }[]).forEach(fix));
+  [a.sections, a.pulls, a.debuffs, a.debuffWipes || [], a.rows, a.healers].forEach(list => (list as { team: string }[]).forEach(fix));
   a.players.forEach(p => { if (p.team === from) { p.team = to; p.key = `${to}|${p.player}`; } });
   a.bosses.forEach(b => { if (b.bestKill) fix(b.bestKill); b.wipes.forEach(fix); });
 }

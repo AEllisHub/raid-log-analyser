@@ -393,3 +393,66 @@ test('roster paste: the whole rota tab, rows with leading columns and plain memb
   const tab = parsePastedRota(`Raid Rota\n\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t10-12\nStatus\tA\tB\tC\t\t\t\tLvl\tNick\tMain\tRole\tClass\tOff_R\tOff_C\tAlt\tAlt_R\tAlt_C\tNote\t10-12\n17\t\t\t\tRANGED\nNew (3/8)\t0\t0\t0\t\t\t\t60\t${member}\t\tIN\n\t0\t0\t0\t\t\t\t60\tVACANT`);
   assert.deepEqual(tab, plain);
 });
+
+test('class buffs are read from snapshots, losses and deaths, and an unproven pull is null, never 0', async () => {
+  const { readClassBuffs } = await import('../src/analysis/classBuffs');
+  const { TRACKED_BUFFS } = await import('../src/config/game');
+  const buff = (l: string) => TRACKED_BUFFS.find(b => b.label === l)!;
+  const MIN = 60e3, names = { 1: 'Ann', 2: 'Bob', 3: 'Shouter', 4: 'Other' };
+  const ev = (type: string, name: string, targetID: number, t: number, sourceID = 9) => ({ type, ability: { name }, targetID, sourceID, timestamp: t });
+  // three pulls: 0 to 100 s, 200 to 300 s, 400 to 500 s
+  const night = (o: { events: any[]; deaths?: Record<number, any[]>; ci?: Record<number, any[]> }): any => ({
+    auraNames: {}, trackedEvents: o.events,
+    fights: [0, 1, 2].map(k => ({ id: k, start_time: k * 200e3, end_time: k * 200e3 + 100e3, deaths: { entries: o.deaths?.[k] || [] }, ci: o.ci?.[k] || [] })),
+  });
+  const read = (n: any, k: number, player: string, label: string, to?: number, died = false) => readClassBuffs(n, names).uptime(n.fights[k], player, buff(label), to ?? n.fights[k].end_time, died);
+
+  // a loss with no gain logged proves it was up before, on the pulls leading to it, but not for longer than one cast lasts
+  const lost = night({ events: [ev('removebuff', 'Prayer of Fortitude', 1, 450e3)], deaths: { 2: [{ name: 'Ann', timestamp: 450e3 }] } });
+  assert.equal(read(lost, 0, 'Ann', 'Fortitude'), 1);
+  assert.equal(read(lost, 2, 'Ann', 'Fortitude', 450e3, true), 1);
+  const late = night({ events: [ev('removebuff', 'Prayer of Fortitude', 1, 70 * MIN)] });
+  assert.equal(read(late, 0, 'Ann', 'Fortitude'), null);
+  // dying with nothing lost means it wasn't up, on that pull and on the ones before it
+  const none = night({ events: [ev('removebuff', 'Prayer of Fortitude', 2, 450e3)], deaths: { 1: [{ name: 'Ann', timestamp: 250e3 }] } });
+  assert.equal(read(none, 1, 'Ann', 'Fortitude', 250e3, true), 0);
+  assert.equal(read(none, 0, 'Ann', 'Fortitude'), 0);
+  assert.equal(read(none, 2, 'Ann', 'Fortitude'), null);
+  // the pull snapshot settles it when the log carries one
+  const snap = (id: number, ...has: string[]) => ({ sourceID: id, auras: has.map(name => ({ name })) });
+  const shot = night({ events: [], ci: { 0: [snap(1, 'Gift of the Wild'), snap(2)] } });
+  assert.equal(read(shot, 0, 'Ann', 'Mark of the Wild'), 1);
+  assert.equal(read(shot, 0, 'Bob', 'Mark of the Wild'), 0);
+  // an aura lost mid-fight and not regained stays down for that fight, even though it is next seen being lost again
+  const range = night({ events: [ev('applybuff', 'Leader of the Pack', 1, 1), ev('removebuff', 'Leader of the Pack', 1, 40e3), ev('removebuff', 'Leader of the Pack', 1, 290e3)] });
+  assert.ok(Math.abs(read(range, 0, 'Ann', 'Leader of the Pack')! - 0.4) < 0.001);
+  assert.ok(Math.abs(read(range, 1, 'Ann', 'Leader of the Pack')! - 0.9) < 0.001);
+  // one warrior's shout replacing another's is not a gap
+  const two = night({ events: [ev('applybuff', 'Battle Shout', 1, 0, 3), ev('applybuff', 'Battle Shout', 1, 50e3, 4), ev('removebuff', 'Battle Shout', 1, 50e3, 3), ev('removebuff', 'Battle Shout', 1, 100e3, 4)] });
+  assert.equal(read(two, 0, 'Ann', 'Battle Shout'), 1);
+  // a priest's Spirit of Redemption: buffs go 15 s before the logged death, which is not time spent without them
+  const spirit = night({ events: ['Prayer of Fortitude', 'Greater Blessing of Kings'].map(n => ev('removebuff', n, 1, 60e3)), deaths: { 0: [{ name: 'Ann', timestamp: 75e3 }] } });
+  assert.equal(read(spirit, 0, 'Ann', 'Fortitude', 75e3, true), 1);
+});
+
+test('buffs on one boss: weighted by time alive, unknown pulls left out, Windfury against the night\'s reference', async () => {
+  const { bossBuffs, buffUptime, shownBuffs, windfuryWord } = await import('../src/analysis/bossBuffs');
+  const row = (player: string, boss: string, dur: number, bs: number | null, wf: number, white: number, deathS?: number): any => ({ boss, team: 'Blind', player, dur, deathS, buffs: { 'Battle Shout': bs }, wfDmg: wf, whiteDmg: white });
+  const who = (player: string, buffs: any): any => ({ key: `Blind|${player}`, team: 'Blind', player, cls: 'Rogue', role: 'Melee', buffs });
+  const a: any = {
+    buffEvidence: true, buffsSeen: ['Windfury', 'Battle Shout'],
+    players: [who('A', { 'Battle Shout': 0.6, Windfury: 1 }), who('B', { 'Battle Shout': 0.5, Windfury: 1 }), who('C', {})],
+    rows: [row('A', 'One', 100, 1, 5000, 30000), row('A', 'One', 400, 0.5, 5000, 30000, 300), row('A', 'One', 100, null, 0, 0), row('A', 'Two', 100, null, 0, 40000), row('B', 'One', 100, 0.5, 8000, 40000), row('B', 'Two', 100, 0, 100, 5000)],
+  };
+  const one = bossBuffs(a, 'One'), two = bossBuffs(a, 'Two');
+  assert.equal(one['Blind|A']['Battle Shout'], (1 * 100 + 0.5 * 300) / 400); // 400 s pull counts for the 300 s alive
+  assert.equal(two['Blind|A']['Battle Shout'], null);
+  assert.equal(buffUptime([], 'Battle Shout'), null);
+  assert.equal(windfuryWord(one['Blind|A'].Windfury!), 'Yes');
+  assert.equal(two['Blind|A'].Windfury, 0); // plenty of swings, no procs
+  assert.equal(two['Blind|B'].Windfury, null); // too few swings to say
+  assert.equal(one['Blind|C'], undefined);
+  assert.deepEqual(Object.keys(bossBuffs(a, 'One', a.players[1])), ['Blind|B']);
+  // a night saved before class buffs were read properly only shows Windfury
+  assert.deepEqual(shownBuffs({ ...a, buffEvidence: undefined }), ['Windfury']);
+});

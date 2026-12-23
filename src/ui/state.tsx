@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { AvoidOverrides } from '../analysis/avoidable';
 import type { HistoryEntry } from '../analysis/history';
 import type { Analysis, Roster } from '../analysis/types';
+import { applyWindfury } from '../analysis/windfury';
 import { DEFAULT_ROSTER } from '../config/defaultRoster';
 import { GUILD } from '../config/guild';
 import { load, save } from '../store/db';
@@ -39,13 +40,17 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 export const useApp = () => { const c = useContext(Ctx); if (!c) throw new Error('no app state'); return c; };
 
+/** A saved night brought up to the current method where its stored rows allow it (Windfury). Anything else needs a re-run. */
+function current(a: Analysis | null) { if (a) applyWindfury(a); return a; }
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [settings, setSettingsS] = useState<Settings>(defaultSettings);
   const [roster, setRosterS] = useState<Roster>(DEFAULT_ROSTER);
   const [history, setHistoryS] = useState<HistoryEntry[]>([]);
   const [recent, setRecentS] = useState<Recent[]>([]);
-  const [analysis, setAnalysis] = useState<Analysis | null>(SHARED);
+  const [analysis, setAnalysisS] = useState<Analysis | null>(() => current(SHARED));
+  const setAnalysis = (a: Analysis | null) => setAnalysisS(current(a));
   const [unlockedWith, setUnlockedWith] = useState('');
   const [raiderPreview, setRaiderPreview] = useState(false);
   useEffect(() => {
